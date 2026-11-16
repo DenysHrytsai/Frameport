@@ -1,0 +1,20 @@
+# Dependencies & build output
+node_modules/
+dist/
+*.zip
+
+# Local docs (not published)
+frameport-context.md
+docs/
+
+# Editor / OS / tooling
+.claude/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Logs & env
+*.log
+.env
+.env.*
