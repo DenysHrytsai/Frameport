@@ -1,6 +1,6 @@
 # Frameport
 
-Figma plugin that turns design frames into a ready-to-run **Nuxt 3 + TypeScript + Tailwind** project.
+Figma plugin that turns design frames into a ready-to-run **Nuxt 4 + TypeScript + Tailwind v4** project.
 
 Export → unzip → `npm install && npm run dev` → a working frontend, ready to connect to a backend.
 
@@ -14,6 +14,18 @@ Export → unzip → `npm install && npm run dev` → a working frontend, ready 
 
 Work in progress. This is an engineering thesis project at Opole University of Technology.
 
+## Development
+
+Requires Node.js 24+ and the Figma desktop app.
+
+```bash
+npm install
+npm run build      # or: npm run watch
+npm run typecheck
+```
+
+In Figma: **Plugins → Development → Import plugin from manifest…** and pick `manifest.json`.
+
 ## License
 
-TBD
+[MIT](LICENSE)

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <style>
+    body {
+      margin: 0;
+      padding: 16px;
+      font: 12px/1.4 Inter, system-ui, sans-serif;
+      color: var(--figma-color-text);
+      background: var(--figma-color-bg);
+    }
+    button {
+      width: 100%;
+      padding: 8px 12px;
+      border: 0;
+      border-radius: 6px;
+      font: inherit;
+      font-weight: 600;
+      color: var(--figma-color-text-onbrand);
+      background: var(--figma-color-bg-brand);
+      cursor: pointer;
+    }
+    button:disabled { opacity: 0.5; cursor: default; }
+    #status { margin-top: 12px; min-height: 1.4em; color: var(--figma-color-text-secondary); }
+  </style>
+</head>
+<body>
+  <button id="export" type="button">Export</button>
+  <p id="status" role="status"></p>
+  <!-- ui.js -->
+</body>
+</html>
