@@ -1,10 +1,12 @@
 import JSZip from 'jszip'
 import type { CodeToUi, UiToCode } from './messages'
 
-const button = document.getElementById('export') as HTMLButtonElement
+const buttons = document.querySelectorAll('button')
 const status = document.getElementById('status') as HTMLElement
 
-function send(msg: UiToCode) {
+function send(msg: UiToCode, label: string) {
+  buttons.forEach((b) => (b.disabled = true))
+  status.textContent = label
   parent.postMessage({ pluginMessage: msg }, '*')
 }
 
@@ -16,11 +18,8 @@ function download(blob: Blob, filename: string) {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000)
 }
 
-button.onclick = () => {
-  button.disabled = true
-  status.textContent = 'Exporting…'
-  send({ type: 'export' })
-}
+document.getElementById('export')!.onclick = () => send({ type: 'export' }, 'Exporting…')
+document.getElementById('dump')!.onclick = () => send({ type: 'dump' }, 'Dumping…')
 
 window.onmessage = async (event: MessageEvent) => {
   const msg = event.data?.pluginMessage as CodeToUi | undefined
@@ -32,12 +31,15 @@ window.onmessage = async (event: MessageEvent) => {
       for (const [path, content] of Object.entries(msg.files)) zip.file(path, content)
       download(await zip.generateAsync({ type: 'blob' }), `${msg.name}.zip`)
       status.textContent = 'Done.'
+    } else if (msg.type === 'dump') {
+      download(new Blob([msg.json], { type: 'application/json' }), 'frameport-dump.json')
+      status.textContent = `Dump saved (${Math.round(msg.json.length / 1024)} KB).`
     } else if (msg.type === 'error') {
       status.textContent = `Error: ${msg.message}`
     }
   } catch (e) {
     status.textContent = `Error: ${e instanceof Error ? e.message : String(e)}`
   } finally {
-    button.disabled = false
+    buttons.forEach((b) => (b.disabled = false))
   }
 }
