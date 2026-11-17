@@ -60,6 +60,11 @@ test('fixed width is fluid in a column, shrinkable in a row', () => {
 
   const row = box({ width: 600, layout: { direction: 'row', gap: 0, wrap: false, padding: [0, 0, 0, 0], justify: 'start', align: 'start' } })
   has(box({ width: 200 }), row, 'w-50', 'min-w-0')
+
+  // A column that hugs its content takes its width from the fixed child: no w-full there.
+  const hugCol = box({ width: 240, sizing: { h: 'hug', v: 'hug' }, layout: { direction: 'col', gap: 8, wrap: false, padding: [0, 0, 0, 0], justify: 'start', align: 'start' } })
+  const cls = has(box({ width: 240 }), hugCol, 'w-60', 'max-w-full')
+  assert.ok(!cls.includes('w-full'), cls.join(' '))
 })
 
 test('absolute children follow constraints', () => {

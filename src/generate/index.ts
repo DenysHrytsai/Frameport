@@ -1,7 +1,7 @@
 // IR -> files of a Nuxt project. Pure: assets arrive as ready URLs.
 
 import { type Breakpoint, childNodes, type IRDocument, type IRNode, type IROverlay, type IRPage, type IRWarning } from '../ir.ts'
-import { dataFiles, notationWarnings } from './data.ts'
+import { collectData, dataFiles, notationWarnings } from './data.ts'
 import { type Base, detectShell, nameGroups, renderApp, renderComponent, renderLayout, renderOverlay, renderPage, type Shell } from './files.ts'
 import { type FontUsage, projectFiles } from './project.ts'
 import type { Registry } from './vue.ts'
@@ -55,19 +55,20 @@ export function generateProject(
   const overlays = doc.overlays ?? []
   const warnings: IRWarning[] = [...doc.warnings]
   const shell = detectShell(pages, assets)
+  const roots = [...pages.map((p) => p.root), ...overlays.map((o) => o.root)]
+  const data = collectData(roots, assets)
 
   // Two passes over the same files: first count repeated blocks, then render with components.
   const registry: Registry = { mode: 'collect', groups: new Map() }
-  renderFiles(pages, overlays, shell, { assets, warnings: [], registry })
+  renderFiles(pages, overlays, shell, { assets, warnings: [], registry, data })
   nameGroups(registry)
   registry.mode = 'render'
 
-  const roots = [...pages.map((p) => p.root), ...overlays.map((o) => o.root)]
-  warnings.push(...notationWarnings(roots))
+  warnings.push(...notationWarnings(roots, data))
   const files = {
     ...projectFiles(name, collectFonts(roots)),
-    ...dataFiles(roots),
-    ...renderFiles(pages, overlays, shell, { assets, warnings, registry }),
+    ...dataFiles(roots, data),
+    ...renderFiles(pages, overlays, shell, { assets, warnings, registry, data }),
   }
   for (const g of registry.groups.values()) {
     if (g.used) files[`app/components/ui/${g.name}.vue`] = renderComponent(g)

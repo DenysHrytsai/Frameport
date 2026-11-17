@@ -3,6 +3,7 @@
 import type { IRBox, IRNode, IROverlay, IRPage, IRWarning } from '../ir.ts'
 import { nameSegments } from '../pages.ts'
 import { pascal } from '../slug.ts'
+import { type DataSpec, SLIDE_HELPER } from './lists.ts'
 import { attrs, INDENT } from './markup.ts'
 import { nodeClasses } from './tailwind.ts'
 import {
@@ -14,6 +15,7 @@ export interface Base {
   assets: Record<string, string>
   warnings: IRWarning[]
   registry: Registry
+  data: DataSpec
 }
 
 // Header/footer shared by pages: moved into app/layouts/default.vue.
@@ -88,11 +90,40 @@ function context(base: Base, root: RenderContext['root'], page: IRNode | null): 
     usesOverlay: false,
     forms: new Map(),
     replace: new Map(),
+    data: base.data,
+    bind: new Map(),
+    lists: new Set(),
+    collections: new Set(),
+    searches: new Set(),
+    usesSlide: false,
   }
 }
 
+const SEARCH_FILTER = (name: string) =>
+  `const ${name}Filtered = computed(() => ${name}.value.filter((item) => Object.values(item).some((v) => String(v).toLowerCase().includes(${name}Query.value.trim().toLowerCase()))))`
+
 function scriptLines(ctx: RenderContext, extra: string[] = [], overlayDeclared = false): string[] {
+  const imports: string[] = []
   const lines = [...extra]
+  const queries = new Set<string>()
+  const query = (name: string) => {
+    if (queries.has(name)) return
+    queries.add(name)
+    lines.push(`const ${name}Query = useState('search:${name}', () => '')`)
+  }
+  for (const name of ctx.lists) {
+    const spec = ctx.data.lists.get(name)
+    if (!spec) continue
+    imports.push(`import { ${spec.getter} } from '~/services/${name}'`)
+    lines.push(`const { data: ${name} } = await useAsyncData('${name}', ${spec.getter}, { default: () => [] })`)
+    if (ctx.data.searches.has(name)) {
+      query(name)
+      lines.push(SEARCH_FILTER(name))
+    }
+  }
+  for (const name of ctx.searches) query(name)
+  for (const name of ctx.collections) lines.push(`const ${name} = useCollection('${name}')`)
+  if (ctx.usesSlide) lines.push(...SLIDE_HELPER)
   if (ctx.usesOverlay && !overlayDeclared) lines.push(OVERLAY_STATE)
   lines.push(...[...ctx.states].sort().map((key) => `const ${key} = ref(0)`))
   for (const f of ctx.forms.values()) {
@@ -103,7 +134,7 @@ function scriptLines(ctx: RenderContext, extra: string[] = [], overlayDeclared =
         : `const ${f.handler} = (event: Event) => ${f.varName}.submit(event)`,
     )
   }
-  return lines
+  return [...imports, ...(imports.length ? [''] : []), ...lines]
 }
 
 function sfc(script: string[], template: string): string {

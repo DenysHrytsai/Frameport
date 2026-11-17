@@ -3,6 +3,7 @@
 import { childNodes, type IRBox, type IRLink, type IRNode, type IRText, type IRWarning } from '../ir.ts'
 import { slugify } from '../slug.ts'
 import { type FormInfo, renderRole } from './forms.ts'
+import { type DataSpec, renderDataRole } from './lists.ts'
 import { type Attrs, attrs, escapeAttr, escapeJs, INDENT, textBody } from './markup.ts'
 import { type ClassContext, type Classes, isBleed, nodeClasses, ownClasses, placementClasses, textClasses } from './tailwind.ts'
 
@@ -17,8 +18,22 @@ export interface RenderContext extends ClassContext {
   forms: Map<string, FormInfo> // forms rendered in this file (their script lines)
   form?: FormInfo // the form whose layers are being rendered
   replace: Map<string, Replacement> // node id -> renders instead of the node (form controls)
+  data: DataSpec // lists, collections, searches of the whole project
+  bind: Map<string, Binding> // node id (or "link:<id>") -> JS expression shown instead of the design content
+  lists: Set<string> // data lists rendered in this file (they need loading)
+  collections: Set<string> // collections used in this file
+  searches: Set<string> // search inputs in this file
+  usesSlide: boolean // carousel buttons in this file
+  listItem?: { keyExpr: string; collection?: string } // inside a list's v-for template
+  itemRecord?: { expr: string; keyExpr: string } // inside an item:… block
   registry?: Registry // reusable components (absent while rendering a component's own template)
   props?: PropCollector // set while rendering a component template: content becomes props
+}
+
+// number: replace only the first number in the text ("CART (0)" -> "CART ({{ cart.count }})").
+export interface Binding {
+  expr: string
+  number?: boolean
 }
 
 // Renders a node, at a position in the tree, through the normal pipeline.
@@ -89,7 +104,10 @@ function eligible(node: IRNode, ctx: RenderContext, insideLink: boolean): boolea
 function componentTemplate(node: IRNode, parent: IRBox, ctx: RenderContext, parentBleed: boolean, insideLink: boolean) {
   if (!eligible(node, ctx, insideLink)) return null
   const props: PropCollector = { defs: [], values: [] }
-  const sub: RenderContext = { ...ctx, props, registry: undefined, warnings: [], states: new Set(), usesOverlay: false, forms: new Map() }
+  const sub: RenderContext = {
+    ...ctx, props, registry: undefined, warnings: [], states: new Set(), usesOverlay: false, forms: new Map(),
+    lists: new Set(), collections: new Set(), searches: new Set(), usesSlide: false,
+  }
   const template = renderNode(node, parent, 1, sub, parentBleed, false, { componentRoot: true })
   return { template, ...props }
 }
@@ -156,14 +174,14 @@ interface Clickable {
 
 // The JS a click runs (for buttons and click handlers). Overlays use shared state
 // (useState('overlay')), so any page, section or overlay can open and close them.
-function action(link: IRLink, ctx: RenderContext): string {
+function action(link: IRLink, ctx: RenderContext, bound?: string): string {
   switch (link.type) {
     case 'back':
       return '$router.back()'
     case 'page':
-      return `navigateTo(${token(ctx, 'expr', 'to', link.route) ?? escapeJs(link.route)})`
+      return `navigateTo(${bound ?? token(ctx, 'expr', 'to', link.route) ?? escapeJs(link.route)})`
     case 'url': {
-      const url = token(ctx, 'expr', 'href', link.url) ?? escapeJs(link.url)
+      const url = bound ?? token(ctx, 'expr', 'href', link.url) ?? escapeJs(link.url)
       return `navigateTo(${url}, { external: true${link.newTab ? ", open: { target: '_blank' }" : ''} })`
     }
     case 'overlay':
@@ -181,25 +199,26 @@ function action(link: IRLink, ctx: RenderContext): string {
 //  - normally a real link/button: <NuxtLink>, <a>, <button> (keyboard and screen readers for free)
 //  - asHandler: a <div> with a click handler, used when the element contains other links,
 //    because links can't be nested in HTML. Inner links then stop the click from bubbling.
-function clickable(link: IRLink, ctx: RenderContext, { asHandler = false, stop = false } = {}): Clickable {
+// `bound`: the link target comes from data (a list item's field) instead of the design.
+function clickable(link: IRLink, ctx: RenderContext, { asHandler = false, stop = false, bound = undefined as string | undefined } = {}): Clickable {
   if (link.type === 'overlay' || link.type === 'close') ctx.usesOverlay = true
   if (link.type === 'state') ctx.states.add(link.key)
   if (link.type === 'scroll') link = { type: 'scroll', target: ctx.anchors.get(link.target) ?? link.target }
 
   const click = stop ? '@click.stop' : '@click'
   if (asHandler) {
-    const run = action(link, ctx)
+    const run = action(link, ctx, bound)
     const role = link.type === 'page' || link.type === 'url' || link.type === 'scroll' ? 'link' : 'button'
     return { tag: 'div', attrs: { role, tabindex: '0', [click]: run, '@keydown.enter': run } }
   }
   const stopAttr: Attrs = stop ? { '@click.stop': null } : {}
   if (link.type === 'page') {
-    const t = token(ctx, 'attr', 'to', link.route)
+    const t = bound ?? token(ctx, 'attr', 'to', link.route)
     return { tag: 'NuxtLink', attrs: { ...(t ? { ':to': t } : { to: link.route }), ...stopAttr } }
   }
   if (link.type === 'scroll') return { tag: 'a', attrs: { href: `#${link.target}`, ...stopAttr } }
   if (link.type === 'url') {
-    const t = token(ctx, 'attr', 'href', link.url)
+    const t = bound ?? token(ctx, 'attr', 'href', link.url)
     const target: Attrs = link.newTab ? { target: '_blank', rel: 'noopener noreferrer' } : {}
     return { tag: 'a', attrs: { ...(t ? { ':href': t } : { href: link.url }), ...target, ...stopAttr } }
   }
@@ -287,7 +306,7 @@ export function renderNode(
       n.id === node.id // the same layer (possibly a modified copy): don't handle its role again
         ? renderNode(n, p, d, ctx, parentBleed, insideLink, { ...opts, ...o, skipRole: true })
         : renderNode(n, p, d, ctx, false, insideLink, o)
-    const out = renderRole(node, parent, depth, ctx, at)
+    const out = renderRole(node, parent, depth, ctx, at) ?? renderDataRole(node, node.role as never, parent, depth, ctx, at)
     if (out !== null) return out
   }
 
@@ -325,16 +344,18 @@ export function renderNode(
   const c: Classes = opts.cls ? { ...base, cls: [...base.cls, ...opts.cls] } : base
   const anchor = ctx.anchors.get(node.id)
   const idAttr: Attrs = { ...(anchor ? { id: anchor } : {}), ...opts.attrs }
+  const boundLink = ctx.bind.get(`link:${node.id}`)?.expr
 
   switch (node.kind) {
     case 'box': {
       const hasInnerLinks = node.children.some(containsLink)
-      const cl = node.link ? clickable(node.link, ctx, { asHandler: hasInnerLinks, stop: insideLink }) : null
+      const cl = node.link ? clickable(node.link, ctx, { asHandler: hasInnerLinks, stop: insideLink, bound: boundLink }) : null
       const tag = cl?.tag ?? opts.tag ?? 'div'
       const open = `${pad}<${tag}${attrs(cl ? withPointer(c) : c, { ...idAttr, ...cl?.attrs })}`
       if (!node.children.length && !opts.prepend) return `${open} />`
       const bleed = isBleed(node, parent, parentBleed, ctx.root !== 'overlay')
-      const children = node.children.map((child) => renderNode(child, node, depth + 1, ctx, bleed, insideLink || !!node.link))
+      // Empty strings: children a list replaced by its v-for template.
+      const children = node.children.map((child) => renderNode(child, node, depth + 1, ctx, bleed, insideLink || !!node.link)).filter(Boolean)
       if (opts.prepend) children.unshift(`${pad}${INDENT}${opts.prepend}`)
       return [`${open}>`, ...children, `${pad}</${tag}>`].join('\n')
     }
@@ -346,7 +367,7 @@ export function renderNode(
         if (!ctx.props) ctx.warnings.push({ nodeId: node.id, nodeName: node.name, message: 'Asset is missing; rendered as a placeholder.' })
         return `${pad}<div${attrs({ ...c, cls: [...c.cls, 'bg-[#d4d4d8]'] }, idAttr)} />`
       }
-      const srcTok = token(ctx, 'attr', 'image', url)
+      const srcTok = ctx.bind.get(node.id)?.expr ?? token(ctx, 'attr', 'image', url)
       const src: Attrs = srcTok ? { ':src': srcTok } : { src: url }
       // Icons are decorative by default; images get their layer name as alt text.
       const altText = node.kind === 'svg' ? '' : lastSegment(node.name)
@@ -355,7 +376,7 @@ export function renderNode(
       if (!node.link) return `${pad}<img${attrs(c, { ...idAttr, ...src, ...alt })} />`
 
       // Linked image: the link takes the box, the image fills it. Icon links get a name for screen readers.
-      const cl = clickable(node.link, ctx, { stop: insideLink })
+      const cl = clickable(node.link, ctx, { stop: insideLink, bound: boundLink })
       const fit = c.cls.filter((x) => x.startsWith('object-'))
       const wrapper = withPointer({ ...c, cls: c.cls.filter((x) => !x.startsWith('object-')) })
       const labelTok = token(ctx, 'attr', 'label', lastSegment(node.name))
@@ -368,31 +389,42 @@ export function renderNode(
     }
 
     case 'text':
-      return pad + renderText(node, c, ctx, insideLink, idAttr, opts)
+      return pad + renderText(node, c, ctx, insideLink, idAttr, opts, boundLink)
   }
 }
 
-function renderText(node: IRText, c: Classes, ctx: RenderContext, insideLink: boolean, idAttr: Attrs, opts: NodeOptions = {}): string {
+// "CART (0)" with a number binding -> "CART ({{ cart.count }})"; without a number, the whole text.
+function boundBody(text: string, b: Binding): string {
+  const m = b.number ? /\d[\d\s.,]*\d|\d/.exec(text) : null
+  if (!m) return `{{ ${b.expr} }}`
+  return `${textBody(text.slice(0, m.index))}{{ ${b.expr} }}${textBody(text.slice(m.index + m[0].length))}`
+}
+
+function renderText(
+  node: IRText, c: Classes, ctx: RenderContext, insideLink: boolean, idAttr: Attrs, opts: NodeOptions = {}, boundLink?: string,
+): string {
   const tag = opts.tag ?? textTag(node, ctx)
   const before = opts.prepend ?? ''
+  const binding = ctx.bind.get(node.id)
 
-  if (node.spans.length === 1) {
+  if (node.spans.length === 1 || binding) {
     const [span] = node.spans
     const own: Classes = { ...c, cls: [...c.cls, ...textClasses(span.style)] }
-    // In a component the text is a prop; line breaks arrive as "\n", so keep them visible.
-    const tok = token(ctx, 'text', lastSegment(node.name), span.text)
-    if (tok) own.cls.push('whitespace-pre-line')
-    const body = before + (tok ?? textBody(span.text))
+    // Text from data (a prop or a list field): line breaks arrive as "\n", so keep them visible.
+    const tok = binding ? null : token(ctx, 'text', lastSegment(node.name), span.text)
+    if (tok || (binding && !binding.number)) own.cls.push('whitespace-pre-line')
+    const content = binding ? boundBody(node.spans.map((s) => s.text).join(''), binding) : (tok ?? textBody(span.text))
+    const body = before + content
     const link = node.link ?? span.style.link
     if (!link) return `<${tag}${attrs(own, idAttr)}>${body}</${tag}>`
-    const cl = clickable(link, ctx, { stop: insideLink })
+    const cl = clickable(link, ctx, { stop: insideLink, bound: node.link ? boundLink : undefined })
     // A paragraph simply becomes the link; a heading keeps its tag and wraps the link.
     if (tag === 'p') return `<${cl.tag}${attrs(withPointer(own), { ...idAttr, ...cl.attrs })}>${body}</${cl.tag}>`
     return `<${tag}${attrs(own, idAttr)}><${cl.tag}${attrs({ cls: ['cursor-pointer'] }, cl.attrs)}>${body}</${cl.tag}></${tag}>`
   }
 
   const hasSpanLinks = node.spans.some((s) => s.style.link)
-  const cl = node.link ? clickable(node.link, ctx, { asHandler: hasSpanLinks, stop: insideLink }) : null
+  const cl = node.link ? clickable(node.link, ctx, { asHandler: hasSpanLinks, stop: insideLink, bound: boundLink }) : null
   const inner = node.spans
     .map((span) => {
       const l = span.style.link

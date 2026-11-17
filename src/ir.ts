@@ -73,7 +73,7 @@ export interface IRBase {
 
 export interface FieldRules {
   required?: boolean
-  type?: 'email' | 'tel' | 'url' | 'password' | 'number' | 'date' | 'file'
+  type?: 'email' | 'tel' | 'url' | 'password' | 'number' | 'date' | 'file' | 'search' // search: internal, for search:<list>
   min?: number // length for text, value for numbers
   max?: number
   options?: string[] // select choices

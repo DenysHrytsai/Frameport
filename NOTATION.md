@@ -104,6 +104,7 @@ form:checkout
 
 The **first item** of a list is the template. **Every item** becomes a row of mock data:
 draw three products, get three products in `mocks/products.json`.
+Texts that are the same in every item (like "View product →") stay in the template, not in the data.
 
 ## Data comes from layer names
 
@@ -115,6 +116,9 @@ a product card with `name`, `price`, `image` and a cart row with `name`, `price`
 show the same product.
 
 Keep field names short and Latin: `name`, `price`, `image`, `color`, `size`.
+If items name a layer after its content (`Image / Blue shirt`, `Image / Red shirt`), Frameport
+matches those layers by their order instead — it works, but naming them `image` is clearer.
+A link on an item (the prototype's *Navigate to*) becomes its `to` field.
 
 ## Collections (cart, favorites, compare…)
 
@@ -127,7 +131,7 @@ A collection is any named list the visitor fills in. It is kept in `localStorage
 | | `button:remove:cart` | remove it |
 | | `button:inc:cart` / `button:dec:cart` | quantity + / − |
 | text | `count:cart` | number of items: the first number in the text is replaced (`CART (0)` → `CART (2)`) |
-| text | `total:cart` | sum of `price × quantity`, keeping the text around the number (`1 800 грн`) |
+| text | `total:cart` | sum of `price × quantity` (items need a `price` field), keeping the text around the number (`1 800 грн`) |
 | text in a list row | `quantity` | the item's quantity |
 | list | `list:cart` | shows the collection's items instead of mock data |
 | frame | `state:empty:cart` | shown while the collection is empty (the list is hidden) |

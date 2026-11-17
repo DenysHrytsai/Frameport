@@ -173,6 +173,9 @@ function flow(node: IRNode, parent: IRBox): string[] {
   if (node.sizing.h === 'fill') out.push(...(row ? ['flex-1', 'min-w-0'] : ['self-stretch']))
   else if (node.sizing.h === 'fixed') {
     if (row) out.push(sp('w', node.width), media ? 'shrink-0' : 'min-w-0')
+    // In a column that hugs its content, w-full would follow the content (often a short text):
+    // a fixed child is what gives the column its width, so it stays fixed (but never overflows).
+    else if (parent.sizing.h === 'hug') out.push(sp('w', node.width), 'max-w-full')
     else {
       const inner = parent.width - layout.padding[1] - layout.padding[3]
       out.push('w-full')

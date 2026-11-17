@@ -1658,6 +1658,1948 @@
           }
         ]
       }
+    },
+    {
+      "id": "8:20",
+      "name": "Sample / Desktop / Shop",
+      "title": "Shop",
+      "route": "/shop",
+      "breakpoint": "desktop",
+      "root": {
+        "kind": "box",
+        "id": "8:20",
+        "name": "Sample / Desktop / Shop",
+        "x": 0,
+        "y": 0,
+        "width": 1440,
+        "height": 900,
+        "sizing": {
+          "h": "fixed",
+          "v": "hug"
+        },
+        "absolute": false,
+        "style": {
+          "fills": [
+            {
+              "type": "solid",
+              "color": "#ffffff"
+            }
+          ]
+        },
+        "layout": {
+          "direction": "col",
+          "gap": 32,
+          "wrap": false,
+          "padding": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "justify": "start",
+          "align": "start"
+        },
+        "children": [
+          {
+            "kind": "box",
+            "id": "8:23",
+            "name": "Header",
+            "x": 0,
+            "y": 0,
+            "width": 1440,
+            "height": 48,
+            "sizing": {
+              "h": "fixed",
+              "v": "hug"
+            },
+            "absolute": false,
+            "style": {
+              "fills": [
+                {
+                  "type": "solid",
+                  "color": "#f0f0ea"
+                }
+              ]
+            },
+            "children": [
+              {
+                "kind": "text",
+                "id": "8:21",
+                "name": "Logo",
+                "x": 0,
+                "y": 0,
+                "width": 240,
+                "height": 24,
+                "sizing": {
+                  "h": "hug",
+                  "v": "hug"
+                },
+                "absolute": false,
+                "style": {},
+                "align": "left",
+                "spans": [
+                  {
+                    "text": "SAMPLE SHOP",
+                    "style": {
+                      "family": "Inter",
+                      "weight": 600,
+                      "italic": false,
+                      "size": 20,
+                      "lineHeight": "auto",
+                      "letterSpacing": {
+                        "unit": "%",
+                        "value": 0
+                      },
+                      "color": "#080808"
+                    }
+                  }
+                ]
+              },
+              {
+                "kind": "text",
+                "id": "8:22",
+                "name": "count:cart",
+                "x": 0,
+                "y": 0,
+                "width": 240,
+                "height": 24,
+                "sizing": {
+                  "h": "hug",
+                  "v": "hug"
+                },
+                "absolute": false,
+                "style": {},
+                "align": "left",
+                "role": {
+                  "type": "count",
+                  "name": "cart"
+                },
+                "spans": [
+                  {
+                    "text": "CART (0)",
+                    "style": {
+                      "family": "Inter",
+                      "weight": 600,
+                      "italic": false,
+                      "size": 16,
+                      "lineHeight": "auto",
+                      "letterSpacing": {
+                        "unit": "%",
+                        "value": 0
+                      },
+                      "color": "#080808"
+                    }
+                  }
+                ],
+                "link": {
+                  "type": "page",
+                  "route": "/cart"
+                }
+              }
+            ],
+            "layout": {
+              "direction": "row",
+              "gap": 16,
+              "wrap": false,
+              "padding": [
+                24,
+                80,
+                24,
+                80
+              ],
+              "justify": "between",
+              "align": "center"
+            }
+          },
+          {
+            "kind": "box",
+            "id": "8:24",
+            "name": "Content",
+            "x": 0,
+            "y": 0,
+            "width": 1440,
+            "height": 48,
+            "sizing": {
+              "h": "fixed",
+              "v": "hug"
+            },
+            "absolute": false,
+            "style": {},
+            "children": [
+              {
+                "kind": "text",
+                "id": "8:1",
+                "name": "Heading",
+                "x": 0,
+                "y": 0,
+                "width": 240,
+                "height": 24,
+                "sizing": {
+                  "h": "hug",
+                  "v": "hug"
+                },
+                "absolute": false,
+                "style": {},
+                "align": "left",
+                "spans": [
+                  {
+                    "text": "Shop",
+                    "style": {
+                      "family": "Inter",
+                      "weight": 600,
+                      "italic": false,
+                      "size": 48,
+                      "lineHeight": "auto",
+                      "letterSpacing": {
+                        "unit": "%",
+                        "value": 0
+                      },
+                      "color": "#080808"
+                    }
+                  }
+                ]
+              },
+              {
+                "kind": "box",
+                "id": "8:3",
+                "name": "search:products",
+                "x": 0,
+                "y": 0,
+                "width": 360,
+                "height": 48,
+                "sizing": {
+                  "h": "fixed",
+                  "v": "hug"
+                },
+                "absolute": false,
+                "style": {
+                  "border": {
+                    "color": "#d7d7d2",
+                    "width": 1,
+                    "align": "inside",
+                    "dashed": false
+                  }
+                },
+                "role": {
+                  "type": "search",
+                  "name": "products"
+                },
+                "children": [
+                  {
+                    "kind": "text",
+                    "id": "8:2",
+                    "name": "Placeholder",
+                    "x": 0,
+                    "y": 0,
+                    "width": 240,
+                    "height": 24,
+                    "sizing": {
+                      "h": "hug",
+                      "v": "hug"
+                    },
+                    "absolute": false,
+                    "style": {},
+                    "align": "left",
+                    "spans": [
+                      {
+                        "text": "Search products…",
+                        "style": {
+                          "family": "Inter",
+                          "weight": 600,
+                          "italic": false,
+                          "size": 16,
+                          "lineHeight": "auto",
+                          "letterSpacing": {
+                            "unit": "%",
+                            "value": 0
+                          },
+                          "color": "#9a9a9a"
+                        }
+                      }
+                    ]
+                  }
+                ],
+                "layout": {
+                  "direction": "row",
+                  "gap": 16,
+                  "wrap": false,
+                  "padding": [
+                    12,
+                    16,
+                    12,
+                    16
+                  ],
+                  "justify": "start",
+                  "align": "center"
+                }
+              },
+              {
+                "kind": "box",
+                "id": "8:19",
+                "name": "list:products",
+                "x": 0,
+                "y": 0,
+                "width": 240,
+                "height": 48,
+                "sizing": {
+                  "h": "hug",
+                  "v": "hug"
+                },
+                "absolute": false,
+                "style": {},
+                "role": {
+                  "type": "list",
+                  "name": "products"
+                },
+                "children": [
+                  {
+                    "kind": "box",
+                    "id": "8:8",
+                    "name": "Product card / Blue shirt",
+                    "x": 0,
+                    "y": 0,
+                    "width": 240,
+                    "height": 48,
+                    "sizing": {
+                      "h": "hug",
+                      "v": "hug"
+                    },
+                    "absolute": false,
+                    "style": {},
+                    "children": [
+                      {
+                        "kind": "image",
+                        "id": "8:4",
+                        "name": "image",
+                        "x": 0,
+                        "y": 0,
+                        "width": 240,
+                        "height": 240,
+                        "sizing": {
+                          "h": "fixed",
+                          "v": "fixed"
+                        },
+                        "absolute": false,
+                        "style": {
+                          "fills": [
+                            {
+                              "type": "solid",
+                              "color": "#e5e5e0"
+                            }
+                          ]
+                        },
+                        "asset": "image:blue",
+                        "fit": "cover"
+                      },
+                      {
+                        "kind": "text",
+                        "id": "8:5",
+                        "name": "name",
+                        "x": 0,
+                        "y": 0,
+                        "width": 240,
+                        "height": 24,
+                        "sizing": {
+                          "h": "hug",
+                          "v": "hug"
+                        },
+                        "absolute": false,
+                        "style": {},
+                        "align": "left",
+                        "spans": [
+                          {
+                            "text": "Blue shirt",
+                            "style": {
+                              "family": "Inter",
+                              "weight": 600,
+                              "italic": false,
+                              "size": 18,
+                              "lineHeight": "auto",
+                              "letterSpacing": {
+                                "unit": "%",
+                                "value": 0
+                              },
+                              "color": "#080808"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "text",
+                        "id": "8:6",
+                        "name": "price",
+                        "x": 0,
+                        "y": 0,
+                        "width": 240,
+                        "height": 24,
+                        "sizing": {
+                          "h": "hug",
+                          "v": "hug"
+                        },
+                        "absolute": false,
+                        "style": {},
+                        "align": "left",
+                        "spans": [
+                          {
+                            "text": "900 грн",
+                            "style": {
+                              "family": "Inter",
+                              "weight": 600,
+                              "italic": false,
+                              "size": 16,
+                              "lineHeight": "auto",
+                              "letterSpacing": {
+                                "unit": "%",
+                                "value": 0
+                              },
+                              "color": "#080808"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "text",
+                        "id": "8:7",
+                        "name": "Action",
+                        "x": 0,
+                        "y": 0,
+                        "width": 240,
+                        "height": 24,
+                        "sizing": {
+                          "h": "hug",
+                          "v": "hug"
+                        },
+                        "absolute": false,
+                        "style": {},
+                        "align": "left",
+                        "spans": [
+                          {
+                            "text": "View →",
+                            "style": {
+                              "family": "Inter",
+                              "weight": 600,
+                              "italic": false,
+                              "size": 14,
+                              "lineHeight": "auto",
+                              "letterSpacing": {
+                                "unit": "%",
+                                "value": 0
+                              },
+                              "color": "#626262"
+                            }
+                          }
+                        ]
+                      }
+                    ],
+                    "layout": {
+                      "direction": "col",
+                      "gap": 8,
+                      "wrap": false,
+                      "padding": [
+                        0,
+                        0,
+                        0,
+                        0
+                      ],
+                      "justify": "start",
+                      "align": "start"
+                    },
+                    "link": {
+                      "type": "page",
+                      "route": "/product"
+                    }
+                  },
+                  {
+                    "kind": "box",
+                    "id": "8:13",
+                    "name": "Product card / Red shirt",
+                    "x": 0,
+                    "y": 0,
+                    "width": 240,
+                    "height": 48,
+                    "sizing": {
+                      "h": "hug",
+                      "v": "hug"
+                    },
+                    "absolute": false,
+                    "style": {},
+                    "children": [
+                      {
+                        "kind": "image",
+                        "id": "8:9",
+                        "name": "image",
+                        "x": 0,
+                        "y": 0,
+                        "width": 240,
+                        "height": 240,
+                        "sizing": {
+                          "h": "fixed",
+                          "v": "fixed"
+                        },
+                        "absolute": false,
+                        "style": {
+                          "fills": [
+                            {
+                              "type": "solid",
+                              "color": "#e5e5e0"
+                            }
+                          ]
+                        },
+                        "asset": "image:red",
+                        "fit": "cover"
+                      },
+                      {
+                        "kind": "text",
+                        "id": "8:10",
+                        "name": "name",
+                        "x": 0,
+                        "y": 0,
+                        "width": 240,
+                        "height": 24,
+                        "sizing": {
+                          "h": "hug",
+                          "v": "hug"
+                        },
+                        "absolute": false,
+                        "style": {},
+                        "align": "left",
+                        "spans": [
+                          {
+                            "text": "Red shirt",
+                            "style": {
+                              "family": "Inter",
+                              "weight": 600,
+                              "italic": false,
+                              "size": 18,
+                              "lineHeight": "auto",
+                              "letterSpacing": {
+                                "unit": "%",
+                                "value": 0
+                              },
+                              "color": "#080808"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "text",
+                        "id": "8:11",
+                        "name": "price",
+                        "x": 0,
+                        "y": 0,
+                        "width": 240,
+                        "height": 24,
+                        "sizing": {
+                          "h": "hug",
+                          "v": "hug"
+                        },
+                        "absolute": false,
+                        "style": {},
+                        "align": "left",
+                        "spans": [
+                          {
+                            "text": "800 грн",
+                            "style": {
+                              "family": "Inter",
+                              "weight": 600,
+                              "italic": false,
+                              "size": 16,
+                              "lineHeight": "auto",
+                              "letterSpacing": {
+                                "unit": "%",
+                                "value": 0
+                              },
+                              "color": "#080808"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "text",
+                        "id": "8:12",
+                        "name": "Action",
+                        "x": 0,
+                        "y": 0,
+                        "width": 240,
+                        "height": 24,
+                        "sizing": {
+                          "h": "hug",
+                          "v": "hug"
+                        },
+                        "absolute": false,
+                        "style": {},
+                        "align": "left",
+                        "spans": [
+                          {
+                            "text": "View →",
+                            "style": {
+                              "family": "Inter",
+                              "weight": 600,
+                              "italic": false,
+                              "size": 14,
+                              "lineHeight": "auto",
+                              "letterSpacing": {
+                                "unit": "%",
+                                "value": 0
+                              },
+                              "color": "#626262"
+                            }
+                          }
+                        ]
+                      }
+                    ],
+                    "layout": {
+                      "direction": "col",
+                      "gap": 8,
+                      "wrap": false,
+                      "padding": [
+                        0,
+                        0,
+                        0,
+                        0
+                      ],
+                      "justify": "start",
+                      "align": "start"
+                    },
+                    "link": {
+                      "type": "page",
+                      "route": "/product"
+                    }
+                  },
+                  {
+                    "kind": "box",
+                    "id": "8:18",
+                    "name": "Product card / Black hoodie",
+                    "x": 0,
+                    "y": 0,
+                    "width": 240,
+                    "height": 48,
+                    "sizing": {
+                      "h": "hug",
+                      "v": "hug"
+                    },
+                    "absolute": false,
+                    "style": {},
+                    "children": [
+                      {
+                        "kind": "image",
+                        "id": "8:14",
+                        "name": "image",
+                        "x": 0,
+                        "y": 0,
+                        "width": 240,
+                        "height": 240,
+                        "sizing": {
+                          "h": "fixed",
+                          "v": "fixed"
+                        },
+                        "absolute": false,
+                        "style": {
+                          "fills": [
+                            {
+                              "type": "solid",
+                              "color": "#e5e5e0"
+                            }
+                          ]
+                        },
+                        "asset": "image:black",
+                        "fit": "cover"
+                      },
+                      {
+                        "kind": "text",
+                        "id": "8:15",
+                        "name": "name",
+                        "x": 0,
+                        "y": 0,
+                        "width": 240,
+                        "height": 24,
+                        "sizing": {
+                          "h": "hug",
+                          "v": "hug"
+                        },
+                        "absolute": false,
+                        "style": {},
+                        "align": "left",
+                        "spans": [
+                          {
+                            "text": "Black hoodie",
+                            "style": {
+                              "family": "Inter",
+                              "weight": 600,
+                              "italic": false,
+                              "size": 18,
+                              "lineHeight": "auto",
+                              "letterSpacing": {
+                                "unit": "%",
+                                "value": 0
+                              },
+                              "color": "#080808"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "text",
+                        "id": "8:16",
+                        "name": "price",
+                        "x": 0,
+                        "y": 0,
+                        "width": 240,
+                        "height": 24,
+                        "sizing": {
+                          "h": "hug",
+                          "v": "hug"
+                        },
+                        "absolute": false,
+                        "style": {},
+                        "align": "left",
+                        "spans": [
+                          {
+                            "text": "1 450 грн",
+                            "style": {
+                              "family": "Inter",
+                              "weight": 600,
+                              "italic": false,
+                              "size": 16,
+                              "lineHeight": "auto",
+                              "letterSpacing": {
+                                "unit": "%",
+                                "value": 0
+                              },
+                              "color": "#080808"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "text",
+                        "id": "8:17",
+                        "name": "Action",
+                        "x": 0,
+                        "y": 0,
+                        "width": 240,
+                        "height": 24,
+                        "sizing": {
+                          "h": "hug",
+                          "v": "hug"
+                        },
+                        "absolute": false,
+                        "style": {},
+                        "align": "left",
+                        "spans": [
+                          {
+                            "text": "View →",
+                            "style": {
+                              "family": "Inter",
+                              "weight": 600,
+                              "italic": false,
+                              "size": 14,
+                              "lineHeight": "auto",
+                              "letterSpacing": {
+                                "unit": "%",
+                                "value": 0
+                              },
+                              "color": "#626262"
+                            }
+                          }
+                        ]
+                      }
+                    ],
+                    "layout": {
+                      "direction": "col",
+                      "gap": 8,
+                      "wrap": false,
+                      "padding": [
+                        0,
+                        0,
+                        0,
+                        0
+                      ],
+                      "justify": "start",
+                      "align": "start"
+                    },
+                    "link": {
+                      "type": "page",
+                      "route": "/product"
+                    }
+                  }
+                ],
+                "layout": {
+                  "direction": "row",
+                  "gap": 24,
+                  "wrap": false,
+                  "padding": [
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  "justify": "start",
+                  "align": "center"
+                }
+              }
+            ],
+            "layout": {
+              "direction": "col",
+              "gap": 32,
+              "wrap": false,
+              "padding": [
+                40,
+                80,
+                40,
+                80
+              ],
+              "justify": "start",
+              "align": "start"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "8:32",
+      "name": "Sample / Desktop / Product",
+      "title": "Product",
+      "route": "/product",
+      "breakpoint": "desktop",
+      "root": {
+        "kind": "box",
+        "id": "8:32",
+        "name": "Sample / Desktop / Product",
+        "x": 0,
+        "y": 0,
+        "width": 1440,
+        "height": 900,
+        "sizing": {
+          "h": "fixed",
+          "v": "hug"
+        },
+        "absolute": false,
+        "style": {
+          "fills": [
+            {
+              "type": "solid",
+              "color": "#ffffff"
+            }
+          ]
+        },
+        "layout": {
+          "direction": "col",
+          "gap": 32,
+          "wrap": false,
+          "padding": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "justify": "start",
+          "align": "start"
+        },
+        "children": [
+          {
+            "kind": "box",
+            "id": "8:35",
+            "name": "Header",
+            "x": 0,
+            "y": 0,
+            "width": 1440,
+            "height": 48,
+            "sizing": {
+              "h": "fixed",
+              "v": "hug"
+            },
+            "absolute": false,
+            "style": {
+              "fills": [
+                {
+                  "type": "solid",
+                  "color": "#f0f0ea"
+                }
+              ]
+            },
+            "children": [
+              {
+                "kind": "text",
+                "id": "8:33",
+                "name": "Logo",
+                "x": 0,
+                "y": 0,
+                "width": 240,
+                "height": 24,
+                "sizing": {
+                  "h": "hug",
+                  "v": "hug"
+                },
+                "absolute": false,
+                "style": {},
+                "align": "left",
+                "spans": [
+                  {
+                    "text": "SAMPLE SHOP",
+                    "style": {
+                      "family": "Inter",
+                      "weight": 600,
+                      "italic": false,
+                      "size": 20,
+                      "lineHeight": "auto",
+                      "letterSpacing": {
+                        "unit": "%",
+                        "value": 0
+                      },
+                      "color": "#080808"
+                    }
+                  }
+                ]
+              },
+              {
+                "kind": "text",
+                "id": "8:34",
+                "name": "count:cart",
+                "x": 0,
+                "y": 0,
+                "width": 240,
+                "height": 24,
+                "sizing": {
+                  "h": "hug",
+                  "v": "hug"
+                },
+                "absolute": false,
+                "style": {},
+                "align": "left",
+                "role": {
+                  "type": "count",
+                  "name": "cart"
+                },
+                "spans": [
+                  {
+                    "text": "CART (0)",
+                    "style": {
+                      "family": "Inter",
+                      "weight": 600,
+                      "italic": false,
+                      "size": 16,
+                      "lineHeight": "auto",
+                      "letterSpacing": {
+                        "unit": "%",
+                        "value": 0
+                      },
+                      "color": "#080808"
+                    }
+                  }
+                ],
+                "link": {
+                  "type": "page",
+                  "route": "/cart"
+                }
+              }
+            ],
+            "layout": {
+              "direction": "row",
+              "gap": 16,
+              "wrap": false,
+              "padding": [
+                24,
+                80,
+                24,
+                80
+              ],
+              "justify": "between",
+              "align": "center"
+            }
+          },
+          {
+            "kind": "box",
+            "id": "8:36",
+            "name": "Content",
+            "x": 0,
+            "y": 0,
+            "width": 1440,
+            "height": 48,
+            "sizing": {
+              "h": "fixed",
+              "v": "hug"
+            },
+            "absolute": false,
+            "style": {},
+            "children": [
+              {
+                "kind": "box",
+                "id": "8:31",
+                "name": "item:product",
+                "x": 0,
+                "y": 0,
+                "width": 240,
+                "height": 48,
+                "sizing": {
+                  "h": "hug",
+                  "v": "hug"
+                },
+                "absolute": false,
+                "style": {},
+                "role": {
+                  "type": "item",
+                  "name": "product"
+                },
+                "children": [
+                  {
+                    "kind": "image",
+                    "id": "8:25",
+                    "name": "image",
+                    "x": 0,
+                    "y": 0,
+                    "width": 400,
+                    "height": 400,
+                    "sizing": {
+                      "h": "fixed",
+                      "v": "fixed"
+                    },
+                    "absolute": false,
+                    "style": {
+                      "fills": [
+                        {
+                          "type": "solid",
+                          "color": "#e5e5e0"
+                        }
+                      ]
+                    },
+                    "asset": "image:blue",
+                    "fit": "cover"
+                  },
+                  {
+                    "kind": "box",
+                    "id": "8:30",
+                    "name": "Info",
+                    "x": 0,
+                    "y": 0,
+                    "width": 240,
+                    "height": 48,
+                    "sizing": {
+                      "h": "hug",
+                      "v": "hug"
+                    },
+                    "absolute": false,
+                    "style": {},
+                    "children": [
+                      {
+                        "kind": "text",
+                        "id": "8:26",
+                        "name": "name",
+                        "x": 0,
+                        "y": 0,
+                        "width": 240,
+                        "height": 24,
+                        "sizing": {
+                          "h": "hug",
+                          "v": "hug"
+                        },
+                        "absolute": false,
+                        "style": {},
+                        "align": "left",
+                        "spans": [
+                          {
+                            "text": "Blue shirt",
+                            "style": {
+                              "family": "Inter",
+                              "weight": 600,
+                              "italic": false,
+                              "size": 32,
+                              "lineHeight": "auto",
+                              "letterSpacing": {
+                                "unit": "%",
+                                "value": 0
+                              },
+                              "color": "#080808"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "text",
+                        "id": "8:27",
+                        "name": "price",
+                        "x": 0,
+                        "y": 0,
+                        "width": 240,
+                        "height": 24,
+                        "sizing": {
+                          "h": "hug",
+                          "v": "hug"
+                        },
+                        "absolute": false,
+                        "style": {},
+                        "align": "left",
+                        "spans": [
+                          {
+                            "text": "900 грн",
+                            "style": {
+                              "family": "Inter",
+                              "weight": 600,
+                              "italic": false,
+                              "size": 24,
+                              "lineHeight": "auto",
+                              "letterSpacing": {
+                                "unit": "%",
+                                "value": 0
+                              },
+                              "color": "#080808"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "box",
+                        "id": "8:29",
+                        "name": "button:add:cart",
+                        "x": 0,
+                        "y": 0,
+                        "width": 240,
+                        "height": 48,
+                        "sizing": {
+                          "h": "hug",
+                          "v": "hug"
+                        },
+                        "absolute": false,
+                        "style": {
+                          "fills": [
+                            {
+                              "type": "solid",
+                              "color": "#080808"
+                            }
+                          ]
+                        },
+                        "role": {
+                          "type": "action",
+                          "action": "add",
+                          "target": "cart"
+                        },
+                        "children": [
+                          {
+                            "kind": "text",
+                            "id": "8:28",
+                            "name": "Label",
+                            "x": 0,
+                            "y": 0,
+                            "width": 240,
+                            "height": 24,
+                            "sizing": {
+                              "h": "hug",
+                              "v": "hug"
+                            },
+                            "absolute": false,
+                            "style": {},
+                            "align": "left",
+                            "spans": [
+                              {
+                                "text": "Add to cart",
+                                "style": {
+                                  "family": "Inter",
+                                  "weight": 600,
+                                  "italic": false,
+                                  "size": 16,
+                                  "lineHeight": "auto",
+                                  "letterSpacing": {
+                                    "unit": "%",
+                                    "value": 0
+                                  },
+                                  "color": "#ffffff"
+                                }
+                              }
+                            ]
+                          }
+                        ],
+                        "layout": {
+                          "direction": "row",
+                          "gap": 16,
+                          "wrap": false,
+                          "padding": [
+                            12,
+                            20,
+                            12,
+                            20
+                          ],
+                          "justify": "start",
+                          "align": "center"
+                        },
+                        "link": {
+                          "type": "page",
+                          "route": "/cart"
+                        }
+                      }
+                    ],
+                    "layout": {
+                      "direction": "col",
+                      "gap": 16,
+                      "wrap": false,
+                      "padding": [
+                        0,
+                        0,
+                        0,
+                        0
+                      ],
+                      "justify": "start",
+                      "align": "start"
+                    }
+                  }
+                ],
+                "layout": {
+                  "direction": "row",
+                  "gap": 40,
+                  "wrap": false,
+                  "padding": [
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  "justify": "start",
+                  "align": "center"
+                }
+              }
+            ],
+            "layout": {
+              "direction": "col",
+              "gap": 32,
+              "wrap": false,
+              "padding": [
+                40,
+                80,
+                40,
+                80
+              ],
+              "justify": "start",
+              "align": "start"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "8:53",
+      "name": "Sample / Desktop / Cart",
+      "title": "Cart",
+      "route": "/cart",
+      "breakpoint": "desktop",
+      "root": {
+        "kind": "box",
+        "id": "8:53",
+        "name": "Sample / Desktop / Cart",
+        "x": 0,
+        "y": 0,
+        "width": 1440,
+        "height": 900,
+        "sizing": {
+          "h": "fixed",
+          "v": "hug"
+        },
+        "absolute": false,
+        "style": {
+          "fills": [
+            {
+              "type": "solid",
+              "color": "#ffffff"
+            }
+          ]
+        },
+        "layout": {
+          "direction": "col",
+          "gap": 32,
+          "wrap": false,
+          "padding": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "justify": "start",
+          "align": "start"
+        },
+        "children": [
+          {
+            "kind": "box",
+            "id": "8:56",
+            "name": "Header",
+            "x": 0,
+            "y": 0,
+            "width": 1440,
+            "height": 48,
+            "sizing": {
+              "h": "fixed",
+              "v": "hug"
+            },
+            "absolute": false,
+            "style": {
+              "fills": [
+                {
+                  "type": "solid",
+                  "color": "#f0f0ea"
+                }
+              ]
+            },
+            "children": [
+              {
+                "kind": "text",
+                "id": "8:54",
+                "name": "Logo",
+                "x": 0,
+                "y": 0,
+                "width": 240,
+                "height": 24,
+                "sizing": {
+                  "h": "hug",
+                  "v": "hug"
+                },
+                "absolute": false,
+                "style": {},
+                "align": "left",
+                "spans": [
+                  {
+                    "text": "SAMPLE SHOP",
+                    "style": {
+                      "family": "Inter",
+                      "weight": 600,
+                      "italic": false,
+                      "size": 20,
+                      "lineHeight": "auto",
+                      "letterSpacing": {
+                        "unit": "%",
+                        "value": 0
+                      },
+                      "color": "#080808"
+                    }
+                  }
+                ]
+              },
+              {
+                "kind": "text",
+                "id": "8:55",
+                "name": "count:cart",
+                "x": 0,
+                "y": 0,
+                "width": 240,
+                "height": 24,
+                "sizing": {
+                  "h": "hug",
+                  "v": "hug"
+                },
+                "absolute": false,
+                "style": {},
+                "align": "left",
+                "role": {
+                  "type": "count",
+                  "name": "cart"
+                },
+                "spans": [
+                  {
+                    "text": "CART (0)",
+                    "style": {
+                      "family": "Inter",
+                      "weight": 600,
+                      "italic": false,
+                      "size": 16,
+                      "lineHeight": "auto",
+                      "letterSpacing": {
+                        "unit": "%",
+                        "value": 0
+                      },
+                      "color": "#080808"
+                    }
+                  }
+                ],
+                "link": {
+                  "type": "page",
+                  "route": "/cart"
+                }
+              }
+            ],
+            "layout": {
+              "direction": "row",
+              "gap": 16,
+              "wrap": false,
+              "padding": [
+                24,
+                80,
+                24,
+                80
+              ],
+              "justify": "between",
+              "align": "center"
+            }
+          },
+          {
+            "kind": "box",
+            "id": "8:57",
+            "name": "Content",
+            "x": 0,
+            "y": 0,
+            "width": 1440,
+            "height": 48,
+            "sizing": {
+              "h": "fixed",
+              "v": "hug"
+            },
+            "absolute": false,
+            "style": {},
+            "children": [
+              {
+                "kind": "text",
+                "id": "8:48",
+                "name": "Heading",
+                "x": 0,
+                "y": 0,
+                "width": 240,
+                "height": 24,
+                "sizing": {
+                  "h": "hug",
+                  "v": "hug"
+                },
+                "absolute": false,
+                "style": {},
+                "align": "left",
+                "spans": [
+                  {
+                    "text": "Cart",
+                    "style": {
+                      "family": "Inter",
+                      "weight": 600,
+                      "italic": false,
+                      "size": 48,
+                      "lineHeight": "auto",
+                      "letterSpacing": {
+                        "unit": "%",
+                        "value": 0
+                      },
+                      "color": "#080808"
+                    }
+                  }
+                ]
+              },
+              {
+                "kind": "box",
+                "id": "8:49",
+                "name": "list:cart",
+                "x": 0,
+                "y": 0,
+                "width": 240,
+                "height": 48,
+                "sizing": {
+                  "h": "hug",
+                  "v": "hug"
+                },
+                "absolute": false,
+                "style": {},
+                "role": {
+                  "type": "list",
+                  "name": "cart"
+                },
+                "children": [
+                  {
+                    "kind": "box",
+                    "id": "8:47",
+                    "name": "Cart row",
+                    "x": 0,
+                    "y": 0,
+                    "width": 240,
+                    "height": 48,
+                    "sizing": {
+                      "h": "hug",
+                      "v": "hug"
+                    },
+                    "absolute": false,
+                    "style": {},
+                    "children": [
+                      {
+                        "kind": "image",
+                        "id": "8:37",
+                        "name": "image",
+                        "x": 0,
+                        "y": 0,
+                        "width": 64,
+                        "height": 64,
+                        "sizing": {
+                          "h": "fixed",
+                          "v": "fixed"
+                        },
+                        "absolute": false,
+                        "style": {
+                          "fills": [
+                            {
+                              "type": "solid",
+                              "color": "#e5e5e0"
+                            }
+                          ]
+                        },
+                        "asset": "image:blue",
+                        "fit": "cover"
+                      },
+                      {
+                        "kind": "text",
+                        "id": "8:38",
+                        "name": "name",
+                        "x": 0,
+                        "y": 0,
+                        "width": 240,
+                        "height": 24,
+                        "sizing": {
+                          "h": "hug",
+                          "v": "hug"
+                        },
+                        "absolute": false,
+                        "style": {},
+                        "align": "left",
+                        "spans": [
+                          {
+                            "text": "Blue shirt",
+                            "style": {
+                              "family": "Inter",
+                              "weight": 600,
+                              "italic": false,
+                              "size": 16,
+                              "lineHeight": "auto",
+                              "letterSpacing": {
+                                "unit": "%",
+                                "value": 0
+                              },
+                              "color": "#080808"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "text",
+                        "id": "8:39",
+                        "name": "price",
+                        "x": 0,
+                        "y": 0,
+                        "width": 240,
+                        "height": 24,
+                        "sizing": {
+                          "h": "hug",
+                          "v": "hug"
+                        },
+                        "absolute": false,
+                        "style": {},
+                        "align": "left",
+                        "spans": [
+                          {
+                            "text": "900 грн",
+                            "style": {
+                              "family": "Inter",
+                              "weight": 600,
+                              "italic": false,
+                              "size": 16,
+                              "lineHeight": "auto",
+                              "letterSpacing": {
+                                "unit": "%",
+                                "value": 0
+                              },
+                              "color": "#080808"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "box",
+                        "id": "8:41",
+                        "name": "button:dec:cart",
+                        "x": 0,
+                        "y": 0,
+                        "width": 240,
+                        "height": 48,
+                        "sizing": {
+                          "h": "hug",
+                          "v": "hug"
+                        },
+                        "absolute": false,
+                        "style": {
+                          "fills": [
+                            {
+                              "type": "solid",
+                              "color": "#080808"
+                            }
+                          ]
+                        },
+                        "role": {
+                          "type": "action",
+                          "action": "dec",
+                          "target": "cart"
+                        },
+                        "children": [
+                          {
+                            "kind": "text",
+                            "id": "8:40",
+                            "name": "Label",
+                            "x": 0,
+                            "y": 0,
+                            "width": 240,
+                            "height": 24,
+                            "sizing": {
+                              "h": "hug",
+                              "v": "hug"
+                            },
+                            "absolute": false,
+                            "style": {},
+                            "align": "left",
+                            "spans": [
+                              {
+                                "text": "−",
+                                "style": {
+                                  "family": "Inter",
+                                  "weight": 600,
+                                  "italic": false,
+                                  "size": 16,
+                                  "lineHeight": "auto",
+                                  "letterSpacing": {
+                                    "unit": "%",
+                                    "value": 0
+                                  },
+                                  "color": "#ffffff"
+                                }
+                              }
+                            ]
+                          }
+                        ],
+                        "layout": {
+                          "direction": "row",
+                          "gap": 16,
+                          "wrap": false,
+                          "padding": [
+                            12,
+                            20,
+                            12,
+                            20
+                          ],
+                          "justify": "start",
+                          "align": "center"
+                        }
+                      },
+                      {
+                        "kind": "text",
+                        "id": "8:42",
+                        "name": "quantity",
+                        "x": 0,
+                        "y": 0,
+                        "width": 240,
+                        "height": 24,
+                        "sizing": {
+                          "h": "hug",
+                          "v": "hug"
+                        },
+                        "absolute": false,
+                        "style": {},
+                        "align": "left",
+                        "spans": [
+                          {
+                            "text": "1",
+                            "style": {
+                              "family": "Inter",
+                              "weight": 600,
+                              "italic": false,
+                              "size": 16,
+                              "lineHeight": "auto",
+                              "letterSpacing": {
+                                "unit": "%",
+                                "value": 0
+                              },
+                              "color": "#080808"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "box",
+                        "id": "8:44",
+                        "name": "button:inc:cart",
+                        "x": 0,
+                        "y": 0,
+                        "width": 240,
+                        "height": 48,
+                        "sizing": {
+                          "h": "hug",
+                          "v": "hug"
+                        },
+                        "absolute": false,
+                        "style": {
+                          "fills": [
+                            {
+                              "type": "solid",
+                              "color": "#080808"
+                            }
+                          ]
+                        },
+                        "role": {
+                          "type": "action",
+                          "action": "inc",
+                          "target": "cart"
+                        },
+                        "children": [
+                          {
+                            "kind": "text",
+                            "id": "8:43",
+                            "name": "Label",
+                            "x": 0,
+                            "y": 0,
+                            "width": 240,
+                            "height": 24,
+                            "sizing": {
+                              "h": "hug",
+                              "v": "hug"
+                            },
+                            "absolute": false,
+                            "style": {},
+                            "align": "left",
+                            "spans": [
+                              {
+                                "text": "+",
+                                "style": {
+                                  "family": "Inter",
+                                  "weight": 600,
+                                  "italic": false,
+                                  "size": 16,
+                                  "lineHeight": "auto",
+                                  "letterSpacing": {
+                                    "unit": "%",
+                                    "value": 0
+                                  },
+                                  "color": "#ffffff"
+                                }
+                              }
+                            ]
+                          }
+                        ],
+                        "layout": {
+                          "direction": "row",
+                          "gap": 16,
+                          "wrap": false,
+                          "padding": [
+                            12,
+                            20,
+                            12,
+                            20
+                          ],
+                          "justify": "start",
+                          "align": "center"
+                        }
+                      },
+                      {
+                        "kind": "box",
+                        "id": "8:46",
+                        "name": "button:remove:cart",
+                        "x": 0,
+                        "y": 0,
+                        "width": 240,
+                        "height": 48,
+                        "sizing": {
+                          "h": "hug",
+                          "v": "hug"
+                        },
+                        "absolute": false,
+                        "style": {},
+                        "role": {
+                          "type": "action",
+                          "action": "remove",
+                          "target": "cart"
+                        },
+                        "children": [
+                          {
+                            "kind": "text",
+                            "id": "8:45",
+                            "name": "Label",
+                            "x": 0,
+                            "y": 0,
+                            "width": 240,
+                            "height": 24,
+                            "sizing": {
+                              "h": "hug",
+                              "v": "hug"
+                            },
+                            "absolute": false,
+                            "style": {},
+                            "align": "left",
+                            "spans": [
+                              {
+                                "text": "Remove",
+                                "style": {
+                                  "family": "Inter",
+                                  "weight": 600,
+                                  "italic": false,
+                                  "size": 14,
+                                  "lineHeight": "auto",
+                                  "letterSpacing": {
+                                    "unit": "%",
+                                    "value": 0
+                                  },
+                                  "color": "#dc2626"
+                                }
+                              }
+                            ]
+                          }
+                        ],
+                        "layout": {
+                          "direction": "row",
+                          "gap": 16,
+                          "wrap": false,
+                          "padding": [
+                            0,
+                            0,
+                            0,
+                            0
+                          ],
+                          "justify": "start",
+                          "align": "center"
+                        }
+                      }
+                    ],
+                    "layout": {
+                      "direction": "row",
+                      "gap": 24,
+                      "wrap": false,
+                      "padding": [
+                        0,
+                        0,
+                        0,
+                        0
+                      ],
+                      "justify": "start",
+                      "align": "center"
+                    }
+                  }
+                ],
+                "layout": {
+                  "direction": "col",
+                  "gap": 16,
+                  "wrap": false,
+                  "padding": [
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  "justify": "start",
+                  "align": "start"
+                }
+              },
+              {
+                "kind": "text",
+                "id": "8:50",
+                "name": "total:cart",
+                "x": 0,
+                "y": 0,
+                "width": 240,
+                "height": 24,
+                "sizing": {
+                  "h": "hug",
+                  "v": "hug"
+                },
+                "absolute": false,
+                "style": {},
+                "align": "left",
+                "role": {
+                  "type": "total",
+                  "name": "cart"
+                },
+                "spans": [
+                  {
+                    "text": "Total: 900 грн",
+                    "style": {
+                      "family": "Inter",
+                      "weight": 600,
+                      "italic": false,
+                      "size": 24,
+                      "lineHeight": "auto",
+                      "letterSpacing": {
+                        "unit": "%",
+                        "value": 0
+                      },
+                      "color": "#080808"
+                    }
+                  }
+                ]
+              },
+              {
+                "kind": "box",
+                "id": "8:52",
+                "name": "state:empty:cart",
+                "x": 0,
+                "y": 0,
+                "width": 240,
+                "height": 48,
+                "sizing": {
+                  "h": "hug",
+                  "v": "hug"
+                },
+                "absolute": false,
+                "style": {},
+                "role": {
+                  "type": "empty",
+                  "collection": "cart"
+                },
+                "children": [
+                  {
+                    "kind": "text",
+                    "id": "8:51",
+                    "name": "Text",
+                    "x": 0,
+                    "y": 0,
+                    "width": 240,
+                    "height": 24,
+                    "sizing": {
+                      "h": "hug",
+                      "v": "hug"
+                    },
+                    "absolute": false,
+                    "style": {},
+                    "align": "left",
+                    "spans": [
+                      {
+                        "text": "Your cart is empty",
+                        "style": {
+                          "family": "Inter",
+                          "weight": 600,
+                          "italic": false,
+                          "size": 18,
+                          "lineHeight": "auto",
+                          "letterSpacing": {
+                            "unit": "%",
+                            "value": 0
+                          },
+                          "color": "#626262"
+                        }
+                      }
+                    ]
+                  }
+                ],
+                "layout": {
+                  "direction": "col",
+                  "gap": 16,
+                  "wrap": false,
+                  "padding": [
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  "justify": "start",
+                  "align": "start"
+                }
+              }
+            ],
+            "layout": {
+              "direction": "col",
+              "gap": 32,
+              "wrap": false,
+              "padding": [
+                40,
+                80,
+                40,
+                80
+              ],
+              "justify": "start",
+              "align": "start"
+            }
+          }
+        ]
+      }
     }
   ],
   "overlays": [

@@ -3,6 +3,32 @@
 
 import { childNodes, type IRNode, type IRRole, type IRWarning } from '../ir.ts'
 import { pascal } from '../slug.ts'
+import { type DataSpec, listSpec } from './lists.ts'
+
+// Lists, collections and searches used anywhere in the design.
+export function collectData(roots: IRNode[], assets: Record<string, string>): DataSpec {
+  const spec: DataSpec = { lists: new Map(), collections: new Set(), searches: new Set() }
+  const lists: IRNode[] = []
+  const walk = (n: IRNode) => {
+    const r = n.role
+    if (r?.type === 'action' && r.action !== 'prev' && r.action !== 'next') spec.collections.add(r.target)
+    if (r?.type === 'count' || r?.type === 'total') spec.collections.add(r.name)
+    if (r?.type === 'empty') spec.collections.add(r.collection)
+    if (r?.type === 'search') spec.searches.add(r.name)
+    if (r?.type === 'list') lists.push(n)
+    childNodes(n).forEach(walk)
+  }
+  roots.forEach(walk)
+  // A list named like a collection shows the collection; the rest come from mock data.
+  // The same list on several pages (desktop + mobile) keeps the first one's data.
+  for (const n of lists) {
+    const name = (n.role as { name: string }).name
+    if (n.kind === 'box' && n.children.length && !spec.collections.has(name) && !spec.lists.has(name)) {
+      spec.lists.set(name, listSpec(n, name, assets))
+    }
+  }
+  return spec
+}
 
 type FieldRole = Extract<IRRole, { type: 'field' }>
 
@@ -40,9 +66,10 @@ export function collectForms(roots: IRNode[]): Map<string, FormSpec> {
 }
 
 // Notation that can't work as drawn: reported in FRAMEPORT_WARNINGS.md.
-export function notationWarnings(roots: IRNode[]): IRWarning[] {
+export function notationWarnings(roots: IRNode[], data?: DataSpec): IRWarning[] {
   const out: IRWarning[] = []
   const warn = (n: IRNode, message: string) => out.push({ nodeId: n.id, nodeName: n.name, message })
+  if (data) dataWarnings(roots, warn)
   const formParts = new Set(['field', 'error', 'submit', 'state'])
   const seen = new Map<IRNode, { fields: Map<string, string>; errors: IRNode[]; submit: boolean }>()
 
@@ -82,6 +109,40 @@ export function notationWarnings(roots: IRNode[]): IRWarning[] {
   return out
 }
 
+function dataWarnings(roots: IRNode[], warn: (n: IRNode, message: string) => void) {
+  const added = new Set<string>()
+  const carousels = new Set<string>()
+  const lists = new Set<string>()
+  const uses: { n: IRNode; kind: 'collection' | 'carousel' | 'search'; name: string }[] = []
+
+  const walk = (n: IRNode, inItem: boolean) => {
+    const r = n.role
+    if (r?.type === 'list') {
+      lists.add(r.name)
+      if (n.kind !== 'box' || !n.children.length) warn(n, `list:${r.name} has no items; draw at least one inside it.`)
+    }
+    if (r?.type === 'carousel') carousels.add(r.name)
+    if (r?.type === 'search') uses.push({ n, kind: 'search', name: r.name })
+    if (r?.type === 'count' || r?.type === 'total') uses.push({ n, kind: 'collection', name: r.name })
+    if (r?.type === 'action') {
+      if (r.action === 'prev' || r.action === 'next') uses.push({ n, kind: 'carousel', name: r.target })
+      else {
+        if (r.action === 'add') added.add(r.target)
+        if (!inItem) warn(n, `button:${r.action}:${r.target} doesn't know which item to use: put it inside a list:… item or an item:… block.`)
+      }
+    }
+    // Children of a list are its items; an item:… block is one item.
+    childNodes(n).forEach((c) => walk(c, inItem || r?.type === 'item' || r?.type === 'list'))
+  }
+  roots.forEach((root) => walk(root, false))
+
+  for (const u of uses) {
+    if (u.kind === 'collection' && !added.has(u.name)) warn(u.n, `Nothing adds to "${u.name}": use button:add:${u.name} somewhere.`)
+    if (u.kind === 'carousel' && !carousels.has(u.name)) warn(u.n, `There is no carousel:${u.name} for this button.`)
+    if (u.kind === 'search' && !lists.has(u.name)) warn(u.n, `There is no list:${u.name} for this search to filter.`)
+  }
+}
+
 // ---------- files ----------
 
 function tsType(f: FieldRole): string {
@@ -107,8 +168,100 @@ export function useApi<T>(path: string, options: { method?: Method; body?: Recor
 }
 `
 
-export function dataFiles(roots: IRNode[]): Record<string, string> {
+const USE_COLLECTION = `// A list the visitor fills in (cart, favorites, compare…), shared across the app and kept in
+// localStorage. Items are told apart by \`key\`.
+export interface CollectionItem {
+  key: string
+  quantity: number
+  [field: string]: string | number
+}
+
+const STORAGE = 'frameport:'
+
+export function useCollection(name: string) {
+  const items = useState<CollectionItem[]>(\`collection:\${name}\`, () => [])
+  const loaded = useState(\`collection:\${name}:loaded\`, () => false)
+
+  // localStorage exists only in the browser: read it after hydration, so the server
+  // and the first client render agree.
+  onMounted(() => {
+    if (loaded.value) return
+    loaded.value = true
+    try {
+      items.value = JSON.parse(localStorage.getItem(STORAGE + name) ?? '[]')
+    } catch {
+      items.value = []
+    }
+  })
+  const save = () => localStorage.setItem(STORAGE + name, JSON.stringify(items.value))
+  const find = (key: string) => items.value.find((i) => i.key === key)
+
+  function add(item: Record<string, string | number> & { key: string }) {
+    const found = find(item.key)
+    if (found) found.quantity++
+    else items.value.push({ ...item, quantity: 1 })
+    save()
+  }
+  function remove(key: string) {
+    items.value = items.value.filter((i) => i.key !== key)
+    save()
+  }
+  function inc(key: string) {
+    const found = find(key)
+    if (found) found.quantity++
+    save()
+  }
+  function dec(key: string) {
+    const found = find(key)
+    if (found && found.quantity > 1) found.quantity--
+    else if (found) items.value = items.value.filter((i) => i.key !== key)
+    save()
+  }
+
+  const count = computed(() => items.value.reduce((sum, i) => sum + i.quantity, 0))
+  const total = computed(() => items.value.reduce((sum, i) => sum + parseAmount(i.price) * i.quantity, 0))
+  return reactive({ items, count, total, add, remove, inc, dec })
+}
+
+// "1 800,50 грн" -> 1800.5
+export function parseAmount(value: unknown): number {
+  const m = /-?\\d[\\d\\s]*(?:[.,]\\d+)?/.exec(String(value ?? ''))
+  return m ? Number(m[0].replace(/\\s/g, '').replace(',', '.')) : 0
+}
+
+// 1800 -> "1 800": same output on the server and in every browser (no locale involved).
+export function formatAmount(value: number): string {
+  const [int, frac] = (Math.round(value * 100) / 100).toString().split('.')
+  return int.replace(/\\B(?=(\\d{3})+(?!\\d))/g, '\\u00a0') + (frac ? \`,\${frac}\` : '')
+}
+`
+
+export function dataFiles(roots: IRNode[], spec: DataSpec): Record<string, string> {
   const files: Record<string, string> = { 'app/composables/useApi.ts': USE_API }
+  if (spec.collections.size) files['app/composables/useCollection.ts'] = USE_COLLECTION
+
+  for (const list of spec.lists.values()) {
+    const T = list.typeName
+    files[`app/types/${list.name}.ts`] = [
+      `// One item of the "${list.name}" list.`,
+      `export interface ${T} {`,
+      ...list.keys.map((k) => `  ${k}: string`),
+      '}',
+      '',
+    ].join('\n')
+    files[`mocks/${list.name}.json`] = `${JSON.stringify(list.rows, null, 2)}\n`
+    files[`app/services/${list.name}.ts`] = [
+      `import type { ${T} } from '~/types/${list.name}'`,
+      `import mock from '~~/mocks/${list.name}.json'`,
+      '',
+      '// Mock: the items drawn in the design.',
+      `// TODO: replace with useApi<${T}[]>('/${list.name}')`,
+      `export async function ${list.getter}(): Promise<${T}[]> {`,
+      '  return mock',
+      '}',
+      '',
+    ].join('\n')
+  }
 
   for (const f of collectForms(roots).values()) {
     const fields = [...f.fields.values()]

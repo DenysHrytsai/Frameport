@@ -64,7 +64,14 @@ export function renderRole(node: IRNode, parent: IRBox | null, depth: number, ct
     }
   }
 
-  if (!form) return null // reported by formWarnings()
+  if (role.type === 'search') {
+    // An input like a form field, bound to the list's shared search query.
+    ctx.searches.add(role.name)
+    const field: FieldRole = { type: 'field', control: 'input', name: role.name, rules: { type: 'search' } }
+    return renderField(node, field, parent, depth, ctx, { bind: `${role.name}Query`, clear: null, invalid: {} }, at)
+  }
+
+  if (!form) return null // reported by notationWarnings()
 
   switch (role.type) {
     case 'submit':
@@ -78,29 +85,41 @@ export function renderRole(node: IRNode, parent: IRBox | null, depth: number, ct
       return at(node, parent, depth, { attrs: { 'v-if': `${form.varName}.errors.${role.field}` } })
     case 'state':
       return at(node, parent, depth, { attrs: { 'v-if': `${form.varName}.status === '${role.state}'` } })
-    case 'field':
-      return renderField(node, role, parent, depth, ctx, form, at)
+    case 'field': {
+      const errorFlag = `${form.varName}.errors.${role.name}`
+      return renderField(node, role, parent, depth, ctx, {
+        bind: `${form.varName}.data.${role.name}`,
+        clear: `${errorFlag} = false`,
+        // Rings are drawn inside the box (negative offset): designs often wrap fields in frames that
+        // clip their content, which would cut off an outside ring. They follow border-radius too.
+        invalid: { ':class': `{ 'outline-2 -outline-offset-2 outline-[${ERROR_COLOR}]': ${errorFlag} }` },
+      }, at)
+    }
     default:
-      return null // lists and collections: stage 6, part 2
+      return null // lists and collections: lists.ts
   }
 }
 
 // ---------- fields ----------
 
-function renderField(node: IRNode, role: FieldRole, parent: IRBox | null, depth: number, ctx: RenderContext, form: FormInfo, at: RenderAt): string | null {
-  const errorFlag = `${form.varName}.errors.${role.name}`
-  // Rings are drawn inside the box (negative offset): designs often wrap fields in frames that
-  // clip their content, which would cut off an outside ring. They follow border-radius too.
-  const invalid: Attrs = { ':class': `{ 'outline-2 -outline-offset-2 outline-[${ERROR_COLOR}]': ${errorFlag} }` }
+// Where a control's value lives and how it shows an error.
+interface Model {
+  bind: string // v-model target
+  clear: string | null // statement that clears the field's error when it changes
+  invalid: Attrs // error highlight on the field box
+}
 
-  if (role.control === 'checkbox') return renderCheckable(node, role, parent, depth, ctx, form, at, null, invalid)
+function renderField(node: IRNode, role: FieldRole, parent: IRBox | null, depth: number, ctx: RenderContext, model: Model, at: RenderAt): string | null {
+  const { invalid } = model
+
+  if (role.control === 'checkbox') return renderCheckable(node, role, parent, depth, ctx, model, at, null, invalid)
   if (role.control === 'radio') {
     if (node.kind !== 'box') return null
     // Every child is one option; its first text is the value.
     for (const option of node.children) {
       ctx.replace.set(option.id, (o, op, d) => {
         ctx.replace.delete(o.id)
-        return renderCheckable(o, role, op, d, ctx, form, at, firstText(o)?.spans.map((s) => s.text).join('') ?? o.name, {})
+        return renderCheckable(o, role, op, d, ctx, model, at, firstText(o)?.spans.map((s) => s.text).join('') ?? o.name, {})
       })
     }
     try {
@@ -116,9 +135,9 @@ function renderField(node: IRNode, role: FieldRole, parent: IRBox | null, depth:
   if (node.kind !== 'box' || !ph) {
     const c = nodeClasses(node, parent, ctx)
     const style = ph ? controlStyle(ph) : []
-    return INDENT.repeat(depth) + control(role, form, [...c.cls, ...style, ...focus], ph, depth)
+    return INDENT.repeat(depth) + control(role, model, [...c.cls, ...style, ...focus], ph, depth)
   }
-  ctx.replace.set(ph.id, (t, tp, d) => INDENT.repeat(d) + control(role, form, controlClasses(t as IRText, tp, role, ctx), ph, d))
+  ctx.replace.set(ph.id, (t, tp, d) => INDENT.repeat(d) + control(role, model, controlClasses(t as IRText, tp, role, ctx), ph, d))
   try {
     return at(node, parent, depth, { cls: focus, attrs: invalid })
   } finally {
@@ -160,9 +179,11 @@ function ruleAttrs(rules: FieldRules, numeric: boolean): Attrs {
   return a
 }
 
-function control(role: FieldRole, form: FormInfo, cls: string[], ph: IRText | null, depth: number): string {
-  const bind = `${form.varName}.data.${role.name}`
-  const clear = `${form.varName}.errors.${role.name} = false`
+// A handler attribute only when there is something to run.
+const on = (event: string, code: string | null): Attrs => (code ? { [event]: code } : {})
+
+function control(role: FieldRole, m: Model, cls: string[], ph: IRText | null, depth: number): string {
+  const { bind, clear } = m
   const placeholder = ph ? ph.spans.map((s) => s.text).join('') : ''
   const type = role.rules.type
   const numeric = type === 'number' || type === 'date'
@@ -172,7 +193,7 @@ function control(role: FieldRole, form: FormInfo, cls: string[], ph: IRText | nu
     const pad = INDENT.repeat(depth)
     const options = (role.rules.options ?? []).map((o) => `${pad}${INDENT}<option>${escapeText(o)}</option>`)
     return [
-      `<select${attrs({ cls }, { ...a, 'v-model': bind, '@change': clear, 'aria-label': placeholder || role.name })}>`,
+      `<select${attrs({ cls }, { ...a, 'v-model': bind, ...on('@change', clear), 'aria-label': placeholder || role.name })}>`,
       `${pad}${INDENT}<option value="" disabled>${escapeText(placeholder)}</option>`,
       ...options,
       `${pad}</select>`,
@@ -180,12 +201,12 @@ function control(role: FieldRole, form: FormInfo, cls: string[], ph: IRText | nu
   }
 
   const text: Attrs = placeholder ? { placeholder, 'aria-label': placeholder } : { 'aria-label': role.name }
-  if (role.control === 'textarea') return `<textarea${attrs({ cls }, { ...a, ...text, 'v-model': bind, '@input': clear })}></textarea>`
+  if (role.control === 'textarea') return `<textarea${attrs({ cls }, { ...a, ...text, 'v-model': bind, ...on('@input', clear) })}></textarea>`
 
   const model: Attrs =
     type === 'file'
-      ? { '@change': `${bind} = ($event.target as HTMLInputElement).files?.[0] ?? null; ${clear}` }
-      : { [type === 'number' ? 'v-model.number' : 'v-model']: bind, '@input': clear }
+      ? { '@change': `${bind} = ($event.target as HTMLInputElement).files?.[0] ?? null${clear ? `; ${clear}` : ''}` }
+      : { [type === 'number' ? 'v-model.number' : 'v-model']: bind, ...on('@input', clear) }
   return `<input${attrs({ cls }, { type: type ?? 'text', ...a, ...text, ...model })} />`
 }
 
@@ -195,10 +216,9 @@ function control(role: FieldRole, form: FormInfo, cls: string[], ph: IRText | nu
 // stand-in for a visually hidden native input. Checked = marker filled with its border color.
 function renderCheckable(
   node: IRNode, role: FieldRole, parent: IRBox | null, depth: number, ctx: RenderContext,
-  form: FormInfo, at: RenderAt, radioValue: string | null, invalid: Attrs,
+  m: Model, at: RenderAt, radioValue: string | null, invalid: Attrs,
 ): string {
-  const bind = `${form.varName}.data.${role.name}`
-  const clear = `${form.varName}.errors.${role.name} = false`
+  const { bind, clear } = m
   const isRadio = radioValue !== null
   const input = `<input${attrs({ cls: ['peer', 'sr-only'] }, {
     type: isRadio ? 'radio' : 'checkbox',
@@ -206,7 +226,7 @@ function renderCheckable(
     ...(isRadio ? { value: radioValue } : {}),
     ...(role.rules.required ? { required: null } : {}),
     'v-model': bind,
-    '@change': clear,
+    ...on('@change', clear),
   })} />`
 
   const marker = node.kind === 'box' ? node.children.find((c) => c.kind !== 'text') : undefined
