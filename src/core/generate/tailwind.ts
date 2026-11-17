@@ -118,7 +118,7 @@ function absolute(node: IRNode, parent: IRBox, parentBleed: boolean): string[] {
   const replaced = node.kind === 'image' || node.kind === 'svg'
   const horizontal =
     parentBleed && (c.h === 'min' || c.h === 'max' || c.h === 'center')
-      ? bleedAxis(node, parent, s.w, replaced)
+      ? bleedAxis(node, parent, c.h, s.w, replaced)
       : axis(c.h, node.x, node.width, parent.width, ['left', 'right', 'w', 'translate-x'], s.w, replaced)
   return ['absolute', ...horizontal, ...axis(c.v, node.y, node.height, parent.height, ['top', 'bottom', 'h', 'translate-y'], s.h, replaced)]
 }
@@ -129,7 +129,7 @@ const stretchSize = (dim: string, insets: number) => (same(insets, 0) ? `${dim}-
 // Inside a full-bleed parent: full-width layers stretch; the rest keep their place relative to a
 // design-width frame centered in the viewport, anchored on their nearer side, so on a screen
 // narrower than the design they stay at least their designed distance from that edge.
-function bleedAxis(node: IRNode, parent: IRBox, hasSize: boolean, replaced: boolean): string[] {
+function bleedAxis(node: IRNode, parent: IRBox, con: string, hasSize: boolean, replaced: boolean): string[] {
   const atLeft = same(node.x, 0)
   const atRight = same(node.x + node.width, parent.width)
   if (atLeft && atRight) return ['left-0', 'right-0', ...(replaced ? ['w-full'] : [])]
@@ -139,8 +139,19 @@ function bleedAxis(node: IRNode, parent: IRBox, hasSize: boolean, replaced: bool
     const w = arb('w', `calc((100% - ${num(parent.width)}px) / 2 + ${num(node.width)}px)`)
     return [atLeft ? 'left-0' : 'right-0', w]
   }
-  const size = hasSize ? [sp('w', node.width)] : []
+  // Centered in the design (a logo between menu and cart, a heading): it stays centered on any
+  // width. Text and boxes sit between equal insets, so on a narrow screen they get narrower and
+  // keep their margins; images keep their size.
   const half = parent.width / 2
+  const centered = same(node.x + node.width / 2, half)
+  if (centered && !replaced) {
+    const inset = `max(${num(node.x)}px, calc(50% - ${num(half - node.x)}px))`
+    return [arb('left', inset), arb('right', inset), ...(hasSize ? [] : ['mx-auto', 'w-fit'])]
+  }
+  if (con === 'center' || centered) {
+    return axis('center', node.x, node.width, parent.width, ['left', 'right', 'w', 'translate-x'], hasSize)
+  }
+  const size = hasSize ? [sp('w', node.width)] : []
   if (node.x + node.width / 2 <= half) {
     return [arb('left', `max(${num(node.x)}px, calc(50% - ${num(half - node.x)}px))`), ...size]
   }
@@ -186,6 +197,9 @@ function flow(node: IRNode, parent: IRBox): string[] {
   let fluidWidth = false
 
   // width
+  // A hugging box in a column takes its content's width, but never more than the column:
+  // on a screen narrower than the design its fixed children shrink instead of overflowing.
+  if (node.sizing.h === 'hug' && !row && node.kind === 'box') out.push('max-w-full')
   if (node.sizing.h === 'fill') out.push(...(row ? ['flex-1', 'min-w-0'] : ['self-stretch']))
   else if (node.sizing.h === 'fixed') {
     if (row) out.push(sp('w', node.width), media ? 'shrink-0' : 'min-w-0')

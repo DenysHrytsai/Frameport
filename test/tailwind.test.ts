@@ -74,6 +74,28 @@ test('full-bleed: absolute layers stretch or stay centered', () => {
   assert.ok(img.includes('left-0') && img.includes('right-0') && img.includes('w-full'), img.join(' '))
   const overlay = nodeClasses(box({ absolute: true, x: 0, width: 1000, height: 700 }), hero, ctx, true).cls
   assert.ok(overlay.includes('left-0') && overlay.includes('w-[calc((100%_-_1440px)_/_2_+_1000px)]'), overlay.join(' '))
+  // Centered in the design (a logo in a header without auto layout): stays centered on narrow screens too.
+  const header = box({ width: 440, height: 80 })
+  const logoImg = { ...box({ absolute: true, x: 126, width: 188, height: 45 }), kind: 'image', asset: 'image:abc', fit: 'cover' } as IRNode
+  const logo = nodeClasses(logoImg, header, ctx, true).cls
+  assert.ok(logo.includes('left-1/2') && logo.includes('-translate-x-1/2') && logo.includes('w-47'), logo.join(' '))
+  // A centered heading keeps its side margins on a narrow screen instead of spilling over both edges.
+  const title = nodeClasses(box({ absolute: true, x: 24, width: 392, height: 90 }), header, ctx, true).cls
+  const inset = 'max(24px,_calc(50%_-_196px))'
+  assert.ok(title.includes(`left-[${inset}]`) && title.includes(`right-[${inset}]`) && !title.includes('w-98'), title.join(' '))
+})
+
+test('a hugging row in a column never gets wider than the column', () => {
+  const col = box({
+    width: 440,
+    layout: { direction: 'col', gap: 0, wrap: false, padding: [0, 24, 0, 24], justify: 'start', align: 'start' },
+  })
+  const row = box({
+    width: 392,
+    sizing: { h: 'hug', v: 'hug' },
+    layout: { direction: 'row', gap: 12, wrap: false, padding: [0, 0, 0, 0], justify: 'start', align: 'start' },
+  })
+  has(row, col, 'max-w-full')
 })
 
 test('fixed width is fluid in a column, shrinkable in a row', () => {
