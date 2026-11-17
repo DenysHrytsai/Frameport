@@ -3,9 +3,8 @@ node_modules/
 dist/
 *.zip
 
-# Local docs (not published)
-frameport-context.md
-docs/
+# Local working notes: plan, design dumps, context (not published; public docs live in docs/)
+notes/
 
 # Editor / OS / tooling
 .claude/

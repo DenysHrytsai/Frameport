@@ -12,7 +12,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - Images, SVG icons and Google Fonts in the exported project.
 - Prototype: page links, back, external links, overlays, variant switches ("Change to"), scroll links.
 - Shared layout (header/footer), section components and reusable UI components with props.
-- Layer notation ([NOTATION.md](NOTATION.md)): forms with validation, lists from mock data, collections (cart).
+- Layer notation ([docs/notation.md](docs/notation.md)): forms with validation, lists from mock data, collections (cart).
 - Generated service layer: types, mock services and a `useApi` composable, ready for a backend.
 - Responsive pages from mobile and desktop frames of the same page.
 - `FRAMEPORT_WARNINGS.md` in the export: everything approximated or skipped, with layer names.

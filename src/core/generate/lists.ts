@@ -1,4 +1,4 @@
-// Lists, items and collections from the notation (NOTATION.md): data fields come from layer
+// Lists, items and collections from the notation (docs/notation.md): data fields come from layer
 // names, a list renders its first item as a v-for template over mock data or a collection. Pure.
 
 import { childNodes, type IRBox, type IRNode, type IRRole } from '../ir.ts'

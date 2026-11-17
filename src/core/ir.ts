@@ -74,7 +74,7 @@ export interface IRBase {
   opacity?: number
   style: IRStyle
   link?: IRLink // from the prototype: what a click does
-  role?: IRRole // from the layer-name notation (NOTATION.md)
+  role?: IRRole // from the layer-name notation (docs/notation.md)
 }
 
 export interface FieldRules {

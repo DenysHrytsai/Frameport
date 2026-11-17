@@ -1,4 +1,4 @@
-// Layer-name notation (see NOTATION.md): "tag:name[:arg] [rules]" -> a role. Pure.
+// Layer-name notation (see docs/notation.md): "tag:name[:arg] [rules]" -> a role. Pure.
 
 import type { FieldRules, IRRole } from './ir.ts'
 import { transliterate } from './slug.ts'

@@ -13,10 +13,10 @@ Export → unzip → `npm install && npm run dev` → a working frontend, ready 
 - Responsive pages from mobile and desktop frames of the same page
 - Navigation, overlays, variant switches and scroll links from the prototype
 - Layout, sections and reusable components
-- Forms with validation, lists and a cart-like collection, from [layer naming conventions](NOTATION.md)
+- Forms with validation, lists and a cart-like collection, from [layer naming conventions](docs/notation.md)
 - Service layer with mocks and TypeScript types, ready to swap for real API calls
 
-See [NOTATION.md](NOTATION.md) for how to name layers so Frameport understands forms and data.
+See [docs/notation.md](docs/notation.md) for how to name layers so Frameport understands forms and data.
 
 Work in progress. This is an engineering thesis project at Opole University of Technology.
 
@@ -42,6 +42,7 @@ src/
   plugin/    Figma main thread: reads the design (the only code that uses the Figma API)
   core/      platform-free logic: the IR, layer notation and the Nuxt generator
 ui/          plugin window (Vue + Tailwind), built into a single dist/ui.html
+docs/        documentation (layer notation)
 test/        unit tests and the IR fixture the CI builds a sample site from
 scripts/     dev tools (generate a site from an IR file, rebuild fixtures)
 ```

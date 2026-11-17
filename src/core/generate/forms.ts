@@ -1,4 +1,4 @@
-// Forms from the layer notation (NOTATION.md): the form, its fields, errors, submit and states.
+// Forms from the layer notation (docs/notation.md): the form, its fields, errors, submit and states.
 // Each form is backed by a generated composable (data.ts); here we only write markup. Pure.
 
 import { childNodes, type FieldRules, type IRBox, type IRNode, type IRRole, type IRText } from '../ir.ts'
