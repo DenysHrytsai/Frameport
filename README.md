@@ -9,8 +9,10 @@ Export → unzip → `npm install && npm run dev` → a working frontend, ready 
 - Pages from top-level frames, with file-based routing
 - Navigation and overlays from prototype links
 - Layout, sections and reusable components
-- Forms with validation, built from layer naming conventions
+- Forms with validation, lists and a cart-like collection, from [layer naming conventions](NOTATION.md)
 - Service layer with mocks and TypeScript types, ready to swap for real API calls
+
+See [NOTATION.md](NOTATION.md) for how to name layers so Frameport understands forms and data.
 
 Work in progress. This is an engineering thesis project at Opole University of Technology.
 
