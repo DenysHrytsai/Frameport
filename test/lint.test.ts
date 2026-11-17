@@ -1,0 +1,96 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { describeLayer, indexLayers } from '../src/core/inspect.ts'
+import type { IRBox, IRDocument, IRNode, IRText } from '../src/core/ir.ts'
+import { lint } from '../src/core/lint.ts'
+import { parseNotation } from '../src/core/notation.ts'
+
+let ids = 0
+const text = (content: string, name = 'Text', color = '#080808'): IRText => ({
+  kind: 'text',
+  id: `t${ids++}`,
+  name,
+  x: 0,
+  y: 0,
+  width: 100,
+  height: 20,
+  sizing: { h: 'hug', v: 'hug' },
+  absolute: false,
+  style: {},
+  align: 'left',
+  role: parseNotation(name).role,
+  spans: [
+    {
+      text: content,
+      style: { family: 'Inter', weight: 400, italic: false, size: 16, lineHeight: 'auto', letterSpacing: { unit: '%', value: 0 }, color },
+    },
+  ],
+})
+const box = (name: string, children: IRNode[], over: Partial<IRBox> = {}): IRBox => ({
+  kind: 'box',
+  id: `b${ids++}`,
+  name,
+  x: 0,
+  y: 0,
+  width: 400,
+  height: 300,
+  sizing: { h: 'fixed', v: 'hug' },
+  absolute: false,
+  style: {},
+  role: parseNotation(name).role,
+  children,
+  layout: { direction: 'col', gap: 8, wrap: false, padding: [0, 0, 0, 0], justify: 'start', align: 'start' },
+  ...over,
+})
+
+function doc(): IRDocument {
+  const hero = box(
+    '02 / Hero',
+    [text('A'), text('B'), text('C')].map((t) => ({ ...t, absolute: true })),
+    { layout: undefined },
+  )
+  const frame = box('Frame 12', [text('Hi', 'Text', '#090909')])
+  const field = box('input:email [required, email]', [text('name@example.com', 'Placeholder')])
+  const submit = { ...box('button:submit', [text('Send')]), link: { type: 'page' as const, route: '/thanks' } }
+  const form = box('form:contact', [field, submit])
+  const root = box('Shop / Desktop / Home', [hero, frame, form], { width: 1440 })
+  return {
+    pages: [
+      { id: root.id, name: root.name, title: 'Home', route: '/', breakpoint: 'desktop', root },
+      { id: 'm', name: 'Shop / Mobile / Menu', title: 'Menu', route: '/menu', breakpoint: 'mobile', root: box('Menu', [text('x')]) },
+    ],
+    warnings: [{ nodeId: 'z', nodeName: 'imput:email', message: 'unknown tag', category: 'notation' }],
+  }
+}
+
+test('lint: notation errors first, then layout, pages, naming and near colors', () => {
+  const issues = lint(doc())
+  const byGroup = (g: string) => issues.filter((i) => i.group === g)
+  assert.equal(issues[0].severity, 'error')
+  assert.equal(byGroup('Notation')[0].message, 'unknown tag')
+  assert.match(byGroup('Layout')[0].message, /3 layers placed by hand/)
+  assert.ok(byGroup('Pages').some((i) => /Only a mobile design/.test(i.message)))
+  assert.equal(byGroup('Naming')[0].nodeName, 'Frame 12')
+  assert.match(byGroup('Colors')[0].message, /#090909 and #080808 look the same/)
+})
+
+test('inspect: what a layer becomes', () => {
+  const d = doc()
+  const index = indexLayers(d)
+  const find = (name: string) => [...index.values()].find((e) => e.node.name === name)!
+
+  assert.deepEqual(describeLayer(find('Shop / Desktop / Home')).code, 'app/pages/index.vue')
+  assert.equal(describeLayer(find('02 / Hero')).becomes, 'Section')
+  const field = describeLayer(find('input:email [required, email]'))
+  assert.equal(field.code, '<input type="email" name="email" required>')
+  assert.deepEqual(
+    field.rows.find(([k]) => k === 'Form'),
+    ['Form', 'contact'],
+  )
+  const submit = describeLayer(find('button:submit'))
+  assert.equal(submit.code, '<button type="submit">')
+  assert.deepEqual(submit.rows, [
+    ['Sends form', 'contact'],
+    ['On success', '/thanks'],
+  ])
+})

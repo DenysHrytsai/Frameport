@@ -29,10 +29,14 @@ export interface IROverlay {
   root: IRBox
 }
 
+// What a warning is about; the plugin panel groups and ranks them by it.
+export type WarningCategory = 'notation' | 'prototype' | 'pages' | 'unsupported'
+
 export interface IRWarning {
   nodeId: string
   nodeName: string
   message: string
+  category?: WarningCategory // default: unsupported
 }
 
 export interface IRPage {

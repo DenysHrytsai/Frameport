@@ -17,3 +17,5 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - Responsive pages from mobile and desktop frames of the same page.
 - `FRAMEPORT_WARNINGS.md` in the export: everything approximated or skipped, with layer names.
 - Plugin UI on Vue + Tailwind, following Figma's light and dark themes.
+- Plugin panel: what the selected layer becomes in code, design checks for the page (notation, prototype,
+  pages, layout, naming, colors) with click-to-select, resizable window that remembers its size.

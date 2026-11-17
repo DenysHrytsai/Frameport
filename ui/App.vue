@@ -1,58 +1,120 @@
 <script setup lang="ts">
+import { BookOpen } from 'lucide-vue-next'
 import { ref } from 'vue'
+import type { Issue } from '../src/core/lint.ts'
+import type { SelectedLayer, Summary } from '../src/core/messages.ts'
+import ExportBlock from './components/ExportBlock.vue'
+import FrameportLogo from './components/FrameportLogo.vue'
+import IssuesSection from './components/IssuesSection.vue'
+import SelectionSection from './components/SelectionSection.vue'
 import { download, onMessage, send, zip } from './plugin.ts'
 
-const busy = ref(false)
-const status = ref('')
+const DOCS_URL = 'https://github.com/DenysHrytsai/Frameport/blob/main/docs/notation.md'
 
-function run(type: 'export' | 'dump', label: string) {
-  busy.value = true
-  status.value = label
-  send({ type })
+const exporting = ref(false)
+const progress = ref('')
+const status = ref('')
+const checking = ref(true)
+const checkError = ref('')
+const summary = ref<Summary | null>(null)
+const issues = ref<Issue[]>([])
+const layer = ref<SelectedLayer | null>(null)
+const count = ref(0)
+
+function exportProject() {
+  exporting.value = true
+  status.value = ''
+  progress.value = 'Reading the design…'
+  send({ type: 'export' })
 }
 
+function check() {
+  checking.value = true
+  send({ type: 'check' })
+}
+
+const focus = (nodeId: string) => send({ type: 'focus', nodeId })
+const dump = () => send({ type: 'dump' })
+
 onMessage(async (msg) => {
-  if (msg.type === 'progress') {
-    status.value = msg.message
-    return
-  }
-  try {
-    if (msg.type === 'files') {
-      status.value = 'Zipping…'
-      download(await zip(msg.files), `${msg.name}.zip`)
-      status.value = msg.warnings ? `Done with ${msg.warnings} warning(s), see FRAMEPORT_WARNINGS.md.` : 'Done.'
-    } else if (msg.type === 'dump') {
+  switch (msg.type) {
+    case 'progress':
+      progress.value = msg.message
+      return
+    case 'check':
+      checking.value = false
+      issues.value = msg.issues
+      summary.value = msg.summary
+      checkError.value = msg.error ?? ''
+      return
+    case 'selection':
+      layer.value = msg.layer
+      count.value = msg.count
+      return
+    case 'files':
+      try {
+        progress.value = 'Zipping…'
+        download(await zip(msg.files), `${msg.name}.zip`)
+        status.value = msg.warnings ? `Exported ${msg.name}.zip · ${msg.warnings} warnings inside` : `Exported ${msg.name}.zip`
+      } catch (e) {
+        status.value = `Couldn't save the zip: ${e instanceof Error ? e.message : String(e)}`
+      } finally {
+        exporting.value = false
+      }
+      return
+    case 'dump':
       download(new Blob([msg.json], { type: 'application/json' }), 'frameport-dump.json')
-      status.value = `Dump saved (${Math.round(msg.json.length / 1024)} KB).`
-    } else if (msg.type === 'error') {
-      status.value = `Error: ${msg.message}`
-    }
-  } catch (e) {
-    status.value = `Error: ${e instanceof Error ? e.message : String(e)}`
-  } finally {
-    busy.value = false
+      status.value = `Dump saved (${Math.round(msg.json.length / 1024)} KB)`
+      return
+    case 'error':
+      exporting.value = false
+      checking.value = false
+      status.value = msg.message
   }
 })
+
+// Drag the corner to resize the window; the plugin remembers the size.
+function startResize(e: PointerEvent) {
+  const el = e.currentTarget as HTMLElement
+  el.setPointerCapture(e.pointerId)
+  const move = (ev: PointerEvent) => send({ type: 'resize', width: ev.clientX + 6, height: ev.clientY + 6 })
+  const stop = () => {
+    el.removeEventListener('pointermove', move)
+    el.removeEventListener('pointerup', stop)
+  }
+  el.addEventListener('pointermove', move)
+  el.addEventListener('pointerup', stop)
+}
 </script>
 
 <template>
-  <main class="flex flex-col gap-2 p-4">
-    <button
-      type="button"
-      class="w-full cursor-pointer rounded-md bg-brand px-3 py-2 font-semibold text-on-brand hover:bg-brand-hover disabled:cursor-default disabled:opacity-50"
-      :disabled="busy"
-      @click="run('export', 'Exporting…')"
-    >
-      Export
-    </button>
-    <button
-      type="button"
-      class="w-full cursor-pointer rounded-md border border-line px-3 py-2 font-semibold hover:bg-bg-hover disabled:cursor-default disabled:opacity-50"
-      :disabled="busy"
-      @click="run('dump', 'Dumping…')"
-    >
-      Dump selection (debug)
-    </button>
-    <p class="mt-1 min-h-[1.4em] text-fg-secondary" role="status">{{ status }}</p>
-  </main>
+  <div class="flex h-screen flex-col">
+    <header class="flex h-10 shrink-0 items-center gap-2 px-4">
+      <FrameportLogo class="size-4" />
+      <span class="font-semibold">Frameport</span>
+    </header>
+
+    <ExportBlock :busy="exporting" :progress="progress" :status="status" :summary="summary" :issues="issues.length" @export="exportProject" />
+
+    <main class="min-h-0 flex-1 overflow-y-auto">
+      <SelectionSection :layer="layer" :count="count" @focus="focus" @check="check" />
+      <IssuesSection :issues="issues" :checking="checking" :error="checkError" @focus="focus" @check="check" />
+    </main>
+
+    <footer class="flex h-8 shrink-0 items-center gap-3 border-t border-line px-4 text-fg-secondary">
+      <a :href="DOCS_URL" target="_blank" rel="noopener noreferrer" class="flex items-center gap-1.5 hover:text-fg">
+        <BookOpen class="size-3.5" :stroke-width="1.5" aria-hidden="true" />
+        Layer notation
+      </a>
+      <button type="button" class="ml-auto cursor-pointer hover:text-fg" @click="dump">Dump selection</button>
+      <span
+        class="-mr-3 flex size-4 cursor-nwse-resize items-end justify-end text-fg-tertiary"
+        title="Resize"
+        aria-hidden="true"
+        @pointerdown="startResize"
+      >
+        <svg viewBox="0 0 8 8" class="size-2" fill="none" stroke="currentColor" stroke-width="1"><path d="M7 1L1 7M7 4L4 7" /></svg>
+      </span>
+    </footer>
+  </div>
 </template>

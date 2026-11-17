@@ -68,7 +68,7 @@ export function collectForms(roots: IRNode[]): Map<string, FormSpec> {
 // Notation that can't work as drawn: reported in FRAMEPORT_WARNINGS.md.
 export function notationWarnings(roots: IRNode[], data?: DataSpec): IRWarning[] {
   const out: IRWarning[] = []
-  const warn = (n: IRNode, message: string) => out.push({ nodeId: n.id, nodeName: n.name, message })
+  const warn = (n: IRNode, message: string) => out.push({ nodeId: n.id, nodeName: n.name, message, category: 'notation' })
   if (data) dataWarnings(roots, warn)
   const formParts = new Set(['field', 'error', 'submit', 'state'])
   const seen = new Map<IRNode, { fields: Map<string, string>; errors: IRNode[]; submit: boolean }>()

@@ -19,13 +19,14 @@ import {
   type IRTextStyle,
   type IRWarning,
   type Sizing,
+  type WarningCategory,
 } from '../core/ir.ts'
 import { parseNotation } from '../core/notation.ts'
 import { planPages, titleOf } from '../core/pages.ts'
 import { gradientAngle, toHex } from '../core/paint.ts'
 import { pascal } from '../core/slug.ts'
 
-type Warn = (message: string) => void
+type Warn = (message: string, category?: WarningCategory) => void
 
 const r = (n: number) => Math.round(n * 100) / 100
 
@@ -107,10 +108,11 @@ function collectFrames(parent: PageNode | SectionNode): FrameNode[] {
 
 // Selected top-level frames, or all of them when nothing is selected.
 // Frames used as overlays become overlay components instead of pages.
-export async function extractDocument(): Promise<IRDocument> {
+// `useSelection: false`: always the whole page (the panel's checks).
+export async function extractDocument(useSelection = true): Promise<IRDocument> {
   const page = figma.currentPage
   let frames = collectFrames(page)
-  if (page.selection.length) {
+  if (useSelection && page.selection.length) {
     const selected = new Set(page.selection.map((n) => n.id))
     frames = frames.filter((f) => selected.has(f.id))
     if (!frames.length) throw new Error('Select top-level frames to export, or clear the selection to export the whole page.')
@@ -168,7 +170,7 @@ export async function extractDocument(): Promise<IRDocument> {
 
 async function extractNode(node: SceneNode, parent: SceneNode | null, warnings: IRWarning[], asState = false): Promise<IRNode | null> {
   if (!node.visible) return null
-  const warn: Warn = (message) => warnings.push({ nodeId: node.id, nodeName: node.name, message })
+  const warn: Warn = (message, category) => warnings.push({ nodeId: node.id, nodeName: node.name, message, category })
 
   if ('isMask' in node && node.isMask) warn('Masks are not supported yet; the mask layer is rendered as a normal layer.')
 
@@ -320,7 +322,7 @@ function base(node: SceneNode, parent: SceneNode | null, warn: Warn, baked = fal
 
 function role(node: SceneNode, warn: Warn): IRRole | undefined {
   const { role, problems } = parseNotation(node.name)
-  problems.forEach(warn)
+  problems.forEach((p) => warn(p, 'notation'))
   return role
 }
 
@@ -329,7 +331,7 @@ function role(node: SceneNode, warn: Warn): IRRole | undefined {
 function pageLink(destinationId: string, warn: Warn): IRLink | undefined {
   const route = routes.get(destinationId)
   if (route) return { type: 'page', route }
-  warn('Link target is not one of the exported frames; link skipped.')
+  warn('Link target is not one of the exported frames; link skipped.', 'prototype')
   return undefined
 }
 
@@ -338,7 +340,7 @@ function stateLink(destinationId: string, warn: Warn): IRLink | undefined {
     const value = switches[i].states.get(destinationId)
     if (value !== undefined) return { type: 'state', key: switches[i].key, value }
   }
-  warn('"Change to" target is not a variant of an enclosing instance; skipped.')
+  warn('"Change to" target is not a variant of an enclosing instance; skipped.', 'prototype')
   return undefined
 }
 
@@ -360,7 +362,7 @@ function link(node: SceneNode, warn: Warn): IRLink | undefined {
     else if (navigation === 'OVERLAY' || navigation === 'SWAP') {
       const overlay = overlayNames.get(dest)
       if (overlay) l = { type: 'overlay', overlay }
-      else warn('Overlay target is not a frame; skipped.')
+      else warn('Overlay target is not a frame; skipped.', 'prototype')
     } else if (navigation === 'SCROLL_TO') l = { type: 'scroll', target: dest }
     else if (navigation === 'CHANGE_TO') l = stateLink(dest, warn)
     else warn(`Prototype action "${navigation}" is not supported yet.`)

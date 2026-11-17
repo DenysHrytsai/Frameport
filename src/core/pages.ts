@@ -62,6 +62,7 @@ export function planPages(frames: FrameInfo[], startIds: string[]): { pages: Pag
       nodeId: frames[0].id,
       nodeName: frames[0].name,
       message: `No flow starting point or "Home" frame found; using "${titles[0]}" as the home page.`,
+      category: 'pages',
     })
   }
   const homeTitle = titles[homeIndex]
@@ -79,7 +80,12 @@ export function planPages(frames: FrameInfo[], startIds: string[]): { pages: Pag
       let n = 2
       while (used.has(`${base}-${n}`)) n++
       route = `${base}-${n}`
-      warnings.push({ nodeId: frame.id, nodeName: frame.name, message: `Duplicate page name; route renamed to "${route}".` })
+      warnings.push({
+        nodeId: frame.id,
+        nodeName: frame.name,
+        message: `Duplicate page name; route renamed to "${route}".`,
+        category: 'pages',
+      })
     }
     used.add(route)
     return { id: frame.id, name: frame.name, title, route, breakpoint }
