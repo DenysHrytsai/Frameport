@@ -4,8 +4,21 @@ import type { FieldRules, IRRole } from './ir.ts'
 import { transliterate } from './slug.ts'
 
 export const TAGS = [
-  'form', 'input', 'textarea', 'select', 'radio', 'checkbox', 'error', 'button', 'state',
-  'list', 'search', 'carousel', 'item', 'count', 'total',
+  'form',
+  'input',
+  'textarea',
+  'select',
+  'radio',
+  'checkbox',
+  'error',
+  'button',
+  'state',
+  'list',
+  'search',
+  'carousel',
+  'item',
+  'count',
+  'total',
 ]
 const TYPES = ['email', 'tel', 'url', 'password', 'number', 'date', 'file']
 const RULES = ['required', 'min', 'max', 'options', ...TYPES]
@@ -69,7 +82,10 @@ export function parseNotation(layerName: string): Parsed {
   }
 
   const rules: FieldRules = {}
-  for (const raw of (m[3] ?? '').split(',').map((r) => r.trim()).filter(Boolean)) {
+  for (const raw of (m[3] ?? '')
+    .split(',')
+    .map((r) => r.trim())
+    .filter(Boolean)) {
     const eq = raw.indexOf('=')
     const key = (eq < 0 ? raw : raw.slice(0, eq)).trim().toLowerCase()
     const value = eq < 0 ? '' : raw.slice(eq + 1).trim()
@@ -78,7 +94,11 @@ export function parseNotation(layerName: string): Parsed {
       problems.push(`"${layerName.trim()}": unknown rule "${key}"${guess ? `, did you mean "${guess}"?` : '.'}`)
     } else if (key === 'required') rules.required = true
     else if (TYPES.includes(key)) rules.type = key as FieldRules['type']
-    else if (key === 'options') rules.options = value.split('|').map((o) => o.trim()).filter(Boolean)
+    else if (key === 'options')
+      rules.options = value
+        .split('|')
+        .map((o) => o.trim())
+        .filter(Boolean)
     else if (Number.isFinite(Number(value)) && value !== '') rules[key as 'min' | 'max'] = Number(value)
     else problems.push(`"${layerName.trim()}": "${key}" needs a number, like ${key}=8.`)
   }

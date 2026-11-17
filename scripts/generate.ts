@@ -4,8 +4,8 @@
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import { generateProject } from '../src/generate/index.ts'
-import type { IRDocument } from '../src/ir.ts'
+import { generateProject } from '../src/core/generate/index.ts'
+import type { IRDocument } from '../src/core/ir.ts'
 
 const [irPath, outDir] = process.argv.slice(2)
 if (!irPath || !outDir) {

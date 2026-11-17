@@ -2,10 +2,43 @@
 // (KMU 2010), with a few Russian letters added so mixed text doesn't vanish.
 
 const LETTERS: Record<string, string> = {
-  а: 'a', б: 'b', в: 'v', г: 'h', ґ: 'g', д: 'd', е: 'e', є: 'ie', ж: 'zh', з: 'z',
-  и: 'y', і: 'i', ї: 'i', й: 'i', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p',
-  р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'kh', ц: 'ts', ч: 'ch', ш: 'sh',
-  щ: 'shch', ь: '', ю: 'iu', я: 'ia', ё: 'io', ы: 'y', э: 'e', ъ: '',
+  а: 'a',
+  б: 'b',
+  в: 'v',
+  г: 'h',
+  ґ: 'g',
+  д: 'd',
+  е: 'e',
+  є: 'ie',
+  ж: 'zh',
+  з: 'z',
+  и: 'y',
+  і: 'i',
+  ї: 'i',
+  й: 'i',
+  к: 'k',
+  л: 'l',
+  м: 'm',
+  н: 'n',
+  о: 'o',
+  п: 'p',
+  р: 'r',
+  с: 's',
+  т: 't',
+  у: 'u',
+  ф: 'f',
+  х: 'kh',
+  ц: 'ts',
+  ч: 'ch',
+  ш: 'sh',
+  щ: 'shch',
+  ь: '',
+  ю: 'iu',
+  я: 'ia',
+  ё: 'io',
+  ы: 'y',
+  э: 'e',
+  ъ: '',
 }
 
 // At the start of a word these letters are romanized differently.
@@ -23,7 +56,8 @@ export function transliterate(text: string): string {
     const prev = chars[i - 1] ?? ''
     if (APOSTROPHES.has(c)) return
     const wordStart = !LETTER.test(prev) && !APOSTROPHES.has(prev)
-    if (c === 'г' && prev === 'з') out += 'gh' // "зг" -> "zgh"
+    if (c === 'г' && prev === 'з')
+      out += 'gh' // "зг" -> "zgh"
     else if (wordStart && c in WORD_START) out += WORD_START[c]
     else out += LETTERS[c] ?? c
   })
@@ -32,7 +66,10 @@ export function transliterate(text: string): string {
 
 // Component name: "Menu — Відкрите" -> "MenuVidkryte". Never starts with a digit.
 export function pascal(text: string, fallback = 'Component'): string {
-  const name = slugify(text).split('-').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join('')
+  const name = slugify(text)
+    .split('-')
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join('')
   if (!name) return fallback
   return /^[0-9]/.test(name) ? `${fallback}${name}` : name
 }

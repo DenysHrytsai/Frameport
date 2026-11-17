@@ -1,6 +1,6 @@
-// Talking to the plugin's main thread (src/code.ts) and saving files. No Vue here.
+// Talking to the plugin's main thread (src/plugin/code.ts) and saving files. No Vue here.
 import JSZip from 'jszip'
-import type { CodeToUi, UiToCode } from '../src/messages.ts'
+import type { CodeToUi, UiToCode } from '../src/core/messages.ts'
 
 export function send(msg: UiToCode) {
   parent.postMessage({ pluginMessage: msg }, '*')

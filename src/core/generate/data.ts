@@ -128,7 +128,8 @@ function dataWarnings(roots: IRNode[], warn: (n: IRNode, message: string) => voi
       if (r.action === 'prev' || r.action === 'next') uses.push({ n, kind: 'carousel', name: r.target })
       else {
         if (r.action === 'add') added.add(r.target)
-        if (!inItem) warn(n, `button:${r.action}:${r.target} doesn't know which item to use: put it inside a list:… item or an item:… block.`)
+        if (!inItem)
+          warn(n, `button:${r.action}:${r.target} doesn't know which item to use: put it inside a list:… item or an item:… block.`)
       }
     }
     // Children of a list are its items; an item:… block is one item.
@@ -292,7 +293,7 @@ export function dataFiles(roots: IRNode[], spec: DataSpec): Record<string, strin
       `import type { ${T} } from '~/types/${file}'`,
       `import { submit${T} } from '~/services/${file}'`,
       '',
-      '// Fields with an error text drawn in the design; the others show the browser\'s own message.',
+      "// Fields with an error text drawn in the design; the others show the browser's own message.",
       `const CUSTOM_ERRORS: string[] = [${[...f.customErrors].map((x) => `'${x}'`).join(', ')}]`,
       '',
       `export function use${T}Form() {`,

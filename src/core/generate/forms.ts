@@ -87,13 +87,21 @@ export function renderRole(node: IRNode, parent: IRBox | null, depth: number, ct
       return at(node, parent, depth, { attrs: { 'v-if': `${form.varName}.status === '${role.state}'` } })
     case 'field': {
       const errorFlag = `${form.varName}.errors.${role.name}`
-      return renderField(node, role, parent, depth, ctx, {
-        bind: `${form.varName}.data.${role.name}`,
-        clear: `${errorFlag} = false`,
-        // Rings are drawn inside the box (negative offset): designs often wrap fields in frames that
-        // clip their content, which would cut off an outside ring. They follow border-radius too.
-        invalid: { ':class': `{ 'outline-2 -outline-offset-2 outline-[${ERROR_COLOR}]': ${errorFlag} }` },
-      }, at)
+      return renderField(
+        node,
+        role,
+        parent,
+        depth,
+        ctx,
+        {
+          bind: `${form.varName}.data.${role.name}`,
+          clear: `${errorFlag} = false`,
+          // Rings are drawn inside the box (negative offset): designs often wrap fields in frames that
+          // clip their content, which would cut off an outside ring. They follow border-radius too.
+          invalid: { ':class': `{ 'outline-2 -outline-offset-2 outline-[${ERROR_COLOR}]': ${errorFlag} }` },
+        },
+        at,
+      )
     }
     default:
       return null // lists and collections: lists.ts
@@ -109,7 +117,15 @@ interface Model {
   invalid: Attrs // error highlight on the field box
 }
 
-function renderField(node: IRNode, role: FieldRole, parent: IRBox | null, depth: number, ctx: RenderContext, model: Model, at: RenderAt): string | null {
+function renderField(
+  node: IRNode,
+  role: FieldRole,
+  parent: IRBox | null,
+  depth: number,
+  ctx: RenderContext,
+  model: Model,
+  at: RenderAt,
+): string | null {
   const { invalid } = model
 
   if (role.control === 'checkbox') return renderCheckable(node, role, parent, depth, ctx, model, at, null, invalid)
@@ -119,7 +135,19 @@ function renderField(node: IRNode, role: FieldRole, parent: IRBox | null, depth:
     for (const option of node.children) {
       ctx.replace.set(option.id, (o, op, d) => {
         ctx.replace.delete(o.id)
-        return renderCheckable(o, role, op, d, ctx, model, at, firstText(o)?.spans.map((s) => s.text).join('') ?? o.name, {})
+        return renderCheckable(
+          o,
+          role,
+          op,
+          d,
+          ctx,
+          model,
+          at,
+          firstText(o)
+            ?.spans.map((s) => s.text)
+            .join('') ?? o.name,
+          {},
+        )
       })
     }
     try {
@@ -201,7 +229,8 @@ function control(role: FieldRole, m: Model, cls: string[], ph: IRText | null, de
   }
 
   const text: Attrs = placeholder ? { placeholder, 'aria-label': placeholder } : { 'aria-label': role.name }
-  if (role.control === 'textarea') return `<textarea${attrs({ cls }, { ...a, ...text, 'v-model': bind, ...on('@input', clear) })}></textarea>`
+  if (role.control === 'textarea')
+    return `<textarea${attrs({ cls }, { ...a, ...text, 'v-model': bind, ...on('@input', clear) })}></textarea>`
 
   const model: Attrs =
     type === 'file'
@@ -215,19 +244,29 @@ function control(role: FieldRole, m: Model, cls: string[], ph: IRText | null, de
 // A row with a box (the marker) and a text: the row becomes a <label>, the marker a styled
 // stand-in for a visually hidden native input. Checked = marker filled with its border color.
 function renderCheckable(
-  node: IRNode, role: FieldRole, parent: IRBox | null, depth: number, ctx: RenderContext,
-  m: Model, at: RenderAt, radioValue: string | null, invalid: Attrs,
+  node: IRNode,
+  role: FieldRole,
+  parent: IRBox | null,
+  depth: number,
+  ctx: RenderContext,
+  m: Model,
+  at: RenderAt,
+  radioValue: string | null,
+  invalid: Attrs,
 ): string {
   const { bind, clear } = m
   const isRadio = radioValue !== null
-  const input = `<input${attrs({ cls: ['peer', 'sr-only'] }, {
-    type: isRadio ? 'radio' : 'checkbox',
-    name: role.name,
-    ...(isRadio ? { value: radioValue } : {}),
-    ...(role.rules.required ? { required: null } : {}),
-    'v-model': bind,
-    ...on('@change', clear),
-  })} />`
+  const input = `<input${attrs(
+    { cls: ['peer', 'sr-only'] },
+    {
+      type: isRadio ? 'radio' : 'checkbox',
+      name: role.name,
+      ...(isRadio ? { value: radioValue } : {}),
+      ...(role.rules.required ? { required: null } : {}),
+      'v-model': bind,
+      ...on('@change', clear),
+    },
+  )} />`
 
   const marker = node.kind === 'box' ? node.children.find((c) => c.kind !== 'text') : undefined
   if (!marker) {
@@ -241,8 +280,18 @@ function renderCheckable(
     const fill = m.style.border?.color ?? '#000000'
     const mc = nodeClasses(m, mp, ctx).cls.filter((c) => !c.startsWith('object-'))
     // shrink-0: a long label next to it must not squeeze the box.
-    const cls = [...mc.filter((c) => c !== 'min-w-0'), 'shrink-0', 'flex', 'items-center', 'justify-center', `peer-checked:bg-[${fill}]`, 'peer-checked:*:block',
-      'peer-focus-visible:outline-2', 'peer-focus-visible:-outline-offset-2', `peer-focus-visible:outline-[${FOCUS_COLOR}]`]
+    const cls = [
+      ...mc.filter((c) => c !== 'min-w-0'),
+      'shrink-0',
+      'flex',
+      'items-center',
+      'justify-center',
+      `peer-checked:bg-[${fill}]`,
+      'peer-checked:*:block',
+      'peer-focus-visible:outline-2',
+      'peer-focus-visible:-outline-offset-2',
+      `peer-focus-visible:outline-[${FOCUS_COLOR}]`,
+    ]
     const inner = isRadio ? '<span class="hidden size-1/2 rounded-full bg-[#ffffff]"></span>' : CHECK_SVG
     return [`${pad}${input}`, `${pad}<span${attrs({ cls }, invalid)}>`, `${pad}${INDENT}${inner}`, `${pad}</span>`].join('\n')
   })

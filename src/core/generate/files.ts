@@ -8,8 +8,16 @@ import { attrs, INDENT } from './markup.ts'
 import { align, type Entry, mergeClasses, type ResponsivePage } from './responsive.ts'
 import { nodeClasses } from './tailwind.ts'
 import {
-  anchorsFor, componentTag, fillTemplate, finalizeGroup, largestText, renderNode,
-  type Group, type NodeOptions, type Registry, type RenderContext,
+  anchorsFor,
+  componentTag,
+  fillTemplate,
+  finalizeGroup,
+  type Group,
+  largestText,
+  type NodeOptions,
+  type Registry,
+  type RenderContext,
+  renderNode,
 } from './vue.ts'
 
 export interface Base {
@@ -64,7 +72,11 @@ export function detectShell(pages: IRPage[], assets: Record<string, string>): Sh
   // varies per page while the footer doesn't. Take the parts that cover the most pages.
   // ponytail: an "active item" variant still keeps the header in each page; detecting it
   // and rendering it from the current route would let it join the layout too.
-  const options: [string | null, string | null][] = [[h, f], [null, f], [h, null]]
+  const options: [string | null, string | null][] = [
+    [h, f],
+    [null, f],
+    [h, null],
+  ]
   let best: { headerSig: string | null; footerSig: string | null; using: IRPage[] } | null = null
   for (const [headerSig, footerSig] of options) {
     if (!headerSig && !footerSig) continue
@@ -191,7 +203,8 @@ export function renderPage(rp: ResponsivePage, shell: Shell | null, base: Base, 
   const pageName = pascal(page.title, 'Page')
 
   const renderEntry = (e: Entry, depth: number, c: RenderContext, opts: NodeOptions) => {
-    if (e.base && e.alt) return renderNode(e.base, root, depth, c, true, false, { ...opts, alt: { node: e.alt, parent: wideRoot, parentBleed: true } })
+    if (e.base && e.alt)
+      return renderNode(e.base, root, depth, c, true, false, { ...opts, alt: { node: e.alt, parent: wideRoot, parentBleed: true } })
     if (e.base) return renderNode(e.base, root, depth, c, true, false, wide ? { ...opts, cls: [`${rp.bp}:hidden`] } : opts)
     return renderNode(e.alt!, wideRoot, depth, c, true, false, { ...opts, cls: [`max-${rp.bp}:hidden`] })
   }
@@ -229,7 +242,13 @@ export function renderLayout(shell: Shell, base: Base): string {
   const part = (wideNode: IRNode | undefined, narrow: IRNode | undefined, tag: string) => {
     if (!wideNode) return []
     if (shell.baseRoot && narrow) {
-      return [renderNode(narrow, shell.baseRoot, 2, ctx, true, false, { tag, fileRoot: true, alt: { node: wideNode, parent: shell.root, parentBleed: true } })]
+      return [
+        renderNode(narrow, shell.baseRoot, 2, ctx, true, false, {
+          tag,
+          fileRoot: true,
+          alt: { node: wideNode, parent: shell.root, parentBleed: true },
+        }),
+      ]
     }
     const cls = shell.baseRoot ? [`max-${shell.bp}:hidden`] : undefined
     return [renderNode(wideNode, shell.root, 2, ctx, true, false, { tag, fileRoot: true, cls })]

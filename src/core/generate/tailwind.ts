@@ -41,7 +41,12 @@ const arb = (prefix: string, value: string) => `${prefix}-[${value.replace(/ /g,
 const pct = (v: number) => `${num(v * 100)}%`
 
 export function fontToken(family: string): string {
-  return family.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'default'
+  return (
+    family
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '') || 'default'
+  )
 }
 
 // ---------- node ----------
@@ -88,7 +93,8 @@ export function ownClasses(node: IRNode, parent: IRBox | null, ctx: ClassContext
 
   const s = style(node.style, node, ctx)
   cls.push(...s.cls)
-  if (node.opacity !== undefined) cls.push(Number.isInteger(node.opacity * 100) ? `opacity-${node.opacity * 100}` : `opacity-[${node.opacity}]`)
+  if (node.opacity !== undefined)
+    cls.push(Number.isInteger(node.opacity * 100) ? `opacity-${node.opacity * 100}` : `opacity-[${node.opacity}]`)
   if (node.minWidth !== undefined) cls.push(sp('min-w', node.minWidth))
   if (node.maxWidth !== undefined) cls.push(sp('max-w', node.maxWidth))
   if (node.minHeight !== undefined) cls.push(sp('min-h', node.minHeight))
@@ -143,8 +149,13 @@ function bleedAxis(node: IRNode, parent: IRBox, hasSize: boolean, replaced: bool
 }
 
 function axis(
-  con: string, pos: number, size: number, parentSize: number,
-  [start, end, dim, shift]: string[], hasSize: boolean, replaced = false,
+  con: string,
+  pos: number,
+  size: number,
+  parentSize: number,
+  [start, end, dim, shift]: string[],
+  hasSize: boolean,
+  replaced = false,
 ): string[] {
   const far = parentSize - pos - size
   const dimension = hasSize ? [sp(dim, size)] : []
@@ -229,9 +240,18 @@ function padding([t, r, b, l]: [number, number, number, number], bleedWidth = 0)
     bleedWidth ? arb(prefix, `max(${num(v)}px, calc((100% - ${num(bleedWidth)}px) / 2 + ${num(v)}px))`) : sp(prefix, v)
   if (!bleedWidth && t === r && r === b && b === l) return t ? [sp('p', t)] : []
   const out: string[] = []
-  if (t === b) { if (t) out.push(sp('py', t)) } else { if (t) out.push(sp('pt', t)); if (b) out.push(sp('pb', b)) }
+  if (t === b) {
+    if (t) out.push(sp('py', t))
+  } else {
+    if (t) out.push(sp('pt', t))
+    if (b) out.push(sp('pb', b))
+  }
   // No side padding: children are full-width themselves (and bleed further down), so leave it.
-  if (l === r) { if (l) out.push(x('px', l)) } else { out.push(x('pl', l), x('pr', r)) }
+  if (l === r) {
+    if (l) out.push(x('px', l))
+  } else {
+    out.push(x('pl', l), x('pr', r))
+  }
   return out
 }
 
@@ -252,7 +272,14 @@ function style(s: IRStyle, node: IRNode, ctx: ClassContext): Classes {
       if (typeof b.width === 'number') out.push(b.width === 1 ? 'border' : `border-[${num(b.width)}px]`)
       else {
         const [t, r, bo, l] = b.width
-        ;([['t', t], ['r', r], ['b', bo], ['l', l]] as const).forEach(([side, w]) => {
+        ;(
+          [
+            ['t', t],
+            ['r', r],
+            ['b', bo],
+            ['l', l],
+          ] as const
+        ).forEach(([side, w]) => {
           if (w) out.push(w === 1 ? `border-${side}` : `border-${side}-[${num(w)}px]`)
         })
       }
@@ -266,13 +293,22 @@ function style(s: IRStyle, node: IRNode, ctx: ClassContext): Classes {
     out.push(s.radius >= Math.min(node.width, node.height) / 2 ? 'rounded-full' : `rounded-[${num(s.radius)}px]`)
   } else if (s.radius) {
     const [tl, tr, br, bl] = s.radius
-    ;([['tl', tl], ['tr', tr], ['br', br], ['bl', bl]] as const).forEach(([corner, v]) => {
+    ;(
+      [
+        ['tl', tl],
+        ['tr', tr],
+        ['br', br],
+        ['bl', bl],
+      ] as const
+    ).forEach(([corner, v]) => {
       if (v) out.push(`rounded-${corner}-[${num(v)}px]`)
     })
   }
 
   if (s.shadows) {
-    const list = s.shadows.map((sh) => `${sh.inset ? 'inset ' : ''}${num(sh.x)}px ${num(sh.y)}px ${num(sh.blur)}px ${num(sh.spread)}px ${sh.color}`)
+    const list = s.shadows.map(
+      (sh) => `${sh.inset ? 'inset ' : ''}${num(sh.x)}px ${num(sh.y)}px ${num(sh.blur)}px ${num(sh.spread)}px ${sh.color}`,
+    )
     out.push(arb('shadow', list.join(',')))
   }
   // ponytail: Figma blur radius ~ 2x CSS blur(); halved as an approximation.
@@ -330,8 +366,15 @@ function textBlock(node: IRText): string[] {
 }
 
 const WEIGHTS: Record<number, string> = {
-  100: 'thin', 200: 'extralight', 300: 'light', 400: 'normal', 500: 'medium',
-  600: 'semibold', 700: 'bold', 800: 'extrabold', 900: 'black',
+  100: 'thin',
+  200: 'extralight',
+  300: 'light',
+  400: 'normal',
+  500: 'medium',
+  600: 'semibold',
+  700: 'bold',
+  800: 'extrabold',
+  900: 'black',
 }
 
 export function textClasses(t: IRTextStyle): string[] {
@@ -341,7 +384,9 @@ export function textClasses(t: IRTextStyle): string[] {
   if (t.lineHeight === 'auto') out.push('leading-normal')
   else out.push(t.lineHeight.unit === 'px' ? `leading-[${num(t.lineHeight.value)}px]` : `leading-[${num(t.lineHeight.value / 100)}]`)
   if (t.letterSpacing.value) {
-    out.push(t.letterSpacing.unit === 'px' ? `tracking-[${num(t.letterSpacing.value)}px]` : `tracking-[${num(t.letterSpacing.value / 100)}em]`)
+    out.push(
+      t.letterSpacing.unit === 'px' ? `tracking-[${num(t.letterSpacing.value)}px]` : `tracking-[${num(t.letterSpacing.value / 100)}em]`,
+    )
   }
   if (t.color) out.push(`text-[${t.color}]`)
   if (t.decoration) out.push(t.decoration === 'underline' ? 'underline' : 'line-through')

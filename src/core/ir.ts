@@ -11,8 +11,14 @@ export interface IRDocument {
 }
 
 export type OverlayPosition =
-  | 'center' | 'top-left' | 'top-center' | 'top-right'
-  | 'bottom-left' | 'bottom-center' | 'bottom-right' | 'manual'
+  | 'center'
+  | 'top-left'
+  | 'top-center'
+  | 'top-right'
+  | 'bottom-left'
+  | 'bottom-center'
+  | 'bottom-right'
+  | 'manual'
 
 export interface IROverlay {
   id: string

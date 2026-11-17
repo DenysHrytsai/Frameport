@@ -9,12 +9,7 @@ export const INDENT = '  '
 
 // Escapes template text; braces too, so "{{" is never read as interpolation.
 export function escapeText(s: string): string {
-  return s
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/{/g, '&#123;')
-    .replace(/}/g, '&#125;')
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/{/g, '&#123;').replace(/}/g, '&#125;')
 }
 
 // Attribute values are never interpolated, so braces stay (directive expressions need them).
@@ -28,6 +23,7 @@ export function attrs(c: Classes, extra: Attrs = {}): string {
 }
 
 // Figma line breaks: "\n" and the Unicode line separator (U+2028).
+// biome-ignore lint/complexity/useRegexLiterals: a literal would need U+2028 in the source, which ends the line for JS parsers.
 const LINE_BREAK = new RegExp('\\r?\\n|\\u2028', 'g')
 
 export const textBody = (s: string) => escapeText(s).replace(LINE_BREAK, '<br />')

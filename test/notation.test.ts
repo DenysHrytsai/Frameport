@@ -1,22 +1,31 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { fieldName, parseNotation } from '../src/notation.ts'
+import { fieldName, parseNotation } from '../src/core/notation.ts'
 
 test('plain layer names are not notation', () => {
-  for (const name of ['Product / Name', 'Field / Ім\'я', 'Step 1: Contacts', 'Note: draft', 'Label']) {
+  for (const name of ['Product / Name', "Field / Ім'я", 'Step 1: Contacts', 'Note: draft', 'Label']) {
     assert.deepEqual(parseNotation(name), { problems: [] }, name)
   }
 })
 
 test('fields with rules', () => {
   assert.deepEqual(parseNotation('input:firstName [required, min=2]').role, {
-    type: 'field', control: 'input', name: 'firstName', rules: { required: true, min: 2 },
+    type: 'field',
+    control: 'input',
+    name: 'firstName',
+    rules: { required: true, min: 2 },
   })
   assert.deepEqual(parseNotation('Input:Email [ required , email ]').role, {
-    type: 'field', control: 'input', name: 'email', rules: { required: true, type: 'email' },
+    type: 'field',
+    control: 'input',
+    name: 'email',
+    rules: { required: true, type: 'email' },
   })
   assert.deepEqual(parseNotation("select:delivery [required, options=Нова пошта|Укрпошта|Кур'єр]").role, {
-    type: 'field', control: 'select', name: 'delivery', rules: { required: true, options: ['Нова пошта', 'Укрпошта', "Кур'єр"] },
+    type: 'field',
+    control: 'select',
+    name: 'delivery',
+    rules: { required: true, options: ['Нова пошта', 'Укрпошта', "Кур'єр"] },
   })
   assert.deepEqual(parseNotation('textarea:comment').role, { type: 'field', control: 'textarea', name: 'comment', rules: {} })
 })

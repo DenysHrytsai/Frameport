@@ -1,13 +1,21 @@
-// Builds the plugin: src/code.ts -> dist/code.js (esbuild), ui/ -> dist/ui.html (Vite).
+// Builds the plugin: src/plugin/code.ts -> dist/code.js (esbuild), ui/ -> dist/ui.html (Vite).
 // `--watch` rebuilds both on change.
-import * as esbuild from 'esbuild'
+
 import { mkdir } from 'node:fs/promises'
+import * as esbuild from 'esbuild'
 import { build as vite } from 'vite'
 
 const watch = process.argv.includes('--watch')
 
 // Figma's main-thread sandbox lags behind browsers, so transpile down.
-const code = { entryPoints: ['src/code.ts'], outfile: 'dist/code.js', bundle: true, target: 'es2017', logLevel: 'info', minify: !watch }
+const code = {
+  entryPoints: ['src/plugin/code.ts'],
+  outfile: 'dist/code.js',
+  bundle: true,
+  target: 'es2017',
+  logLevel: 'info',
+  minify: !watch,
+}
 
 await mkdir('dist', { recursive: true })
 

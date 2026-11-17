@@ -1,9 +1,9 @@
+import { generateProject, usedPages } from '../core/generate/index.ts'
+import type { CodeToUi, UiToCode } from '../core/messages.ts'
+import { slugify } from '../core/slug.ts'
 import { fetchAssets } from './assets.ts'
 import { dumpSelection } from './dump.ts'
 import { extractDocument } from './extract.ts'
-import { generateProject, usedPages } from './generate/index.ts'
-import type { CodeToUi, UiToCode } from './messages.ts'
-import { slugify } from './slug.ts'
 
 figma.showUI(__html__, { width: 280, height: 180, themeColors: true })
 

@@ -2,14 +2,28 @@
 
 import {
   childNodes,
-  type IRBorder, type IRBox, type IRDocument, type IRLayout, type IRLink, type IRNode, type IROverlay,
-  type IRPage, type IRPaint, type IRRole, type IRShadow, type IRStyle, type IRSwitch, type IRText, type IRTextStyle,
-  type IRWarning, type Sizing,
-} from './ir.ts'
-import { parseNotation } from './notation.ts'
-import { planPages, titleOf } from './pages.ts'
-import { gradientAngle, toHex } from './paint.ts'
-import { pascal } from './slug.ts'
+  type IRBorder,
+  type IRBox,
+  type IRDocument,
+  type IRLayout,
+  type IRLink,
+  type IRNode,
+  type IROverlay,
+  type IRPage,
+  type IRPaint,
+  type IRRole,
+  type IRShadow,
+  type IRStyle,
+  type IRSwitch,
+  type IRText,
+  type IRTextStyle,
+  type IRWarning,
+  type Sizing,
+} from '../core/ir.ts'
+import { parseNotation } from '../core/notation.ts'
+import { planPages, titleOf } from '../core/pages.ts'
+import { gradientAngle, toHex } from '../core/paint.ts'
+import { pascal } from '../core/slug.ts'
 
 type Warn = (message: string) => void
 
@@ -41,8 +55,7 @@ function clickActions(node: SceneNode): Action[] {
   })
 }
 
-// Cast: Figma's global `Navigation` type clashes with the DOM lib's `Navigation` interface.
-const navigationOf = (a: Action) => (a.type === 'NODE' ? (a.navigation as unknown as string) : '')
+const navigationOf = (a: Action): string => (a.type === 'NODE' ? a.navigation : '')
 
 // Destination ids of NODE actions with the given navigations, in a layer and all its descendants.
 function destinations(root: SceneNode, navigations: string[]): string[] {
@@ -73,8 +86,14 @@ async function collectOverlays(frames: FrameNode[]): Promise<FrameNode[]> {
 }
 
 const OVERLAY_POSITION = {
-  CENTER: 'center', TOP_LEFT: 'top-left', TOP_CENTER: 'top-center', TOP_RIGHT: 'top-right',
-  BOTTOM_LEFT: 'bottom-left', BOTTOM_CENTER: 'bottom-center', BOTTOM_RIGHT: 'bottom-right', MANUAL: 'manual',
+  CENTER: 'center',
+  TOP_LEFT: 'top-left',
+  TOP_CENTER: 'top-center',
+  TOP_RIGHT: 'top-right',
+  BOTTOM_LEFT: 'bottom-left',
+  BOTTOM_CENTER: 'bottom-center',
+  BOTTOM_RIGHT: 'bottom-right',
+  MANUAL: 'manual',
 } as const
 
 // Top-level frames of the page, looking inside sections. Names starting with "_" are skipped.
@@ -109,13 +128,15 @@ export async function extractDocument(): Promise<IRDocument> {
   const warnings: IRWarning[] = [...plan.warnings]
   routes = new Map(plan.pages.map((p) => [p.id, p.route]))
   const used = new Set<string>()
-  overlayNames = new Map(overlayFrames.map((f) => {
-    const base = pascal(titleOf(f.name), 'Overlay')
-    let name = base
-    for (let n = 2; used.has(name); n++) name = `${base}${n}`
-    used.add(name)
-    return [f.id, name]
-  }))
+  overlayNames = new Map(
+    overlayFrames.map((f) => {
+      const base = pascal(titleOf(f.name), 'Overlay')
+      let name = base
+      for (let n = 2; used.has(name); n++) name = `${base}${n}`
+      used.add(name)
+      return [f.id, name]
+    }),
+  )
   switches = []
   switchCount = 0
 
@@ -269,7 +290,8 @@ function base(node: SceneNode, parent: SceneNode | null, warn: Warn, baked = fal
   const pbox = parent?.absoluteBoundingBox
 
   // SVG exports bake rotation in, so their size is the bounding box.
-  if (!baked && 'rotation' in node && Math.abs(node.rotation) > 0.01) warn('Rotation is not supported yet; the layer is rendered unrotated.')
+  if (!baked && 'rotation' in node && Math.abs(node.rotation) > 0.01)
+    warn('Rotation is not supported yet; the layer is rendered unrotated.')
 
   const parentHasLayout = !!parent && 'layoutMode' in parent && (parent.layoutMode === 'HORIZONTAL' || parent.layoutMode === 'VERTICAL')
   const positioning = 'layoutPositioning' in node ? node.layoutPositioning : 'AUTO'
@@ -391,7 +413,10 @@ function isSvg(node: SceneNode): boolean {
   let hasVector = false
   const onlyShapes = (n: SceneNode): boolean => {
     if (!n.visible) return true
-    if (VECTOR_TYPES.has(n.type)) return (hasVector = true)
+    if (VECTOR_TYPES.has(n.type)) {
+      hasVector = true
+      return true
+    }
     if (n.type === 'ELLIPSE' || n.type === 'LINE') return true
     if (n.type === 'RECTANGLE') return !hasImageFill(n)
     if (n.type === 'FRAME' || n.type === 'GROUP') return !hasImageFill(n) && n.children.every(onlyShapes)
@@ -407,7 +432,12 @@ function hasImageFill(node: SceneNode): boolean {
 // ---------- auto layout ----------
 
 const JUSTIFY = {
-  MIN: 'start', CENTER: 'center', MAX: 'end', SPACE_BETWEEN: 'between', SPACE_AROUND: 'around', SPACE_EVENLY: 'evenly',
+  MIN: 'start',
+  CENTER: 'center',
+  MAX: 'end',
+  SPACE_BETWEEN: 'between',
+  SPACE_AROUND: 'around',
+  SPACE_EVENLY: 'evenly',
 } as const
 const ALIGN = { MIN: 'start', CENTER: 'center', MAX: 'end', BASELINE: 'baseline' } as const
 
@@ -446,7 +476,12 @@ function style(node: SceneNode, warn: Warn): IRStyle {
   if (node.type === 'ELLIPSE') s.radius = 'ellipse'
   else if ('cornerRadius' in node) {
     if (node.cornerRadius === figma.mixed && 'topLeftRadius' in node) {
-      s.radius = [node.topLeftRadius, node.topRightRadius, node.bottomRightRadius, node.bottomLeftRadius].map(r) as [number, number, number, number]
+      s.radius = [node.topLeftRadius, node.topRightRadius, node.bottomRightRadius, node.bottomLeftRadius].map(r) as [
+        number,
+        number,
+        number,
+        number,
+      ]
     } else if (typeof node.cornerRadius === 'number' && node.cornerRadius > 0) {
       s.radius = r(node.cornerRadius)
     }
@@ -516,7 +551,12 @@ function stroke(node: SceneNode, warn: Warn): IRBorder | undefined {
 
   let width: IRBorder['width']
   if (node.strokeWeight === figma.mixed && 'strokeTopWeight' in node) {
-    width = [node.strokeTopWeight, node.strokeRightWeight, node.strokeBottomWeight, node.strokeLeftWeight].map(r) as [number, number, number, number]
+    width = [node.strokeTopWeight, node.strokeRightWeight, node.strokeBottomWeight, node.strokeLeftWeight].map(r) as [
+      number,
+      number,
+      number,
+      number,
+    ]
   } else if (typeof node.strokeWeight === 'number' && node.strokeWeight > 0) {
     width = r(node.strokeWeight)
   } else return undefined
@@ -535,7 +575,15 @@ const TEXT_ALIGN = { LEFT: 'left', CENTER: 'center', RIGHT: 'right', JUSTIFIED: 
 
 function text(node: TextNode, warn: Warn): Pick<IRText, 'align' | 'maxLines' | 'spans'> {
   const segments = node.getStyledTextSegments([
-    'fontName', 'fontSize', 'fontWeight', 'fills', 'lineHeight', 'letterSpacing', 'textDecoration', 'textCase', 'hyperlink',
+    'fontName',
+    'fontSize',
+    'fontWeight',
+    'fills',
+    'lineHeight',
+    'letterSpacing',
+    'textDecoration',
+    'textCase',
+    'hyperlink',
   ])
   return {
     align: TEXT_ALIGN[node.textAlignHorizontal],
@@ -546,7 +594,8 @@ function text(node: TextNode, warn: Warn): Pick<IRText, 'align' | 'maxLines' | '
         weight: s.fontWeight,
         italic: /italic|oblique/i.test(s.fontName.style),
         size: r(s.fontSize),
-        lineHeight: s.lineHeight.unit === 'AUTO' ? 'auto' : { unit: s.lineHeight.unit === 'PIXELS' ? 'px' : '%', value: r(s.lineHeight.value) },
+        lineHeight:
+          s.lineHeight.unit === 'AUTO' ? 'auto' : { unit: s.lineHeight.unit === 'PIXELS' ? 'px' : '%', value: r(s.lineHeight.value) },
         letterSpacing: { unit: s.letterSpacing.unit === 'PIXELS' ? 'px' : '%', value: r(s.letterSpacing.value) },
       }
       const fill = paints(s.fills, node, warn)

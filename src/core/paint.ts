@@ -1,6 +1,9 @@
 // Pure color/gradient math, kept apart from extract.ts so it can be tested in Node.
 
-const hex2 = (v: number) => Math.round(Math.min(1, Math.max(0, v)) * 255).toString(16).padStart(2, '0')
+const hex2 = (v: number) =>
+  Math.round(Math.min(1, Math.max(0, v)) * 255)
+    .toString(16)
+    .padStart(2, '0')
 
 // Figma colors are 0..1 floats. Returns "#rrggbb", or "#rrggbbaa" when not opaque.
 export function toHex(c: { r: number; g: number; b: number }, alpha = 1): string {

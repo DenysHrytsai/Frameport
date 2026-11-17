@@ -114,8 +114,17 @@ function componentTemplate(node: IRNode, parent: IRBox, ctx: RenderContext, pare
   if (!eligible(node, ctx, insideLink)) return null
   const props: PropCollector = { defs: [], values: [] }
   const sub: RenderContext = {
-    ...ctx, props, registry: undefined, warnings: [], states: new Set(), usesOverlay: false, forms: new Map(),
-    lists: new Set(), collections: new Set(), searches: new Set(), usesSlide: false,
+    ...ctx,
+    props,
+    registry: undefined,
+    warnings: [],
+    states: new Set(),
+    usesOverlay: false,
+    forms: new Map(),
+    lists: new Set(),
+    collections: new Set(),
+    searches: new Set(),
+    usesSlide: false,
   }
   const template = renderNode(node, parent, 1, sub, parentBleed, false, { componentRoot: true })
   return { template, ...props }
@@ -141,7 +150,6 @@ export function finalizeGroup(g: Group) {
     return name
   })
 }
-
 
 // Template with tokens replaced: props by name, constants by their value.
 export function fillTemplate(g: Group): string {
@@ -172,7 +180,6 @@ function componentUsage(g: Group, values: string[], placement: string[], pad: st
 export function componentTag(prefix: string, file: string): string {
   return file.toLowerCase().startsWith(prefix.toLowerCase()) ? file : `${prefix}${file}`
 }
-
 
 // ---------- links ----------
 
@@ -209,7 +216,11 @@ function action(link: IRLink, ctx: RenderContext, bound?: string): string {
 //  - asHandler: a <div> with a click handler, used when the element contains other links,
 //    because links can't be nested in HTML. Inner links then stop the click from bubbling.
 // `bound`: the link target comes from data (a list item's field) instead of the design.
-function clickable(link: IRLink, ctx: RenderContext, { asHandler = false, stop = false, bound = undefined as string | undefined } = {}): Clickable {
+function clickable(
+  link: IRLink,
+  ctx: RenderContext,
+  { asHandler = false, stop = false, bound = undefined as string | undefined } = {},
+): Clickable {
   if (link.type === 'overlay' || link.type === 'close') ctx.usesOverlay = true
   if (link.type === 'state') ctx.states.add(link.key)
   if (link.type === 'scroll') link = { type: 'scroll', target: ctx.anchors.get(link.target) ?? link.target }
@@ -302,8 +313,13 @@ export interface NodeOptions {
 }
 
 export function renderNode(
-  node: IRNode, parent: IRBox | null, depth: number, ctx: RenderContext,
-  parentBleed = false, insideLink = false, opts: NodeOptions = {},
+  node: IRNode,
+  parent: IRBox | null,
+  depth: number,
+  ctx: RenderContext,
+  parentBleed = false,
+  insideLink = false,
+  opts: NodeOptions = {},
 ): string {
   const pad = INDENT.repeat(depth)
 
@@ -316,7 +332,10 @@ export function renderNode(
     const { alt: _, ...rest } = opts
     return [
       renderNode(node, parent, depth, ctx, parentBleed, insideLink, { ...rest, cls: [...(rest.cls ?? []), `${ctx.bp}:hidden`] }),
-      renderNode(alt.node, alt.parent, depth, ctx, alt.parentBleed, insideLink, { ...rest, cls: [...(rest.cls ?? []), `max-${ctx.bp}:hidden`] }),
+      renderNode(alt.node, alt.parent, depth, ctx, alt.parentBleed, insideLink, {
+        ...rest,
+        cls: [...(rest.cls ?? []), `max-${ctx.bp}:hidden`],
+      }),
     ].join('\n')
   }
 
@@ -379,7 +398,11 @@ export function renderNode(
       const bleed = isBleed(node, parent, parentBleed, ctx.root !== 'overlay')
       const inLink = insideLink || !!node.link
       // Empty strings: children a list replaced by its v-for template.
-      const children = (alt ? renderAligned(node, alt, bleed, depth + 1, ctx, inLink) : node.children.map((child) => renderNode(child, node, depth + 1, ctx, bleed, inLink))).filter(Boolean)
+      const children = (
+        alt
+          ? renderAligned(node, alt, bleed, depth + 1, ctx, inLink)
+          : node.children.map((child) => renderNode(child, node, depth + 1, ctx, bleed, inLink))
+      ).filter(Boolean)
       if (opts.prepend) children.unshift(`${pad}${INDENT}${opts.prepend}`)
       return [`${open}>`, ...children, `${pad}</${tag}>`].join('\n')
     }
@@ -423,7 +446,8 @@ function renderAligned(node: IRBox, alt: Alt, bleed: boolean, depth: number, ctx
   const altBox = alt.node as IRBox
   const altBleed = isBleed(altBox, alt.parent, alt.parentBleed, ctx.root !== 'overlay')
   return align(node.children, altBox.children, ctx.assets).map((e) => {
-    if (e.base && e.alt) return renderNode(e.base, node, depth, ctx, bleed, insideLink, { alt: { node: e.alt, parent: altBox, parentBleed: altBleed } })
+    if (e.base && e.alt)
+      return renderNode(e.base, node, depth, ctx, bleed, insideLink, { alt: { node: e.alt, parent: altBox, parentBleed: altBleed } })
     if (e.base) return renderNode(e.base, node, depth, ctx, bleed, insideLink, { cls: [`${ctx.bp}:hidden`] })
     return renderNode(e.alt!, altBox, depth, ctx, altBleed, insideLink, { cls: [`max-${ctx.bp}:hidden`] })
   })
@@ -437,7 +461,13 @@ function boundBody(text: string, b: Binding): string {
 }
 
 function renderText(
-  node: IRText, c: Classes, ctx: RenderContext, insideLink: boolean, idAttr: Attrs, opts: NodeOptions = {}, boundLink?: string,
+  node: IRText,
+  c: Classes,
+  ctx: RenderContext,
+  insideLink: boolean,
+  idAttr: Attrs,
+  opts: NodeOptions = {},
+  boundLink?: string,
 ): string {
   const tag = opts.tag ?? textTag(node, ctx)
   const before = opts.prepend ?? ''

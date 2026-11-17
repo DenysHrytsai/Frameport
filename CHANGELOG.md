@@ -1,0 +1,19 @@
+# Changelog
+
+All notable changes to Frameport. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and versions follow [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+### Added
+
+- Export of Figma frames into a Nuxt 4 + TypeScript + Tailwind v4 project (zip).
+- Layout from Auto Layout, absolute positioning with constraints, full-bleed sections on wide screens.
+- Images, SVG icons and Google Fonts in the exported project.
+- Prototype: page links, back, external links, overlays, variant switches ("Change to"), scroll links.
+- Shared layout (header/footer), section components and reusable UI components with props.
+- Layer notation ([NOTATION.md](NOTATION.md)): forms with validation, lists from mock data, collections (cart).
+- Generated service layer: types, mock services and a `useApi` composable, ready for a backend.
+- Responsive pages from mobile and desktop frames of the same page.
+- `FRAMEPORT_WARNINGS.md` in the export: everything approximated or skipped, with layer names.
+- Plugin UI on Vue + Tailwind, following Figma's light and dark themes.

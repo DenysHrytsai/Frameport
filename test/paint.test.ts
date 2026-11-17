@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { gradientAngle, toHex } from '../src/paint.ts'
+import { gradientAngle, toHex } from '../src/core/paint.ts'
 
 test('toHex', () => {
   assert.equal(toHex({ r: 1, g: 1, b: 1 }), '#ffffff')
@@ -9,8 +9,48 @@ test('toHex', () => {
 })
 
 test('gradientAngle', () => {
-  assert.equal(gradientAngle([[1, 0, 0], [0, 1, 0]], 100, 50), 90) // left -> right
-  assert.equal(gradientAngle([[-1, 0, 1], [0, 1, 0]], 100, 50), 270) // right -> left
-  assert.equal(gradientAngle([[0, 1, 0], [1, 0, 0]], 100, 50), 180) // top -> bottom
-  assert.equal(gradientAngle([[0, -1, 1], [1, 0, 0]], 100, 50), 0) // bottom -> top
+  assert.equal(
+    gradientAngle(
+      [
+        [1, 0, 0],
+        [0, 1, 0],
+      ],
+      100,
+      50,
+    ),
+    90,
+  ) // left -> right
+  assert.equal(
+    gradientAngle(
+      [
+        [-1, 0, 1],
+        [0, 1, 0],
+      ],
+      100,
+      50,
+    ),
+    270,
+  ) // right -> left
+  assert.equal(
+    gradientAngle(
+      [
+        [0, 1, 0],
+        [1, 0, 0],
+      ],
+      100,
+      50,
+    ),
+    180,
+  ) // top -> bottom
+  assert.equal(
+    gradientAngle(
+      [
+        [0, -1, 1],
+        [1, 0, 0],
+      ],
+      100,
+      50,
+    ),
+    0,
+  ) // bottom -> top
 })

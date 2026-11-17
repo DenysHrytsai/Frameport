@@ -1,0 +1,9 @@
+// The plugin UI: a browser app (DOM) built by Vite. Shares only types with src/core.
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "types": ["vite/client"]
+  },
+  "include": ["."]
+}

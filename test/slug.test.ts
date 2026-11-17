@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { pascal, slugify, transliterate } from '../src/slug.ts'
+import { pascal, slugify, transliterate } from '../src/core/slug.ts'
 
 test('pascal case component names', () => {
   assert.equal(pascal('Menu — Open'), 'MenuOpen')

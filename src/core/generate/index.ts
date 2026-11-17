@@ -3,7 +3,16 @@
 import { childNodes, type IRDocument, type IRNode, type IROverlay, type IRWarning } from '../ir.ts'
 import { collectData, dataFiles, notationWarnings } from './data.ts'
 import {
-  attachNarrowShell, type Base, detectShell, nameGroups, renderApp, renderComponent, renderLayout, renderOverlay, renderPage, type Shell,
+  attachNarrowShell,
+  type Base,
+  detectShell,
+  nameGroups,
+  renderApp,
+  renderComponent,
+  renderLayout,
+  renderOverlay,
+  renderPage,
+  type Shell,
 } from './files.ts'
 import { type FontUsage, projectFiles } from './project.ts'
 import { pairPages, type ResponsivePage } from './responsive.ts'
@@ -48,7 +57,10 @@ export function generateProject(
   const overlays = doc.overlays ?? []
   const warnings: IRWarning[] = [...doc.warnings]
   // Header/footer are looked for in the wide designs; the narrow ones are matched to them.
-  const shell = detectShell(pages.map((p) => p.alt ?? p.base), assets)
+  const shell = detectShell(
+    pages.map((p) => p.alt ?? p.base),
+    assets,
+  )
   if (shell) attachNarrowShell(shell, pages, assets)
   // Wide designs first: when both draw a list, the wide one usually shows more of its items.
   const roots = [...pages.flatMap((p) => (p.alt ? [p.alt.root] : [])), ...pages.map((p) => p.base.root), ...overlays.map((o) => o.root)]

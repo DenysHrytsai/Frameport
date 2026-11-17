@@ -1,10 +1,13 @@
+// Plugin main thread (src/plugin), shared logic (src/core), tests and scripts.
+// No DOM: the plugin runs in Figma's sandbox, and core must stay platform-free.
+// The UI (ui/) is a browser app with its own config: ui/tsconfig.json.
 {
   "compilerOptions": {
     "target": "ES2022",
     "module": "ESNext",
     "moduleResolution": "bundler",
-    "lib": ["ES2022", "DOM"],
-    "types": ["@figma/plugin-typings", "node", "vite/client"],
+    "lib": ["ES2022"],
+    "types": ["@figma/plugin-typings", "node"],
     "strict": true,
     "noEmit": true,
     "isolatedModules": true,
@@ -13,5 +16,5 @@
     "allowImportingTsExtensions": true,
     "erasableSyntaxOnly": true
   },
-  "include": ["src", "test", "scripts", "ui", "vite.config.ts"]
+  "include": ["src", "test", "scripts", "vite.config.ts"]
 }

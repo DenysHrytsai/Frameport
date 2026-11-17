@@ -64,7 +64,7 @@ export function projectFiles(name: string, fonts: FontUsage[]): Record<string, s
       '  devtools: { enabled: true },',
       "  css: ['~/assets/css/main.css'],",
       '  vite: { plugins: [tailwindcss()] },',
-      "  // Backend base URL for app/composables/useApi.ts; override with NUXT_PUBLIC_API_BASE.",
+      '  // Backend base URL for app/composables/useApi.ts; override with NUXT_PUBLIC_API_BASE.',
       "  runtimeConfig: { public: { apiBase: '' } },",
       `  app: { head: { link: ${JSON.stringify(head, null, 2).replace(/\n/g, '\n  ')} } },`,
       '})',
@@ -95,7 +95,20 @@ export function projectFiles(name: string, fonts: FontUsage[]): Record<string, s
       '',
     ].join('\n'),
 
-    '.gitignore': ['node_modules', '.nuxt', '.output', '.data', '.nitro', '.cache', 'dist', '.env', '.env.*', '!.env.example', '*.log', ''].join('\n'),
+    '.gitignore': [
+      'node_modules',
+      '.nuxt',
+      '.output',
+      '.data',
+      '.nitro',
+      '.cache',
+      'dist',
+      '.env',
+      '.env.*',
+      '!.env.example',
+      '*.log',
+      '',
+    ].join('\n'),
 
     'README.md': [
       `# ${name}`,

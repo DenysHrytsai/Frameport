@@ -1,14 +1,24 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { nodeClasses, sp, textClasses } from '../src/generate/tailwind.ts'
-import type { IRBox, IRNode, IRText } from '../src/ir.ts'
+import { nodeClasses, sp, textClasses } from '../src/core/generate/tailwind.ts'
+import type { IRBox, IRNode, IRText } from '../src/core/ir.ts'
 
 const ctx = { assets: { 'image:abc': '/images/hero.png' } }
 
 function box(over: Partial<IRBox> = {}): IRBox {
   return {
-    kind: 'box', id: '1', name: 'Box', x: 0, y: 0, width: 100, height: 50,
-    sizing: { h: 'fixed', v: 'fixed' }, absolute: false, style: {}, children: [], ...over,
+    kind: 'box',
+    id: '1',
+    name: 'Box',
+    x: 0,
+    y: 0,
+    width: 100,
+    height: 50,
+    sizing: { h: 'fixed', v: 'fixed' },
+    absolute: false,
+    style: {},
+    children: [],
+    ...over,
   }
 }
 
@@ -29,12 +39,18 @@ test('auto layout -> flex', () => {
   const b = box({
     layout: { direction: 'col', gap: 16, wrap: false, padding: [24, 32, 24, 32], justify: 'between', align: 'center' },
   })
-  const parent = box({ width: 500, layout: { direction: 'col', gap: 0, wrap: false, padding: [0, 0, 0, 0], justify: 'start', align: 'start' } })
+  const parent = box({
+    width: 500,
+    layout: { direction: 'col', gap: 0, wrap: false, padding: [0, 0, 0, 0], justify: 'start', align: 'start' },
+  })
   has(b, parent, 'flex', 'flex-col', 'gap-4', 'py-6', 'px-8', 'justify-between', 'items-center')
 })
 
 test('full-bleed: wide-screen padding keeps content centered at design width', () => {
-  const page = box({ width: 1440, layout: { direction: 'col', gap: 0, wrap: false, padding: [0, 80, 0, 80], justify: 'start', align: 'start' } })
+  const page = box({
+    width: 1440,
+    layout: { direction: 'col', gap: 0, wrap: false, padding: [0, 80, 0, 80], justify: 'start', align: 'start' },
+  })
   has(page, null, 'px-[max(80px,_calc((100%_-_1440px)_/_2_+_80px))]')
 })
 
@@ -49,23 +65,38 @@ test('full-bleed: absolute layers stretch or stay centered', () => {
   const text = nodeClasses(box({ absolute: true, x: 80, width: 600, height: 100 }), hero, ctx, true).cls
   assert.ok(text.includes('left-[max(80px,_calc(50%_-_640px))]'), text.join(' '))
   // A stretched <img> needs an explicit width, or it keeps its intrinsic aspect ratio.
-  const img = nodeClasses({ ...box({ absolute: true, x: 0, width: 1440, height: 700 }), kind: 'image', asset: 'image:abc', fit: 'cover' } as IRNode, hero, ctx, true).cls
+  const img = nodeClasses(
+    { ...box({ absolute: true, x: 0, width: 1440, height: 700 }), kind: 'image', asset: 'image:abc', fit: 'cover' } as IRNode,
+    hero,
+    ctx,
+    true,
+  ).cls
   assert.ok(img.includes('left-0') && img.includes('right-0') && img.includes('w-full'), img.join(' '))
   const overlay = nodeClasses(box({ absolute: true, x: 0, width: 1000, height: 700 }), hero, ctx, true).cls
   assert.ok(overlay.includes('left-0') && overlay.includes('w-[calc((100%_-_1440px)_/_2_+_1000px)]'), overlay.join(' '))
 })
 
 test('fixed width is fluid in a column, shrinkable in a row', () => {
-  const col = box({ width: 1440, layout: { direction: 'col', gap: 0, wrap: false, padding: [0, 80, 0, 80], justify: 'start', align: 'start' } })
+  const col = box({
+    width: 1440,
+    layout: { direction: 'col', gap: 0, wrap: false, padding: [0, 80, 0, 80], justify: 'start', align: 'start' },
+  })
   has(box({ width: 1280 }), col, 'w-full')
   const narrow = has(box({ width: 300 }), col, 'w-full', 'max-w-75')
   assert.ok(!narrow.includes('w-75'))
 
-  const row = box({ width: 600, layout: { direction: 'row', gap: 0, wrap: false, padding: [0, 0, 0, 0], justify: 'start', align: 'start' } })
+  const row = box({
+    width: 600,
+    layout: { direction: 'row', gap: 0, wrap: false, padding: [0, 0, 0, 0], justify: 'start', align: 'start' },
+  })
   has(box({ width: 200 }), row, 'w-50', 'min-w-0')
 
   // A column that hugs its content takes its width from the fixed child: no w-full there.
-  const hugCol = box({ width: 240, sizing: { h: 'hug', v: 'hug' }, layout: { direction: 'col', gap: 8, wrap: false, padding: [0, 0, 0, 0], justify: 'start', align: 'start' } })
+  const hugCol = box({
+    width: 240,
+    sizing: { h: 'hug', v: 'hug' },
+    layout: { direction: 'col', gap: 8, wrap: false, padding: [0, 0, 0, 0], justify: 'start', align: 'start' },
+  })
   const cls = has(box({ width: 240 }), hugCol, 'w-60', 'max-w-full')
   assert.ok(!cls.includes('w-full'), cls.join(' '))
 })
@@ -74,13 +105,31 @@ test('absolute children follow constraints', () => {
   const parent = box({ width: 1000, height: 500 })
   has(box({ absolute: true, x: 10, y: 20, width: 100, height: 50 }), parent, 'absolute', 'left-[10px]', 'top-5', 'w-25')
   has(box({ absolute: true, x: 890, y: 20, width: 100, height: 50, constraints: { h: 'max', v: 'min' } }), parent, 'right-[10px]')
-  has(box({ absolute: true, x: 450, y: 0, width: 100, height: 50, constraints: { h: 'center', v: 'min' } }), parent, 'left-1/2', '-translate-x-1/2')
+  has(
+    box({ absolute: true, x: 450, y: 0, width: 100, height: 50, constraints: { h: 'center', v: 'min' } }),
+    parent,
+    'left-1/2',
+    '-translate-x-1/2',
+  )
 })
 
 test('background layers: solid, gradient, image', () => {
   has(box({ style: { fills: [{ type: 'solid', color: '#1e1e1e' }] } }), null, 'bg-[#1e1e1e]')
   has(
-    box({ style: { fills: [{ type: 'linear-gradient', angle: 90, stops: [{ color: '#000000e5', position: 0 }, { color: '#00000000', position: 1 }] }] } }),
+    box({
+      style: {
+        fills: [
+          {
+            type: 'linear-gradient',
+            angle: 90,
+            stops: [
+              { color: '#000000e5', position: 0 },
+              { color: '#00000000', position: 1 },
+            ],
+          },
+        ],
+      },
+    }),
     null,
     'bg-[linear-gradient(90deg,#000000e5_0%,#00000000_100%)]',
   )
@@ -89,16 +138,40 @@ test('background layers: solid, gradient, image', () => {
 
 test('text style', () => {
   const cls = textClasses({
-    family: 'Open Sans', weight: 700, italic: false, size: 18,
-    lineHeight: { unit: 'px', value: 26 }, letterSpacing: { unit: '%', value: 5 }, color: '#ffffff', case: 'upper',
+    family: 'Open Sans',
+    weight: 700,
+    italic: false,
+    size: 18,
+    lineHeight: { unit: 'px', value: 26 },
+    letterSpacing: { unit: '%', value: 5 },
+    color: '#ffffff',
+    case: 'upper',
   })
-  assert.deepEqual(cls, ['font-open-sans', 'font-bold', 'text-[18px]', 'leading-[26px]', 'tracking-[0.05em]', 'text-[#ffffff]', 'uppercase'])
+  assert.deepEqual(cls, [
+    'font-open-sans',
+    'font-bold',
+    'text-[18px]',
+    'leading-[26px]',
+    'tracking-[0.05em]',
+    'text-[#ffffff]',
+    'uppercase',
+  ])
 })
 
 test('auto-width text does not wrap', () => {
   const t: IRText = {
-    kind: 'text', id: 't', name: 'Label', x: 0, y: 0, width: 80, height: 20, sizing: { h: 'hug', v: 'hug' },
-    absolute: false, style: {}, align: 'left', spans: [],
+    kind: 'text',
+    id: 't',
+    name: 'Label',
+    x: 0,
+    y: 0,
+    width: 80,
+    height: 20,
+    sizing: { h: 'hug', v: 'hug' },
+    absolute: false,
+    style: {},
+    align: 'left',
+    spans: [],
   }
   const row = box({ layout: { direction: 'row', gap: 0, wrap: false, padding: [0, 0, 0, 0], justify: 'start', align: 'start' } })
   has(t, row, 'whitespace-nowrap')

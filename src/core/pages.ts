@@ -28,7 +28,10 @@ const BREAKPOINT_WORDS: Record<string, Breakpoint> = {
 const HOME_SLUGS = new Set(['home', 'index', 'main', 'homepage', 'landing', 'golovna'])
 
 export function nameSegments(name: string): string[] {
-  return name.split('/').map((s) => s.trim()).filter(Boolean)
+  return name
+    .split('/')
+    .map((s) => s.trim())
+    .filter(Boolean)
 }
 
 export function titleOf(name: string): string {

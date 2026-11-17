@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { breakpointOf, planPages } from '../src/pages.ts'
+import { breakpointOf, planPages } from '../src/core/pages.ts'
 
 test('breakpoint from name segment, else from width', () => {
   assert.equal(breakpointOf('Shop / Mobile / Home', 1440), 'mobile')
@@ -19,18 +19,30 @@ const frames = [
 
 test('home comes from the flow starting point, on every breakpoint', () => {
   const { pages, warnings } = planPages(frames, ['1'])
-  assert.deepEqual(pages.map((p) => [p.route, p.breakpoint]), [
-    ['/', 'desktop'],
-    ['/catalog', 'desktop'],
-    ['/', 'mobile'],
-    ['/catalog', 'mobile'],
-  ])
+  assert.deepEqual(
+    pages.map((p) => [p.route, p.breakpoint]),
+    [
+      ['/', 'desktop'],
+      ['/catalog', 'desktop'],
+      ['/', 'mobile'],
+      ['/catalog', 'mobile'],
+    ],
+  )
   assert.equal(warnings.length, 0)
 })
 
 test('home falls back to a frame named Home', () => {
-  const { pages, warnings } = planPages([{ id: 'a', name: 'About', width: 1440 }, { id: 'b', name: 'Home', width: 1440 }], [])
-  assert.deepEqual(pages.map((p) => p.route), ['/about', '/'])
+  const { pages, warnings } = planPages(
+    [
+      { id: 'a', name: 'About', width: 1440 },
+      { id: 'b', name: 'Home', width: 1440 },
+    ],
+    [],
+  )
+  assert.deepEqual(
+    pages.map((p) => p.route),
+    ['/about', '/'],
+  )
   assert.equal(warnings.length, 0)
 })
 
@@ -49,6 +61,9 @@ test('duplicate titles on one breakpoint get a suffix', () => {
     ],
     ['h'],
   )
-  assert.deepEqual(pages.map((p) => p.route), ['/', '/catalog', '/catalog-2'])
+  assert.deepEqual(
+    pages.map((p) => p.route),
+    ['/', '/catalog', '/catalog-2'],
+  )
   assert.equal(warnings.length, 1)
 })

@@ -65,7 +65,8 @@ function matchValues(first: Field[], other: Field[]): Record<string, string> {
   const row: Record<string, string> = {}
   const seen: Record<string, number> = {}
   for (const f of first) {
-    const i = (seen[f.kind] = (seen[f.kind] ?? -1) + 1)
+    const i = (seen[f.kind] ?? -1) + 1
+    seen[f.kind] = i
     row[f.key] = (byKey.get(f.key) ?? other.filter((o) => o.kind === f.kind)[i])?.value ?? ''
   }
   return row
@@ -76,7 +77,9 @@ const singular = (s: string) => (s.length > 3 && s.endsWith('s') ? s.slice(0, -1
 export function listSpec(list: IRBox, name: string, assets: Record<string, string>): ListSpec {
   const items = list.children
   const first = itemFields(items[0], assets)
-  const rows = items.map((it, i) => (i === 0 ? Object.fromEntries(first.map((f) => [f.key, f.value])) : matchValues(first, itemFields(it, assets))))
+  const rows = items.map((it, i) =>
+    i === 0 ? Object.fromEntries(first.map((f) => [f.key, f.value])) : matchValues(first, itemFields(it, assets)),
+  )
   // With two or more items, a field equal everywhere ("View product →") is template, not data.
   const keys = first.map((f) => f.key).filter((k) => rows.length < 2 || rows.some((r) => r[k] !== rows[0][k]))
   const plural = pascal(name, 'Items')
@@ -170,7 +173,14 @@ function keyExpr(ctx: RenderContext): string | null {
   return ctx.listItem?.keyExpr ?? ctx.itemRecord?.keyExpr ?? null
 }
 
-export function renderDataRole(node: IRNode, role: DataRole, parent: IRBox | null, depth: number, ctx: RenderContext, at: RenderAt): string | null {
+export function renderDataRole(
+  node: IRNode,
+  role: DataRole,
+  parent: IRBox | null,
+  depth: number,
+  ctx: RenderContext,
+  at: RenderAt,
+): string | null {
   switch (role.type) {
     case 'list':
       return node.kind === 'box' ? renderList(node, role.name, parent, depth, ctx, at) : null
@@ -181,7 +191,10 @@ export function renderDataRole(node: IRNode, role: DataRole, parent: IRBox | nul
       const key = keyField(fields, [])
       const obj = fields.map((f) => `${f.key}: ${escapeJs(f.value)}`).join(', ')
       const outer = ctx.itemRecord
-      ctx.itemRecord = { expr: `{ key: ${escapeJs(fields.find((f) => f.key === key)?.value ?? node.name)}${obj ? `, ${obj}` : ''} }`, keyExpr: escapeJs(fields.find((f) => f.key === key)?.value ?? node.name) }
+      ctx.itemRecord = {
+        expr: `{ key: ${escapeJs(fields.find((f) => f.key === key)?.value ?? node.name)}${obj ? `, ${obj}` : ''} }`,
+        keyExpr: escapeJs(fields.find((f) => f.key === key)?.value ?? node.name),
+      }
       try {
         return at(node, parent, depth)
       } finally {
@@ -217,7 +230,9 @@ export function renderDataRole(node: IRNode, role: DataRole, parent: IRBox | nul
       const go = node.link?.type === 'page' ? `; navigateTo('${node.link.route}')` : ''
       const click = ctx.listItem || ctx.itemRecord ? '@click.stop' : '@click'
       return at({ ...node, link: undefined }, parent, depth, {
-        tag: 'button', cls: ['cursor-pointer'], attrs: { type: 'button', [click]: `${call}${go}` },
+        tag: 'button',
+        cls: ['cursor-pointer'],
+        attrs: { type: 'button', [click]: `${call}${go}` },
       })
     }
 
@@ -235,6 +250,7 @@ export function renderDataRole(node: IRNode, role: DataRole, parent: IRBox | nul
 
 export const SLIDE_HELPER = [
   'const slide = (name: string, dir: number) => {',
+  // biome-ignore lint/suspicious/noTemplateCurlyInString: this is generated code, the template literal is meant for it.
   '  const el = document.getElementById(`carousel-${name}`)',
   "  el?.scrollBy({ left: dir * el.clientWidth * 0.8, behavior: 'smooth' })",
   '}',

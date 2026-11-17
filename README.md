@@ -1,5 +1,8 @@
 # Frameport
 
+[![CI](https://github.com/DenysHrytsai/Frameport/actions/workflows/ci.yml/badge.svg)](https://github.com/DenysHrytsai/Frameport/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 Figma plugin that turns design frames into a ready-to-run **Nuxt 4 + TypeScript + Tailwind v4** project.
 
 Export → unzip → `npm install && npm run dev` → a working frontend, ready to connect to a backend.
@@ -7,7 +10,8 @@ Export → unzip → `npm install && npm run dev` → a working frontend, ready 
 ## What it generates
 
 - Pages from top-level frames, with file-based routing
-- Navigation and overlays from prototype links
+- Responsive pages from mobile and desktop frames of the same page
+- Navigation, overlays, variant switches and scroll links from the prototype
 - Layout, sections and reusable components
 - Forms with validation, lists and a cart-like collection, from [layer naming conventions](NOTATION.md)
 - Service layer with mocks and TypeScript types, ready to swap for real API calls
@@ -22,12 +26,25 @@ Requires Node.js 24+ and the Figma desktop app.
 
 ```bash
 npm install
-npm run build      # or: npm run watch
+npm run build      # plugin into dist/ (or: npm run watch)
+npm run ui:dev     # plugin UI in the browser, with hot reload
+npm run lint       # Biome: lint + formatting check (npm run format to fix)
 npm run typecheck
 npm test
 ```
 
 In Figma: **Plugins → Development → Import plugin from manifest…** and pick `manifest.json`.
+
+### Project structure
+
+```
+src/
+  plugin/    Figma main thread: reads the design (the only code that uses the Figma API)
+  core/      platform-free logic: the IR, layer notation and the Nuxt generator
+ui/          plugin window (Vue + Tailwind), built into a single dist/ui.html
+test/        unit tests and the IR fixture the CI builds a sample site from
+scripts/     dev tools (generate a site from an IR file, rebuild fixtures)
+```
 
 ## License
 

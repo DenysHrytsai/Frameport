@@ -1,9 +1,9 @@
 // Fetches the bytes behind IR asset keys from Figma and names the files.
 
-import { childNodes, type IRNode, type IRWarning } from './ir.ts'
-import { fnv1a, imageExt } from './hash.ts'
-import { titleOf } from './pages.ts'
-import { slugify } from './slug.ts'
+import { fnv1a, imageExt } from '../core/hash.ts'
+import { childNodes, type IRNode, type IRWarning } from '../core/ir.ts'
+import { titleOf } from '../core/pages.ts'
+import { slugify } from '../core/slug.ts'
 
 export interface Assets {
   paths: Record<string, string> // asset key -> public URL ("/images/hero-1a2b3c4d.png")
@@ -71,7 +71,11 @@ export async function fetchAssets(
       byHash.set(hash, path)
       paths[key] = path
     } catch (e) {
-      warnings.push({ nodeId: ref.id, nodeName: ref.name, message: `Could not export asset (${e instanceof Error ? e.message : String(e)}).` })
+      warnings.push({
+        nodeId: ref.id,
+        nodeName: ref.name,
+        message: `Could not export asset (${e instanceof Error ? e.message : String(e)}).`,
+      })
     }
   }
   onProgress(refs.size, refs.size)

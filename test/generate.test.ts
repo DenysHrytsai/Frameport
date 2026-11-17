@@ -1,24 +1,52 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { generateProject } from '../src/generate/index.ts'
-import { googleFontUrl } from '../src/generate/project.ts'
-import { escapeText } from '../src/generate/vue.ts'
-import type { IRBox, IRDocument, IRPage, IRText } from '../src/ir.ts'
+import { generateProject } from '../src/core/generate/index.ts'
+import { googleFontUrl } from '../src/core/generate/project.ts'
+import { escapeText } from '../src/core/generate/vue.ts'
+import type { IRBox, IRDocument, IRPage, IRText } from '../src/core/ir.ts'
 
 const text = (content: string, size: number): IRText => ({
-  kind: 'text', id: content, name: content, x: 0, y: 0, width: 200, height: size, sizing: { h: 'fixed', v: 'hug' },
-  absolute: false, style: {}, align: 'left',
-  spans: [{ text: content, style: { family: 'Manrope', weight: 700, italic: false, size, lineHeight: 'auto', letterSpacing: { unit: '%', value: 0 } } }],
+  kind: 'text',
+  id: content,
+  name: content,
+  x: 0,
+  y: 0,
+  width: 200,
+  height: size,
+  sizing: { h: 'fixed', v: 'hug' },
+  absolute: false,
+  style: {},
+  align: 'left',
+  spans: [
+    {
+      text: content,
+      style: { family: 'Manrope', weight: 700, italic: false, size, lineHeight: 'auto', letterSpacing: { unit: '%', value: 0 } },
+    },
+  ],
 })
 
 const root = (children: IRBox['children']): IRBox => ({
-  kind: 'box', id: 'root', name: 'Page', x: 0, y: 0, width: 1440, height: 900, sizing: { h: 'fixed', v: 'hug' },
-  absolute: false, style: {}, children,
+  kind: 'box',
+  id: 'root',
+  name: 'Page',
+  x: 0,
+  y: 0,
+  width: 1440,
+  height: 900,
+  sizing: { h: 'fixed', v: 'hug' },
+  absolute: false,
+  style: {},
+  children,
   layout: { direction: 'col', gap: 0, wrap: false, padding: [0, 0, 0, 0], justify: 'start', align: 'start' },
 })
 
 const page = (route: string, breakpoint: IRPage['breakpoint'], children: IRBox['children'] = []): IRPage => ({
-  id: route + breakpoint, name: route, title: route === '/' ? 'Home' : route.slice(1), route, breakpoint, root: root(children),
+  id: route + breakpoint,
+  name: route,
+  title: route === '/' ? 'Home' : route.slice(1),
+  route,
+  breakpoint,
+  root: root(children),
 })
 
 test('responsive page: one element for matching layers, lg: classes, single-width layers hidden elsewhere', () => {
@@ -42,7 +70,15 @@ test('generates a Nuxt project with pages, fonts and headings', () => {
   }
   const { files } = generateProject(doc, {}, 'shop')
 
-  for (const f of ['package.json', 'nuxt.config.ts', 'tsconfig.json', 'app/app.vue', 'app/assets/css/main.css', 'app/pages/index.vue', 'app/pages/catalog.vue']) {
+  for (const f of [
+    'package.json',
+    'nuxt.config.ts',
+    'tsconfig.json',
+    'app/app.vue',
+    'app/assets/css/main.css',
+    'app/pages/index.vue',
+    'app/pages/catalog.vue',
+  ]) {
     assert.ok(files[f], `missing ${f}`)
   }
   assert.equal(JSON.parse(files['package.json']).name, 'shop')
@@ -56,7 +92,20 @@ test('generates a Nuxt project with pages, fonts and headings', () => {
 })
 
 test('missing assets become placeholders with a warning', () => {
-  const img = { kind: 'image' as const, id: 'i', name: 'Image / Hero', x: 0, y: 0, width: 100, height: 100, sizing: { h: 'fixed' as const, v: 'fixed' as const }, absolute: false, style: {}, asset: 'image:x', fit: 'cover' as const }
+  const img = {
+    kind: 'image' as const,
+    id: 'i',
+    name: 'Image / Hero',
+    x: 0,
+    y: 0,
+    width: 100,
+    height: 100,
+    sizing: { h: 'fixed' as const, v: 'fixed' as const },
+    absolute: false,
+    style: {},
+    asset: 'image:x',
+    fit: 'cover' as const,
+  }
   const { files, warnings } = generateProject({ pages: [page('/', 'desktop', [img])], warnings: [] }, {}, 'shop')
   assert.equal(warnings.length, 1)
   assert.ok(files['FRAMEPORT_WARNINGS.md'])
@@ -67,7 +116,9 @@ test('prototype links: NuxtLink, back button, external link', () => {
   const nav = { ...text('Catalog', 16), link: { type: 'page' as const, route: '/catalog' } }
   const back = { ...text('Back', 16), id: 'back', link: { type: 'back' as const } }
   const ext = { ...text('Spotify', 16), id: 'ext', link: { type: 'url' as const, url: 'https://open.spotify.com', newTab: true } }
-  const index = generateProject({ pages: [page('/', 'desktop', [text('Title', 64), nav, back, ext])], warnings: [] }, {}, 'shop').files['app/pages/index.vue']
+  const index = generateProject({ pages: [page('/', 'desktop', [text('Title', 64), nav, back, ext])], warnings: [] }, {}, 'shop').files[
+    'app/pages/index.vue'
+  ]
 
   assert.match(index, /<NuxtLink to="\/catalog" class="[^"]*cursor-pointer[^"]*">Catalog<\/NuxtLink>/)
   assert.match(index, /<button type="button" @click="\$router.back\(\)"[^>]*>Back<\/button>/)
@@ -92,7 +143,11 @@ test('overlays: page opens, overlay closes or swaps, Esc and backdrop close', ()
   const close = { ...text('Close', 16), id: 'close', link: { type: 'close' as const } }
   const swap = { ...text('Cart', 16), id: 'swap', link: { type: 'overlay' as const, overlay: 'Cart' } }
   const overlay = (name: string, children: IRBox['children']) => ({
-    id: name, name, position: 'top-right' as const, backdrop: '#00000080', closeOnOutside: true,
+    id: name,
+    name,
+    position: 'top-right' as const,
+    backdrop: '#00000080',
+    closeOnOutside: true,
     root: { ...root(children), id: `${name}-root`, width: 400 },
   })
   const doc: IRDocument = {
@@ -124,8 +179,18 @@ test('overlays: page opens, overlay closes or swaps, Esc and backdrop close', ()
 })
 
 test('shared header and footer move into the layout; other pages opt out', () => {
-  const header = (): IRBox => ({ ...root([text('Logo', 20), { ...text('Shop', 16), link: { type: 'page', route: '/shop' } }]), id: Math.random().toString(), name: 'Header', height: 80 })
-  const footer = (): IRBox => ({ ...root([text('© 2026', 14), text('Contacts', 14)]), id: Math.random().toString(), name: 'Footer', height: 200 })
+  const header = (): IRBox => ({
+    ...root([text('Logo', 20), { ...text('Shop', 16), link: { type: 'page', route: '/shop' } }]),
+    id: Math.random().toString(),
+    name: 'Header',
+    height: 80,
+  })
+  const footer = (): IRBox => ({
+    ...root([text('© 2026', 14), text('Contacts', 14)]),
+    id: Math.random().toString(),
+    name: 'Footer',
+    height: 200,
+  })
   const doc: IRDocument = {
     pages: [
       page('/', 'desktop', [header(), text('Welcome', 64), footer()]),
@@ -145,12 +210,22 @@ test('shared header and footer move into the layout; other pages opt out', () =>
 
 test('repeated blocks become one UI component with props', () => {
   const card = (title: string, price: string, route: string): IRBox => ({
-    ...root([{ ...text(title, 24), name: 'Product / Name' }, { ...text(price, 18), name: 'Product / Price' }, { ...text('Buy', 14), name: 'Action' }]),
-    id: title, name: `Product card / ${title}`, component: `Product card / ${title}`, width: 400, height: 200,
+    ...root([
+      { ...text(title, 24), name: 'Product / Name' },
+      { ...text(price, 18), name: 'Product / Price' },
+      { ...text('Buy', 14), name: 'Action' },
+    ]),
+    id: title,
+    name: `Product card / ${title}`,
+    component: `Product card / ${title}`,
+    width: 400,
+    height: 200,
     link: { type: 'page', route },
   })
   const grid: IRBox = {
-    ...root([card('Blue', '10 €', '/blue'), card('Red', '12 €', '/red')]), id: 'grid', name: 'Catalog',
+    ...root([card('Blue', '10 €', '/blue'), card('Red', '12 €', '/red')]),
+    id: 'grid',
+    name: 'Catalog',
     layout: { direction: 'row', gap: 24, wrap: false, padding: [0, 0, 0, 0], justify: 'start', align: 'start' },
   }
   const { files } = generateProject({ pages: [page('/', 'desktop', [text('Title', 64), grid])], warnings: [] }, {}, 'shop')
@@ -171,10 +246,22 @@ test('variant switch: one v-if branch per state, clicks set the state', () => {
   const toB = { ...text('A', 16), id: 'a', link: { type: 'state' as const, key: 'state1', value: 1 } }
   const toA = { ...text('B', 16), id: 'b', link: { type: 'state' as const, key: 'state1', value: 0 } }
   const sw = {
-    kind: 'switch' as const, id: 'sw', name: 'Toggle', key: 'state1', x: 0, y: 0, width: 200, height: 20,
-    sizing: { h: 'fixed' as const, v: 'hug' as const }, absolute: false, style: {}, states: [toB, toA],
+    kind: 'switch' as const,
+    id: 'sw',
+    name: 'Toggle',
+    key: 'state1',
+    x: 0,
+    y: 0,
+    width: 200,
+    height: 20,
+    sizing: { h: 'fixed' as const, v: 'hug' as const },
+    absolute: false,
+    style: {},
+    states: [toB, toA],
   }
-  const index = generateProject({ pages: [page('/', 'desktop', [text('Title', 64), sw])], warnings: [] }, {}, 'shop').files['app/pages/index.vue']
+  const index = generateProject({ pages: [page('/', 'desktop', [text('Title', 64), sw])], warnings: [] }, {}, 'shop').files[
+    'app/pages/index.vue'
+  ]
 
   assert.match(index, /const state1 = ref\(0\)/)
   assert.match(index, /<template v-if="state1 === 0">\s*<button type="button" @click="state1 = 1"/)
@@ -184,7 +271,9 @@ test('variant switch: one v-if branch per state, clicks set the state', () => {
 test('scroll to: anchor link and an id on the target', () => {
   const target: IRBox = { ...root([]), id: 'music', name: '05 / Music' }
   const go = { ...text('Listen', 16), id: 'go', link: { type: 'scroll' as const, target: 'music' } }
-  const index = generateProject({ pages: [page('/', 'desktop', [text('Title', 64), go, target])], warnings: [] }, {}, 'shop').files['app/pages/index.vue']
+  const index = generateProject({ pages: [page('/', 'desktop', [text('Title', 64), go, target])], warnings: [] }, {}, 'shop').files[
+    'app/pages/index.vue'
+  ]
 
   assert.match(index, /<a href="#music" class="[^"]*cursor-pointer[^"]*">Listen<\/a>/)
   assert.match(index, /<div id="music" class=/)

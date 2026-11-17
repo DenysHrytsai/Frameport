@@ -19,7 +19,13 @@ export interface ResponsivePage {
 const ORDER: Breakpoint[] = ['mobile', 'tablet', 'desktop']
 
 // Standard Tailwind breakpoints.
-const BREAKPOINTS: [string, number][] = [['sm', 640], ['md', 768], ['lg', 1024], ['xl', 1280], ['2xl', 1536]]
+const BREAKPOINTS: [string, number][] = [
+  ['sm', 640],
+  ['md', 768],
+  ['lg', 1024],
+  ['xl', 1280],
+  ['2xl', 1536],
+]
 
 // Where the wide design takes over: the first standard breakpoint past the midpoint of the two widths.
 export function breakpointFor(narrow: number, wide: number): string {
@@ -146,39 +152,81 @@ export function mergeable(a: IRNode, b: IRNode, assets: Record<string, string>):
 // Utilities grouped by the CSS they set, with the value that undoes them. A base class with no
 // counterpart in the wide design is undone there ("flex-col" -> "lg:flex-row").
 const EXACT: Record<string, [string, string?]> = {
-  absolute: ['position', 'static'], relative: ['position', 'static'], fixed: ['position', 'static'], sticky: ['position', 'static'],
-  flex: ['display', 'block'], block: ['display'], grid: ['display', 'block'],
-  'flex-col': ['direction', 'flex-row'], 'flex-row': ['direction'],
-  'flex-wrap': ['wrap', 'flex-nowrap'], 'flex-1': ['flex', 'flex-initial'],
-  'shrink-0': ['shrink', 'shrink'], 'self-stretch': ['self', 'self-auto'],
-  'text-left': ['align'], 'text-center': ['align', 'text-left'], 'text-right': ['align', 'text-left'], 'text-justify': ['align', 'text-left'],
-  italic: ['italic', 'not-italic'], uppercase: ['case', 'normal-case'], lowercase: ['case', 'normal-case'], capitalize: ['case', 'normal-case'],
-  underline: ['decoration', 'no-underline'], 'line-through': ['decoration', 'no-underline'],
-  'whitespace-nowrap': ['whitespace', 'whitespace-normal'], 'whitespace-pre-line': ['whitespace', 'whitespace-normal'],
-  'overflow-hidden': ['overflow', 'overflow-visible'], 'overflow-y-auto': ['overflow', 'overflow-visible'],
-  'object-cover': ['object'], 'object-contain': ['object'],
-  'border-dashed': ['border-style', 'border-solid'], 'outline-dashed': ['outline-style'],
-  'bg-cover': ['bg-size', 'bg-auto'], 'bg-contain': ['bg-size', 'bg-auto'], 'bg-center': ['bg-position'], 'bg-no-repeat': ['bg-repeat', 'bg-repeat'],
-  'rounded-full': ['rounded', 'rounded-none'], 'cursor-pointer': ['cursor'],
+  absolute: ['position', 'static'],
+  relative: ['position', 'static'],
+  fixed: ['position', 'static'],
+  sticky: ['position', 'static'],
+  flex: ['display', 'block'],
+  block: ['display'],
+  grid: ['display', 'block'],
+  'flex-col': ['direction', 'flex-row'],
+  'flex-row': ['direction'],
+  'flex-wrap': ['wrap', 'flex-nowrap'],
+  'flex-1': ['flex', 'flex-initial'],
+  'shrink-0': ['shrink', 'shrink'],
+  'self-stretch': ['self', 'self-auto'],
+  'text-left': ['align'],
+  'text-center': ['align', 'text-left'],
+  'text-right': ['align', 'text-left'],
+  'text-justify': ['align', 'text-left'],
+  italic: ['italic', 'not-italic'],
+  uppercase: ['case', 'normal-case'],
+  lowercase: ['case', 'normal-case'],
+  capitalize: ['case', 'normal-case'],
+  underline: ['decoration', 'no-underline'],
+  'line-through': ['decoration', 'no-underline'],
+  'whitespace-nowrap': ['whitespace', 'whitespace-normal'],
+  'whitespace-pre-line': ['whitespace', 'whitespace-normal'],
+  'overflow-hidden': ['overflow', 'overflow-visible'],
+  'overflow-y-auto': ['overflow', 'overflow-visible'],
+  'object-cover': ['object'],
+  'object-contain': ['object'],
+  'border-dashed': ['border-style', 'border-solid'],
+  'outline-dashed': ['outline-style'],
+  'bg-cover': ['bg-size', 'bg-auto'],
+  'bg-contain': ['bg-size', 'bg-auto'],
+  'bg-center': ['bg-position'],
+  'bg-no-repeat': ['bg-repeat', 'bg-repeat'],
+  'rounded-full': ['rounded', 'rounded-none'],
+  'cursor-pointer': ['cursor'],
 }
 
 const WEIGHTS = new Set(['thin', 'extralight', 'light', 'normal', 'medium', 'semibold', 'bold', 'extrabold', 'black'])
 
 const PREFIXES: [RegExp, string, string?][] = [
-  [/^w-/, 'w', 'w-auto'], [/^h-/, 'h', 'h-auto'], [/^size-/, 'size'],
-  [/^min-w-/, 'min-w', 'min-w-auto'], [/^max-w-/, 'max-w', 'max-w-none'],
-  [/^min-h-/, 'min-h', 'min-h-0'], [/^max-h-/, 'max-h', 'max-h-none'],
-  [/^left-/, 'left', 'left-auto'], [/^right-/, 'right', 'right-auto'], [/^top-/, 'top', 'top-auto'], [/^bottom-/, 'bottom', 'bottom-auto'],
-  [/^translate-x-/, 'translate-x', 'translate-x-0'], [/^translate-y-/, 'translate-y', 'translate-y-0'],
-  [/^items-/, 'items', 'items-stretch'], [/^justify-/, 'justify', 'justify-start'], [/^self-/, 'self', 'self-auto'],
-  [/^line-clamp-/, 'line-clamp', 'line-clamp-none'], [/^aspect-/, 'aspect', 'aspect-auto'],
-  [/^rounded/, 'rounded', 'rounded-none'], [/^shadow-/, 'shadow', 'shadow-none'],
-  [/^blur-/, 'blur', 'blur-none'], [/^backdrop-blur-/, 'backdrop-blur', 'backdrop-blur-none'],
-  [/^opacity-/, 'opacity', 'opacity-100'], [/^leading-/, 'leading', 'leading-normal'], [/^tracking-/, 'tracking', 'tracking-normal'],
-  [/^text-\[#/, 'text-color'], [/^text-/, 'font-size'],
-  [/^bg-\[#/, 'bg-color', 'bg-transparent'], [/^bg-\[/, 'bg-image', 'bg-none'],
-  [/^border-\[#/, 'border-color'], [/^border/, 'border-width', 'border-0'],
-  [/^outline-\[#/, 'outline-color'], [/^outline/, 'outline-width', 'outline-0'],
+  [/^w-/, 'w', 'w-auto'],
+  [/^h-/, 'h', 'h-auto'],
+  [/^size-/, 'size'],
+  [/^min-w-/, 'min-w', 'min-w-auto'],
+  [/^max-w-/, 'max-w', 'max-w-none'],
+  [/^min-h-/, 'min-h', 'min-h-0'],
+  [/^max-h-/, 'max-h', 'max-h-none'],
+  [/^left-/, 'left', 'left-auto'],
+  [/^right-/, 'right', 'right-auto'],
+  [/^top-/, 'top', 'top-auto'],
+  [/^bottom-/, 'bottom', 'bottom-auto'],
+  [/^translate-x-/, 'translate-x', 'translate-x-0'],
+  [/^translate-y-/, 'translate-y', 'translate-y-0'],
+  [/^items-/, 'items', 'items-stretch'],
+  [/^justify-/, 'justify', 'justify-start'],
+  [/^self-/, 'self', 'self-auto'],
+  [/^line-clamp-/, 'line-clamp', 'line-clamp-none'],
+  [/^aspect-/, 'aspect', 'aspect-auto'],
+  [/^rounded/, 'rounded', 'rounded-none'],
+  [/^shadow-/, 'shadow', 'shadow-none'],
+  [/^blur-/, 'blur', 'blur-none'],
+  [/^backdrop-blur-/, 'backdrop-blur', 'backdrop-blur-none'],
+  [/^opacity-/, 'opacity', 'opacity-100'],
+  [/^leading-/, 'leading', 'leading-normal'],
+  [/^tracking-/, 'tracking', 'tracking-normal'],
+  [/^text-\[#/, 'text-color'],
+  [/^text-/, 'font-size'],
+  [/^bg-\[#/, 'bg-color', 'bg-transparent'],
+  [/^bg-\[/, 'bg-image', 'bg-none'],
+  [/^border-\[#/, 'border-color'],
+  [/^border/, 'border-width', 'border-0'],
+  [/^outline-\[#/, 'outline-color'],
+  [/^outline/, 'outline-width', 'outline-0'],
 ]
 
 function classify(cls: string): { group: string; reset?: string } {
@@ -196,9 +244,12 @@ function classify(cls: string): { group: string; reset?: string } {
 
 // Padding and gap set several sides at once ("px-4" = left + right), so they are compared side by side.
 const SPACING: [RegExp, string[]][] = [
-  [/^p-(.+)$/, ['pt', 'pr', 'pb', 'pl']], [/^px-(.+)$/, ['pl', 'pr']], [/^py-(.+)$/, ['pt', 'pb']],
+  [/^p-(.+)$/, ['pt', 'pr', 'pb', 'pl']],
+  [/^px-(.+)$/, ['pl', 'pr']],
+  [/^py-(.+)$/, ['pt', 'pb']],
   [/^(pt|pr|pb|pl)-(.+)$/, []],
-  [/^gap-(?!x-|y-)(.+)$/, ['gap-x', 'gap-y']], [/^(gap-x|gap-y)-(.+)$/, []],
+  [/^gap-(?!x-|y-)(.+)$/, ['gap-x', 'gap-y']],
+  [/^(gap-x|gap-y)-(.+)$/, []],
 ]
 
 function spacing(classes: string[]): { sides: Map<string, string>; rest: string[] } {
