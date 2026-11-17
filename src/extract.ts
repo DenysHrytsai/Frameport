@@ -1,7 +1,7 @@
 // Figma nodes -> IR. The only module (besides code.ts/dump.ts) that touches figma.*.
 
 import type {
-  IRBorder, IRBox, IRDocument, IRLayout, IRNode, IRPage, IRPaint, IRShadow, IRStyle,
+  IRBorder, IRBox, IRDocument, IRLayout, IRLink, IRNode, IRPage, IRPaint, IRShadow, IRStyle,
   IRText, IRTextStyle, IRWarning, Sizing,
 } from './ir.ts'
 import { planPages } from './pages.ts'
@@ -18,6 +18,10 @@ const VECTOR_TYPES = new Set(['VECTOR', 'BOOLEAN_OPERATION', 'STAR', 'POLYGON'])
 const BOX_TYPES = new Set(['FRAME', 'GROUP', 'COMPONENT', 'INSTANCE', 'RECTANGLE', 'ELLIPSE'])
 
 // ---------- document ----------
+
+// Frame id -> route of every exported frame; set per extractDocument() call.
+// ponytail: module state instead of threading a context through every helper.
+let routes = new Map<string, string>()
 
 // Top-level frames of the page, looking inside sections. Names starting with "_" are skipped.
 function collectFrames(parent: PageNode | SectionNode): FrameNode[] {
@@ -44,6 +48,7 @@ export function extractDocument(): IRDocument {
     page.flowStartingPoints.map((p) => p.nodeId),
   )
   const warnings: IRWarning[] = [...plan.warnings]
+  routes = new Map(plan.pages.map((p) => [p.id, p.route]))
   const pages = frames.map((frame, i): IRPage => ({
     ...plan.pages[i],
     root: extractNode(frame, null, warnings) as IRBox,
@@ -117,7 +122,42 @@ function base(node: SceneNode, parent: SceneNode | null, warn: Warn, baked = fal
       : {}),
     ...('opacity' in node && node.opacity < 1 ? { opacity: r(node.opacity) } : {}),
     style: style(node, warn),
+    link: link(node, warn),
   }
+}
+
+// ---------- prototype ----------
+
+function pageLink(destinationId: string, warn: Warn): IRLink | undefined {
+  const route = routes.get(destinationId)
+  if (route) return { type: 'page', route }
+  warn('Link target is not one of the exported frames; link skipped.')
+  return undefined
+}
+
+// The first supported click action of the layer's prototype reactions.
+function link(node: SceneNode, warn: Warn): IRLink | undefined {
+  if (!('reactions' in node)) return undefined
+  for (const reaction of node.reactions) {
+    const trigger = reaction.trigger?.type
+    if (trigger !== 'ON_CLICK' && trigger !== 'ON_PRESS') continue // hover, drag, timers: later
+    const actions = reaction.actions ?? (reaction.action ? [reaction.action] : [])
+    for (const a of actions) {
+      if (a.type === 'BACK') return { type: 'back' }
+      if (a.type === 'URL') return { type: 'url', url: a.url, newTab: a.openInNewTab ?? true }
+      // Cast: Figma's global `Navigation` type clashes with the DOM lib's `Navigation` interface.
+      const navigation = a.type === 'NODE' ? (a.navigation as unknown as string) : ''
+      if (a.type !== 'NODE') {
+        warn(`Prototype action "${a.type}" is not supported yet.`)
+      } else if (navigation !== 'NAVIGATE') {
+        warn(`Prototype action "${navigation}" is not supported yet.`)
+      } else if (a.destinationId) {
+        const l = pageLink(a.destinationId, warn)
+        if (l) return l
+      }
+    }
+  }
+  return undefined
 }
 
 const CONSTRAINT = { MIN: 'min', MAX: 'max', CENTER: 'center', STRETCH: 'stretch', SCALE: 'scale' } as const
@@ -332,7 +372,11 @@ function text(node: TextNode, warn: Warn): Pick<IRText, 'align' | 'maxLines' | '
       else if (s.textCase === 'LOWER') style.case = 'lower'
       else if (s.textCase === 'TITLE') style.case = 'title'
       else if (s.textCase !== 'ORIGINAL') warn(`Text case ${s.textCase} is not supported yet.`)
-      if (s.hyperlink?.type === 'URL') style.href = s.hyperlink.value
+      if (s.hyperlink?.type === 'URL') style.link = { type: 'url', url: s.hyperlink.value, newTab: true }
+      else if (s.hyperlink?.type === 'NODE') {
+        const l = pageLink(s.hyperlink.value, warn)
+        if (l) style.link = l
+      }
       return { text: s.characters, style }
     }),
   }

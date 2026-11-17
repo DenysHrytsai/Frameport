@@ -54,6 +54,27 @@ test('missing assets become placeholders with a warning', () => {
   assert.match(files['app/pages/index.vue'], /bg-\[#d4d4d8\]/)
 })
 
+test('prototype links: NuxtLink, back button, external link', () => {
+  const nav = { ...text('Catalog', 16), link: { type: 'page' as const, route: '/catalog' } }
+  const back = { ...text('Back', 16), id: 'back', link: { type: 'back' as const } }
+  const ext = { ...text('Spotify', 16), id: 'ext', link: { type: 'url' as const, url: 'https://open.spotify.com', newTab: true } }
+  const index = generateProject({ pages: [page('/', 'desktop', [text('Title', 64), nav, back, ext])], warnings: [] }, {}, 'shop').files['app/pages/index.vue']
+
+  assert.match(index, /<NuxtLink to="\/catalog" class="[^"]*cursor-pointer[^"]*">Catalog<\/NuxtLink>/)
+  assert.match(index, /<button type="button" @click="\$router.back\(\)"[^>]*>Back<\/button>/)
+  assert.match(index, /<a href="https:\/\/open.spotify.com" target="_blank" rel="noopener noreferrer"[^>]*>Spotify<\/a>/)
+})
+
+test('a clickable box with links inside becomes a click handler, inner links stop the click', () => {
+  const inner = { ...text('More', 16), link: { type: 'page' as const, route: '/more' } }
+  const card: IRBox = { ...root([inner]), id: 'card', name: 'Card', link: { type: 'page', route: '/product' } }
+  const index = generateProject({ pages: [page('/', 'desktop', [card])], warnings: [] }, {}, 'shop').files['app/pages/index.vue']
+
+  assert.match(index, /<div role="link" tabindex="0" @click="navigateTo\('\/product'\)" @keydown.enter="navigateTo\('\/product'\)"/)
+  assert.match(index, /<NuxtLink to="\/more" @click.stop class=/)
+  assert.ok(!/<NuxtLink to="\/product"/.test(index))
+})
+
 test('google font url with italics', () => {
   assert.equal(
     googleFontUrl({ family: 'Open Sans', weights: new Set([700, 400]), italicWeights: new Set([400]) }),

@@ -48,7 +48,13 @@ export interface IRBase {
   constraints?: { h: Constraint; v: Constraint } // only for absolute nodes
   opacity?: number
   style: IRStyle
+  link?: IRLink // from the prototype: what a click does
 }
+
+export type IRLink =
+  | { type: 'page'; route: string } // navigate to another exported frame
+  | { type: 'back' }
+  | { type: 'url'; url: string; newTab: boolean }
 
 export interface IRStyle {
   fills?: IRPaint[] // bottom to top, as in Figma
@@ -119,7 +125,7 @@ export interface IRTextStyle {
   color?: string
   decoration?: 'underline' | 'line-through'
   case?: 'upper' | 'lower' | 'title'
-  href?: string
+  link?: IRLink // text hyperlink
 }
 
 // Asset keys: "image:<hash>" (original image), "node:<id>" (render the node to PNG),
