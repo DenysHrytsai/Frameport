@@ -6,6 +6,12 @@
 //  - in a row:    w-[W] + min-w-0     (siblings shrink proportionally to their widths)
 //  - images keep their aspect ratio when their width is fluid.
 // Exact at the design width; graceful (not perfect) below it.
+//
+// Full-bleed ("bleed") boxes: the page root and every box as wide as a bleed parent.
+// On screens wider than the design they stretch to the viewport (backgrounds go edge
+// to edge) while their content stays centered at the design width:
+//  - auto layout: horizontal padding grows to max(pad, (100% - W)/2 + pad)
+//  - absolute children: positioned from the center; full-width layers stretch.
 
 import type { IRBox, IRNode, IRPaint, IRStyle, IRText, IRTextStyle } from '../ir.ts'
 
@@ -37,11 +43,19 @@ export function fontToken(family: string): string {
 
 // ---------- node ----------
 
-export function nodeClasses(node: IRNode, parent: IRBox | null, ctx: ClassContext): Classes {
+const same = (a: number, b: number) => Math.abs(a - b) < 0.5
+
+export function isBleed(node: IRNode, parent: IRBox | null, parentBleed: boolean): boolean {
+  if (!parent) return true
+  return parentBleed && same(node.width, parent.width) && (!node.absolute || same(node.x, 0))
+}
+
+export function nodeClasses(node: IRNode, parent: IRBox | null, ctx: ClassContext, parentBleed = false): Classes {
   const cls: string[] = []
+  const bleed = isBleed(node, parent, parentBleed)
 
   if (!parent) cls.push('relative', 'w-full', 'min-h-screen')
-  else if (node.absolute) cls.push(...absolute(node, parent))
+  else if (node.absolute) cls.push(...absolute(node, parent, parentBleed))
   else {
     // In-flow siblings of absolute nodes must be positioned too, or they'd paint underneath.
     if (parent.children.some((c) => c.absolute)) cls.push('relative')
@@ -51,7 +65,7 @@ export function nodeClasses(node: IRNode, parent: IRBox | null, ctx: ClassContex
   if (node.kind === 'box') {
     if (node.children.some((c) => c.absolute) && parent && !node.absolute && !cls.includes('relative')) cls.push('relative')
     if (!parent && !node.layout) cls.push(sp('h', node.height))
-    if (node.layout) cls.push(...layout(node))
+    if (node.layout) cls.push(...layout(node, bleed))
   }
 
   if (node.kind === 'text') cls.push(...textBlock(node))
@@ -75,14 +89,31 @@ function sized(node: IRNode) {
 
 // ---------- absolute positioning (Figma constraints) ----------
 
-function absolute(node: IRNode, parent: IRBox): string[] {
+function absolute(node: IRNode, parent: IRBox, parentBleed: boolean): string[] {
   const c = node.constraints ?? { h: 'min', v: 'min' }
   const s = sized(node)
-  return [
-    'absolute',
-    ...axis(c.h, node.x, node.width, parent.width, ['left', 'right', 'w', 'translate-x'], s.w),
-    ...axis(c.v, node.y, node.height, parent.height, ['top', 'bottom', 'h', 'translate-y'], s.h),
-  ]
+  const horizontal =
+    parentBleed && (c.h === 'min' || c.h === 'max' || c.h === 'center')
+      ? bleedAxis(node, parent, s.w)
+      : axis(c.h, node.x, node.width, parent.width, ['left', 'right', 'w', 'translate-x'], s.w)
+  return ['absolute', ...horizontal, ...axis(c.v, node.y, node.height, parent.height, ['top', 'bottom', 'h', 'translate-y'], s.h)]
+}
+
+// Inside a full-bleed parent: full-width layers stretch, the rest keep their place
+// relative to a design-width frame centered in the viewport.
+function bleedAxis(node: IRNode, parent: IRBox, hasSize: boolean): string[] {
+  const atLeft = same(node.x, 0)
+  const atRight = same(node.x + node.width, parent.width)
+  if (atLeft && atRight) return ['left-0', 'right-0']
+  // A box touching one design edge (an overlay, a color panel) extends to the viewport edge.
+  // Images don't: growing them would shift or crop the picture.
+  if (node.kind === 'box' && (atLeft || atRight) && hasSize) {
+    const w = arb('w', `calc((100% - ${num(parent.width)}px) / 2 + ${num(node.width)}px)`)
+    return [atLeft ? 'left-0' : 'right-0', w]
+  }
+  const offset = node.x - parent.width / 2
+  const left = offset === 0 ? 'left-1/2' : arb('left', `calc(50% ${offset < 0 ? '-' : '+'} ${num(Math.abs(offset))}px)`)
+  return [left, ...(hasSize ? [sp('w', node.width)] : [])]
 }
 
 function axis(con: string, pos: number, size: number, parentSize: number, [start, end, dim, shift]: string[], hasSize: boolean): string[] {
@@ -140,7 +171,7 @@ function flow(node: IRNode, parent: IRBox): string[] {
 
 // ---------- auto layout ----------
 
-function layout(box: IRBox): string[] {
+function layout(box: IRBox, bleed: boolean): string[] {
   const l = box.layout!
   const row = l.direction === 'row'
   const out = ['flex']
@@ -153,17 +184,22 @@ function layout(box: IRBox): string[] {
     if (l.crossGap) out.push(sp(row ? 'gap-y' : 'gap-x', l.crossGap))
   } else if (l.gap > 0) out.push(sp('gap', l.gap))
 
-  out.push(...padding(l.padding))
+  out.push(...padding(l.padding, bleed ? box.width : 0))
   if (l.justify !== 'start') out.push(`justify-${l.justify}`)
   out.push(`items-${l.align}`) // CSS default is stretch, Figma's is start: always explicit
   return out
 }
 
-function padding([t, r, b, l]: [number, number, number, number]): string[] {
-  if (t === r && r === b && b === l) return t ? [sp('p', t)] : []
+// bleedWidth > 0: horizontal padding grows so the content box stays at the design width, centered.
+// ("%" in padding is the parent's width, which equals the box's own width for bleed boxes.)
+function padding([t, r, b, l]: [number, number, number, number], bleedWidth = 0): string[] {
+  const x = (prefix: string, v: number) =>
+    bleedWidth ? arb(prefix, `max(${num(v)}px, calc((100% - ${num(bleedWidth)}px) / 2 + ${num(v)}px))`) : sp(prefix, v)
+  if (!bleedWidth && t === r && r === b && b === l) return t ? [sp('p', t)] : []
   const out: string[] = []
   if (t === b) { if (t) out.push(sp('py', t)) } else { if (t) out.push(sp('pt', t)); if (b) out.push(sp('pb', b)) }
-  if (l === r) { if (l) out.push(sp('px', l)) } else { if (l) out.push(sp('pl', l)); if (r) out.push(sp('pr', r)) }
+  // No side padding: children are full-width themselves (and bleed further down), so leave it.
+  if (l === r) { if (l) out.push(x('px', l)) } else { out.push(x('pl', l), x('pr', r)) }
   return out
 }
 

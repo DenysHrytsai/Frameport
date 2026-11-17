@@ -1,7 +1,7 @@
 // IR page -> Vue single-file component (Nuxt page). Pure.
 
 import type { IRBox, IRNode, IRPage, IRText, IRTextSpan, IRWarning } from '../ir.ts'
-import { type ClassContext, type Classes, nodeClasses, textClasses } from './tailwind.ts'
+import { type ClassContext, type Classes, isBleed, nodeClasses, textClasses } from './tailwind.ts'
 
 interface RenderContext extends ClassContext {
   warnings: IRWarning[]
@@ -43,14 +43,15 @@ export function renderPage(page: IRPage, ctx: ClassContext & { warnings: IRWarni
   ].join('\n')
 }
 
-function renderNode(node: IRNode, parent: IRBox | null, depth: number, ctx: RenderContext): string {
+function renderNode(node: IRNode, parent: IRBox | null, depth: number, ctx: RenderContext, parentBleed = false): string {
   const pad = INDENT.repeat(depth)
-  const c = nodeClasses(node, parent, ctx)
+  const c = nodeClasses(node, parent, ctx, parentBleed)
 
   switch (node.kind) {
     case 'box': {
       if (!node.children.length) return `${pad}<div${attrs(c)} />`
-      const children = node.children.map((child) => renderNode(child, node, depth + 1, ctx))
+      const bleed = isBleed(node, parent, parentBleed)
+      const children = node.children.map((child) => renderNode(child, node, depth + 1, ctx, bleed))
       return [`${pad}<div${attrs(c)}>`, ...children, `${pad}</div>`].join('\n')
     }
 

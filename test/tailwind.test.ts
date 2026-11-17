@@ -29,7 +29,24 @@ test('auto layout -> flex', () => {
   const b = box({
     layout: { direction: 'col', gap: 16, wrap: false, padding: [24, 32, 24, 32], justify: 'between', align: 'center' },
   })
-  has(b, null, 'flex', 'flex-col', 'gap-4', 'py-6', 'px-8', 'justify-between', 'items-center')
+  const parent = box({ width: 500, layout: { direction: 'col', gap: 0, wrap: false, padding: [0, 0, 0, 0], justify: 'start', align: 'start' } })
+  has(b, parent, 'flex', 'flex-col', 'gap-4', 'py-6', 'px-8', 'justify-between', 'items-center')
+})
+
+test('full-bleed: wide-screen padding keeps content centered at design width', () => {
+  const page = box({ width: 1440, layout: { direction: 'col', gap: 0, wrap: false, padding: [0, 80, 0, 80], justify: 'start', align: 'start' } })
+  has(page, null, 'px-[max(80px,_calc((100%_-_1440px)_/_2_+_80px))]')
+})
+
+test('full-bleed: absolute layers stretch or stay centered', () => {
+  const hero = box({ width: 1440, height: 700 })
+  // parentBleed = true: hero is a full-width section
+  const bg = nodeClasses(box({ absolute: true, x: 0, width: 1440, height: 700 }), hero, ctx, true).cls
+  assert.ok(bg.includes('left-0') && bg.includes('right-0') && !bg.includes('w-360'), bg.join(' '))
+  const photo = nodeClasses(box({ absolute: true, x: 820, width: 560, height: 700 }), hero, ctx, true).cls
+  assert.ok(photo.includes('left-[calc(50%_+_100px)]') && photo.includes('w-140'), photo.join(' '))
+  const overlay = nodeClasses(box({ absolute: true, x: 0, width: 1000, height: 700 }), hero, ctx, true).cls
+  assert.ok(overlay.includes('left-0') && overlay.includes('w-[calc((100%_-_1440px)_/_2_+_1000px)]'), overlay.join(' '))
 })
 
 test('fixed width is fluid in a column, shrinkable in a row', () => {
