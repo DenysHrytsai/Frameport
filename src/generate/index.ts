@@ -1,23 +1,15 @@
 // IR -> files of a Nuxt project. Pure: assets arrive as ready URLs.
 
-import { type Breakpoint, childNodes, type IRDocument, type IRNode, type IROverlay, type IRPage, type IRWarning } from '../ir.ts'
+import { childNodes, type IRDocument, type IRNode, type IROverlay, type IRWarning } from '../ir.ts'
 import { collectData, dataFiles, notationWarnings } from './data.ts'
-import { type Base, detectShell, nameGroups, renderApp, renderComponent, renderLayout, renderOverlay, renderPage, type Shell } from './files.ts'
+import {
+  attachNarrowShell, type Base, detectShell, nameGroups, renderApp, renderComponent, renderLayout, renderOverlay, renderPage, type Shell,
+} from './files.ts'
 import { type FontUsage, projectFiles } from './project.ts'
+import { pairPages, type ResponsivePage } from './responsive.ts'
 import type { Registry } from './vue.ts'
 
-const PREFERENCE: Breakpoint[] = ['desktop', 'tablet', 'mobile']
-
-// One page per route, preferring the widest breakpoint.
-// ponytail: other breakpoints are dropped until responsive merging (stage 7).
-export function selectPages(pages: IRPage[]): IRPage[] {
-  const byRoute = new Map<string, IRPage>()
-  for (const page of pages) {
-    const current = byRoute.get(page.route)
-    if (!current || PREFERENCE.indexOf(page.breakpoint) < PREFERENCE.indexOf(current.breakpoint)) byRoute.set(page.route, page)
-  }
-  return [...byRoute.values()]
-}
+export { usedPages } from './responsive.ts'
 
 export function pageFile(route: string): string {
   return `app/pages/${route === '/' ? 'index' : route.slice(1)}.vue`
@@ -38,7 +30,7 @@ export function collectFonts(roots: IRNode[]): FontUsage[] {
   return [...fonts.values()].sort((a, b) => a.family.localeCompare(b.family))
 }
 
-function renderFiles(pages: IRPage[], overlays: IROverlay[], shell: Shell | null, base: Base): Record<string, string> {
+function renderFiles(pages: ResponsivePage[], overlays: IROverlay[], shell: Shell | null, base: Base): Record<string, string> {
   const files: Record<string, string> = { 'app/app.vue': renderApp(overlays) }
   if (shell) files['app/layouts/default.vue'] = renderLayout(shell, base)
   for (const page of pages) files[pageFile(page.route)] = renderPage(page, shell, base, files)
@@ -51,11 +43,15 @@ export function generateProject(
   assets: Record<string, string>,
   name: string,
 ): { files: Record<string, string>; warnings: IRWarning[] } {
-  const pages = selectPages(doc.pages)
+  // One page per route; with two designs (mobile + desktop) it's responsive.
+  const pages = pairPages(doc.pages)
   const overlays = doc.overlays ?? []
   const warnings: IRWarning[] = [...doc.warnings]
-  const shell = detectShell(pages, assets)
-  const roots = [...pages.map((p) => p.root), ...overlays.map((o) => o.root)]
+  // Header/footer are looked for in the wide designs; the narrow ones are matched to them.
+  const shell = detectShell(pages.map((p) => p.alt ?? p.base), assets)
+  if (shell) attachNarrowShell(shell, pages, assets)
+  // Wide designs first: when both draw a list, the wide one usually shows more of its items.
+  const roots = [...pages.flatMap((p) => (p.alt ? [p.alt.root] : [])), ...pages.map((p) => p.base.root), ...overlays.map((o) => o.root)]
   const data = collectData(roots, assets)
 
   // Two passes over the same files: first count repeated blocks, then render with components.

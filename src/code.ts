@@ -1,7 +1,7 @@
 import { fetchAssets } from './assets.ts'
 import { dumpSelection } from './dump.ts'
 import { extractDocument } from './extract.ts'
-import { generateProject, selectPages } from './generate/index.ts'
+import { generateProject, usedPages } from './generate/index.ts'
 import type { CodeToUi, UiToCode } from './messages.ts'
 import { slugify } from './slug.ts'
 
@@ -14,7 +14,7 @@ function send(msg: CodeToUi) {
 async function exportProject() {
   send({ type: 'progress', message: 'Reading the design…' })
   const doc = await extractDocument()
-  doc.pages = selectPages(doc.pages)
+  doc.pages = usedPages(doc.pages) // both designs of responsive pages
 
   const roots = [...doc.pages.map((p) => p.root), ...(doc.overlays ?? []).map((o) => o.root)]
   const assets = await fetchAssets(roots, doc.warnings, (done, total) =>

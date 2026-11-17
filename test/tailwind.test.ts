@@ -44,7 +44,10 @@ test('full-bleed: absolute layers stretch or stay centered', () => {
   const bg = nodeClasses(box({ absolute: true, x: 0, width: 1440, height: 700 }), hero, ctx, true).cls
   assert.ok(bg.includes('left-0') && bg.includes('right-0') && !bg.includes('w-360'), bg.join(' '))
   const photo = nodeClasses(box({ absolute: true, x: 820, width: 560, height: 700 }), hero, ctx, true).cls
-  assert.ok(photo.includes('left-[calc(50%_+_100px)]') && photo.includes('w-140'), photo.join(' '))
+  // Right half of the design: anchored right, centered frame on wide screens, ≥ 60px from the edge on narrow ones.
+  assert.ok(photo.includes('right-[max(60px,_calc(50%_-_660px))]') && photo.includes('w-140'), photo.join(' '))
+  const text = nodeClasses(box({ absolute: true, x: 80, width: 600, height: 100 }), hero, ctx, true).cls
+  assert.ok(text.includes('left-[max(80px,_calc(50%_-_640px))]'), text.join(' '))
   // A stretched <img> needs an explicit width, or it keeps its intrinsic aspect ratio.
   const img = nodeClasses({ ...box({ absolute: true, x: 0, width: 1440, height: 700 }), kind: 'image', asset: 'image:abc', fit: 'cover' } as IRNode, hero, ctx, true).cls
   assert.ok(img.includes('left-0') && img.includes('right-0') && img.includes('w-full'), img.join(' '))

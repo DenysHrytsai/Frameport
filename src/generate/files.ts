@@ -5,10 +5,11 @@ import { nameSegments } from '../pages.ts'
 import { pascal } from '../slug.ts'
 import { type DataSpec, SLIDE_HELPER } from './lists.ts'
 import { attrs, INDENT } from './markup.ts'
+import { align, type Entry, mergeClasses, type ResponsivePage } from './responsive.ts'
 import { nodeClasses } from './tailwind.ts'
 import {
   anchorsFor, componentTag, fillTemplate, finalizeGroup, largestText, renderNode,
-  type Group, type Registry, type RenderContext,
+  type Group, type NodeOptions, type Registry, type RenderContext,
 } from './vue.ts'
 
 export interface Base {
@@ -24,6 +25,11 @@ export interface Shell {
   header?: IRNode
   footer?: IRNode
   pageIds: Set<string> // pages that use the layout; the rest get `layout: false`
+  // Responsive: the same parts in the narrow design of that page (attachNarrowShell).
+  baseRoot?: IRBox
+  baseHeader?: IRNode
+  baseFooter?: IRNode
+  bp?: string
 }
 
 const OVERLAY_STATE = "const overlay = useState<string | null>('overlay', () => null)"
@@ -78,8 +84,9 @@ export function detectShell(pages: IRPage[], assets: Record<string, string>): Sh
 
 // ---------- shared helpers ----------
 
-function context(base: Base, root: RenderContext['root'], page: IRNode | null): RenderContext {
+function context(base: Base, root: RenderContext['root'], page: IRNode | null, bp = 'lg'): RenderContext {
   return {
+    bp,
     assets: base.assets,
     warnings: base.warnings,
     registry: base.registry,
@@ -157,49 +164,97 @@ function sectionName(name: string): string {
 
 // ---------- files ----------
 
-export function renderPage(page: IRPage, shell: Shell | null, base: Base, files: Record<string, string>): string {
-  const inLayout = !!shell?.pageIds.has(page.id)
-  const all = page.root.children
-  const children = inLayout ? all.slice(shell!.header ? 1 : 0, shell!.footer ? all.length - 1 : all.length) : all
-  const root: IRBox = { ...page.root, children }
-  const ctx = context(base, inLayout ? 'content' : 'page', page.root)
+// A page: its base (narrow) design, plus the wide one when the route has both (responsive.ts).
+export function renderPage(rp: ResponsivePage, shell: Shell | null, base: Base, files: Record<string, string>): string {
+  const page = rp.base
+  const wide = rp.alt
+  const inLayout = !!shell?.pageIds.has((wide ?? page).id)
+  const strip = (root: IRBox) => {
+    const all = root.children
+    return inLayout ? all.slice(shell!.header ? 1 : 0, shell!.footer ? all.length - 1 : all.length) : all
+  }
+
+  // Top-level blocks of the two designs, paired. Blocks that moved into the layout go,
+  // together with their narrow counterparts.
+  let entries: Entry[]
+  if (wide) {
+    const kept = new Set(strip(wide.root))
+    entries = align(page.root.children, wide.root.children, base.assets).filter((e) => !(e.alt && !kept.has(e.alt)))
+  } else {
+    entries = strip(page.root).map((n) => ({ base: n }))
+  }
+  const root: IRBox = { ...page.root, children: entries.flatMap((e) => (e.base ? [e.base] : [])) }
+  const wideRoot: IRBox | null = wide ? { ...wide.root, children: entries.flatMap((e) => (e.alt ? [e.alt] : [])) } : null
+
+  const ctx = context(base, inLayout ? 'content' : 'page', page.root, rp.bp)
+  if (wide) for (const [id, anchor] of anchorsFor(wide.root)) if (!ctx.anchors.has(id)) ctx.anchors.set(id, anchor)
   const pageName = pascal(page.title, 'Page')
+
+  const renderEntry = (e: Entry, depth: number, c: RenderContext, opts: NodeOptions) => {
+    if (e.base && e.alt) return renderNode(e.base, root, depth, c, true, false, { ...opts, alt: { node: e.alt, parent: wideRoot, parentBleed: true } })
+    if (e.base) return renderNode(e.base, root, depth, c, true, false, wide ? { ...opts, cls: [`${rp.bp}:hidden`] } : opts)
+    return renderNode(e.alt!, wideRoot, depth, c, true, false, { ...opts, cls: [`max-${rp.bp}:hidden`] })
+  }
 
   // Every top-level block with content becomes a section component. One flat folder:
   // Nuxt drops repeated words between nested folders and file names (Catalog/CatalogIntro.vue
   // -> <SectionsCatalogIntro>), which would make tag names hard to predict.
   const used = new Set<string>()
-  const lines = children.map((child) => {
-    if (child.kind !== 'box' || !child.children.length) return renderNode(child, root, 2, ctx, true)
-    const file = uniqueName(`${pageName}${sectionName(child.name)}`, used)
-    const sctx = context(base, ctx.root, page.root)
-    const body = renderNode(child, root, 1, sctx, true, false, { tag: 'section', fileRoot: true })
+  const lines = entries.map((e) => {
+    const isSection = [e.base, e.alt].some((n) => n?.kind === 'box' && n.children.length)
+    if (!isSection) return renderEntry(e, 2, ctx, {})
+    const file = uniqueName(`${pageName}${sectionName((e.alt ?? e.base)!.name)}`, used)
+    const sctx = context(base, ctx.root, page.root, rp.bp)
+    sctx.anchors = ctx.anchors
+    const body = renderEntry(e, 1, sctx, { tag: 'section', fileRoot: true })
     files[`app/components/sections/${file}.vue`] = sfc(scriptLines(sctx), body)
     return `${INDENT.repeat(2)}<${componentTag('Sections', file)} />`
   })
 
-  const open = `${INDENT}<div${attrs(nodeClasses(root, null, ctx))}`
+  let rootCls = nodeClasses(root, null, ctx).cls
+  if (wideRoot) rootCls = mergeClasses(rootCls, nodeClasses(wideRoot, null, ctx).cls, rp.bp)
+  const open = `${INDENT}<div${attrs({ cls: rootCls })}`
   const template = lines.length ? [`${open}>`, ...lines, `${INDENT}</div>`].join('\n') : `${open} />`
   const meta = shell && !inLayout ? ['definePageMeta({ layout: false })'] : []
   return sfc(scriptLines(ctx, [`useHead({ title: ${JSON.stringify(page.title)} })`, ...meta]), template)
 }
 
 export function renderLayout(shell: Shell, base: Base): string {
-  const ctx = context(base, 'page', shell.root)
+  const ctx = context(base, 'page', shell.root, shell.bp)
   ctx.h1 = null // headings belong to pages
   const bg = shell.root.style.fills?.[0]
   const wrapper = ['flex', 'min-h-screen', 'flex-col', ...(bg?.type === 'solid' ? [`bg-[${bg.color}]`] : [])]
-  const part = (n: IRNode | undefined, tag: string) => (n ? [renderNode(n, shell.root, 2, ctx, true, false, { tag, fileRoot: true })] : [])
+  // The shell comes from the wide designs; with a narrow counterpart the part is merged, without
+  // one it's wide-only (the narrow pages keep their own version).
+  const part = (wideNode: IRNode | undefined, narrow: IRNode | undefined, tag: string) => {
+    if (!wideNode) return []
+    if (shell.baseRoot && narrow) {
+      return [renderNode(narrow, shell.baseRoot, 2, ctx, true, false, { tag, fileRoot: true, alt: { node: wideNode, parent: shell.root, parentBleed: true } })]
+    }
+    const cls = shell.baseRoot ? [`max-${shell.bp}:hidden`] : undefined
+    return [renderNode(wideNode, shell.root, 2, ctx, true, false, { tag, fileRoot: true, cls })]
+  }
   const template = [
     `${INDENT}<div${attrs({ cls: wrapper })}>`,
-    ...part(shell.header, 'header'),
+    ...part(shell.header, shell.baseHeader, 'header'),
     `${INDENT.repeat(2)}<main class="flex flex-1 flex-col">`,
     `${INDENT.repeat(3)}<slot />`,
     `${INDENT.repeat(2)}</main>`,
-    ...part(shell.footer, 'footer'),
+    ...part(shell.footer, shell.baseFooter, 'footer'),
     `${INDENT}</div>`,
   ].join('\n')
   return sfc(scriptLines(ctx), template)
+}
+
+// Narrow counterparts of the shell's header and footer, from the page the shell was taken from.
+export function attachNarrowShell(shell: Shell, pages: ResponsivePage[], assets: Record<string, string>) {
+  const rp = pages.find((p) => (p.alt ?? p.base).root === shell.root)
+  if (!rp?.alt) return
+  const entries = align(rp.base.root.children, rp.alt.root.children, assets)
+  shell.baseRoot = rp.base.root
+  shell.bp = rp.bp
+  shell.baseHeader = entries.find((e) => shell.header && e.alt === shell.header)?.base
+  shell.baseFooter = entries.find((e) => shell.footer && e.alt === shell.footer)?.base
 }
 
 const POSITION: Record<IROverlay['position'], string[]> = {

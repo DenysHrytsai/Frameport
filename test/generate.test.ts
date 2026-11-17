@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { generateProject, selectPages } from '../src/generate/index.ts'
+import { generateProject } from '../src/generate/index.ts'
 import { googleFontUrl } from '../src/generate/project.ts'
 import { escapeText } from '../src/generate/vue.ts'
 import type { IRBox, IRDocument, IRPage, IRText } from '../src/ir.ts'
@@ -21,9 +21,18 @@ const page = (route: string, breakpoint: IRPage['breakpoint'], children: IRBox['
   id: route + breakpoint, name: route, title: route === '/' ? 'Home' : route.slice(1), route, breakpoint, root: root(children),
 })
 
-test('one page per route, widest breakpoint wins', () => {
-  const pages = selectPages([page('/', 'mobile'), page('/', 'desktop'), page('/menu', 'mobile')])
-  assert.deepEqual(pages.map((p) => `${p.route}:${p.breakpoint}`), ['/:desktop', '/menu:mobile'])
+test('responsive page: one element for matching layers, lg: classes, single-width layers hidden elsewhere', () => {
+  const mobile = page('/', 'mobile', [text('Big title', 32), text('Only on phones', 16)])
+  mobile.root.width = 390
+  const desktop = page('/', 'desktop', [text('Big title', 88), text('Only on desktop', 16)])
+  const { files } = generateProject({ pages: [mobile, desktop, page('/menu', 'mobile')], warnings: [] }, {}, 'shop')
+  const index = files['app/pages/index.vue']
+
+  assert.match(index, /<h1 class="[^"]*text-\[32px\][^"]*lg:text-\[88px\][^"]*">Big title<\/h1>/)
+  assert.equal(index.match(/Big title/g)?.length, 1, 'matching text rendered once')
+  assert.match(index, /<p class="[^"]*lg:hidden[^"]*">Only on phones<\/p>/)
+  assert.match(index, /<p class="[^"]*max-lg:hidden[^"]*">Only on desktop<\/p>/)
+  assert.ok(files['app/pages/menu.vue'], 'a mobile-only page stays a page')
 })
 
 test('generates a Nuxt project with pages, fonts and headings', () => {

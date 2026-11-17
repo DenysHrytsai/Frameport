@@ -120,8 +120,9 @@ function absolute(node: IRNode, parent: IRBox, parentBleed: boolean): string[] {
 // Size of an element stretched between two insets (used for replaced elements).
 const stretchSize = (dim: string, insets: number) => (same(insets, 0) ? `${dim}-full` : arb(dim, `calc(100% - ${num(insets)}px)`))
 
-// Inside a full-bleed parent: full-width layers stretch, the rest keep their place
-// relative to a design-width frame centered in the viewport.
+// Inside a full-bleed parent: full-width layers stretch; the rest keep their place relative to a
+// design-width frame centered in the viewport, anchored on their nearer side, so on a screen
+// narrower than the design they stay at least their designed distance from that edge.
 function bleedAxis(node: IRNode, parent: IRBox, hasSize: boolean, replaced: boolean): string[] {
   const atLeft = same(node.x, 0)
   const atRight = same(node.x + node.width, parent.width)
@@ -132,9 +133,13 @@ function bleedAxis(node: IRNode, parent: IRBox, hasSize: boolean, replaced: bool
     const w = arb('w', `calc((100% - ${num(parent.width)}px) / 2 + ${num(node.width)}px)`)
     return [atLeft ? 'left-0' : 'right-0', w]
   }
-  const offset = node.x - parent.width / 2
-  const left = offset === 0 ? 'left-1/2' : arb('left', `calc(50% ${offset < 0 ? '-' : '+'} ${num(Math.abs(offset))}px)`)
-  return [left, ...(hasSize ? [sp('w', node.width)] : [])]
+  const size = hasSize ? [sp('w', node.width)] : []
+  const half = parent.width / 2
+  if (node.x + node.width / 2 <= half) {
+    return [arb('left', `max(${num(node.x)}px, calc(50% - ${num(half - node.x)}px))`), ...size]
+  }
+  const far = parent.width - node.x - node.width
+  return [arb('right', `max(${num(far)}px, calc(50% - ${num(half - far)}px))`), ...size]
 }
 
 function axis(

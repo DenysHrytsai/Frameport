@@ -5,6 +5,7 @@ import { slugify } from '../slug.ts'
 import { type FormInfo, renderRole } from './forms.ts'
 import { type DataSpec, renderDataRole } from './lists.ts'
 import { type Attrs, attrs, escapeAttr, escapeJs, INDENT, textBody } from './markup.ts'
+import { align, mergeable, mergeClasses } from './responsive.ts'
 import { type ClassContext, type Classes, isBleed, nodeClasses, ownClasses, placementClasses, textClasses } from './tailwind.ts'
 
 export { escapeText } from './markup.ts'
@@ -28,6 +29,14 @@ export interface RenderContext extends ClassContext {
   itemRecord?: { expr: string; keyExpr: string } // inside an item:… block
   registry?: Registry // reusable components (absent while rendering a component's own template)
   props?: PropCollector // set while rendering a component template: content becomes props
+  bp: string // breakpoint prefix where the wide design takes over (responsive pages)
+}
+
+// The same layer in the wide design, rendered together with the base one (responsive.ts).
+export interface Alt {
+  node: IRNode
+  parent: IRBox | null
+  parentBleed: boolean
 }
 
 // number: replace only the first number in the text ("CART (0)" -> "CART ({{ cart.count }})").
@@ -289,6 +298,7 @@ export interface NodeOptions {
   cls?: string[] // extra classes
   prepend?: string // markup placed first inside the element
   skipRole?: boolean // the notation role is already being handled
+  alt?: Alt // responsive: the wide design's version of this layer
 }
 
 export function renderNode(
@@ -299,6 +309,16 @@ export function renderNode(
 
   const replacement = ctx.replace.get(node.id)
   if (replacement) return replacement(node, parent, depth)
+
+  // Responsive: layers that can't be one element are both rendered, each for its own width.
+  const alt = opts.alt
+  if (alt && !mergeable(node, alt.node, ctx.assets)) {
+    const { alt: _, ...rest } = opts
+    return [
+      renderNode(node, parent, depth, ctx, parentBleed, insideLink, { ...rest, cls: [...(rest.cls ?? []), `${ctx.bp}:hidden`] }),
+      renderNode(alt.node, alt.parent, depth, ctx, alt.parentBleed, insideLink, { ...rest, cls: [...(rest.cls ?? []), `max-${ctx.bp}:hidden`] }),
+    ].join('\n')
+  }
 
   // Notation (form, fields, …): handled in forms.ts, which renders back through here.
   if (node.role && !opts.skipRole) {
@@ -315,13 +335,15 @@ export function renderNode(
     return node.states
       .map((state, i) => {
         const cond = i === 0 ? `v-if="${node.key} === 0"` : `v-else-if="${node.key} === ${i}"`
-        return [`${pad}<template ${cond}>`, renderNode(state, parent, depth + 1, ctx, parentBleed, insideLink), `${pad}</template>`].join('\n')
+        const inner = renderNode(state, parent, depth + 1, ctx, parentBleed, insideLink, { cls: opts.cls })
+        return [`${pad}<template ${cond}>`, inner, `${pad}</template>`].join('\n')
       })
       .join('\n')
   }
 
   // Repeated blocks become components: count copies first ("collect"), then use them ("render").
-  if (parent && ctx.registry && !opts.componentRoot && !opts.fileRoot) {
+  // (Not for merged responsive layers: their classes depend on two designs.)
+  if (parent && ctx.registry && !opts.componentRoot && !opts.fileRoot && !alt) {
     const t = componentTemplate(node, parent, ctx, parentBleed, insideLink)
     if (t) {
       const reg = ctx.registry
@@ -334,13 +356,14 @@ export function renderNode(
         const g = reg.groups.get(t.template)
         if (g?.name) {
           g.used = true
-          return componentUsage(g, t.values, placementClasses(node, parent, ctx, parentBleed), pad)
+          return componentUsage(g, t.values, [...placementClasses(node, parent, ctx, parentBleed), ...(opts.cls ?? [])], pad)
         }
       }
     }
   }
 
-  const base = opts.componentRoot ? ownClasses(node, parent, ctx, parentBleed) : nodeClasses(node, parent, ctx, parentBleed)
+  let base = opts.componentRoot ? ownClasses(node, parent, ctx, parentBleed) : nodeClasses(node, parent, ctx, parentBleed)
+  if (alt) base = { ...base, cls: mergeClasses(base.cls, nodeClasses(alt.node, alt.parent, ctx, alt.parentBleed).cls, ctx.bp) }
   const c: Classes = opts.cls ? { ...base, cls: [...base.cls, ...opts.cls] } : base
   const anchor = ctx.anchors.get(node.id)
   const idAttr: Attrs = { ...(anchor ? { id: anchor } : {}), ...opts.attrs }
@@ -354,8 +377,9 @@ export function renderNode(
       const open = `${pad}<${tag}${attrs(cl ? withPointer(c) : c, { ...idAttr, ...cl?.attrs })}`
       if (!node.children.length && !opts.prepend) return `${open} />`
       const bleed = isBleed(node, parent, parentBleed, ctx.root !== 'overlay')
+      const inLink = insideLink || !!node.link
       // Empty strings: children a list replaced by its v-for template.
-      const children = node.children.map((child) => renderNode(child, node, depth + 1, ctx, bleed, insideLink || !!node.link)).filter(Boolean)
+      const children = (alt ? renderAligned(node, alt, bleed, depth + 1, ctx, inLink) : node.children.map((child) => renderNode(child, node, depth + 1, ctx, bleed, inLink))).filter(Boolean)
       if (opts.prepend) children.unshift(`${pad}${INDENT}${opts.prepend}`)
       return [`${open}>`, ...children, `${pad}</${tag}>`].join('\n')
     }
@@ -393,6 +417,18 @@ export function renderNode(
   }
 }
 
+// Children of a merged box: paired with the wide design's children; the unpaired ones are
+// rendered for their own width only.
+function renderAligned(node: IRBox, alt: Alt, bleed: boolean, depth: number, ctx: RenderContext, insideLink: boolean): string[] {
+  const altBox = alt.node as IRBox
+  const altBleed = isBleed(altBox, alt.parent, alt.parentBleed, ctx.root !== 'overlay')
+  return align(node.children, altBox.children, ctx.assets).map((e) => {
+    if (e.base && e.alt) return renderNode(e.base, node, depth, ctx, bleed, insideLink, { alt: { node: e.alt, parent: altBox, parentBleed: altBleed } })
+    if (e.base) return renderNode(e.base, node, depth, ctx, bleed, insideLink, { cls: [`${ctx.bp}:hidden`] })
+    return renderNode(e.alt!, altBox, depth, ctx, altBleed, insideLink, { cls: [`max-${ctx.bp}:hidden`] })
+  })
+}
+
 // "CART (0)" with a number binding -> "CART ({{ cart.count }})"; without a number, the whole text.
 function boundBody(text: string, b: Binding): string {
   const m = b.number ? /\d[\d\s.,]*\d|\d/.exec(text) : null
@@ -406,10 +442,17 @@ function renderText(
   const tag = opts.tag ?? textTag(node, ctx)
   const before = opts.prepend ?? ''
   const binding = ctx.bind.get(node.id)
+  // Responsive: the same text in the wide design may have its own size, weight, color…
+  const altSpans = opts.alt?.node.kind === 'text' ? opts.alt.node.spans : null
+  const spanCls = (i: number) => {
+    const own = textClasses(node.spans[i].style)
+    const wide = altSpans?.[i]
+    return wide ? mergeClasses(own, textClasses(wide.style), ctx.bp) : own
+  }
 
   if (node.spans.length === 1 || binding) {
     const [span] = node.spans
-    const own: Classes = { ...c, cls: [...c.cls, ...textClasses(span.style)] }
+    const own: Classes = { ...c, cls: [...c.cls, ...spanCls(0)] }
     // Text from data (a prop or a list field): line breaks arrive as "\n", so keep them visible.
     const tok = binding ? null : token(ctx, 'text', lastSegment(node.name), span.text)
     if (tok || (binding && !binding.number)) own.cls.push('whitespace-pre-line')
@@ -426,11 +469,11 @@ function renderText(
   const hasSpanLinks = node.spans.some((s) => s.style.link)
   const cl = node.link ? clickable(node.link, ctx, { asHandler: hasSpanLinks, stop: insideLink, bound: boundLink }) : null
   const inner = node.spans
-    .map((span) => {
+    .map((span, i) => {
       const l = span.style.link
-      if (!l) return `<span${attrs({ cls: textClasses(span.style) })}>${textBody(span.text)}</span>`
+      if (!l) return `<span${attrs({ cls: spanCls(i) })}>${textBody(span.text)}</span>`
       const sc = clickable(l, ctx, { stop: insideLink || !!cl })
-      return `<${sc.tag}${attrs({ cls: [...textClasses(span.style), 'cursor-pointer'] }, sc.attrs)}>${textBody(span.text)}</${sc.tag}>`
+      return `<${sc.tag}${attrs({ cls: [...spanCls(i), 'cursor-pointer'] }, sc.attrs)}>${textBody(span.text)}</${sc.tag}>`
     })
     .join('')
   if (!cl) return `<${tag}${attrs(c, idAttr)}>${before}${inner}</${tag}>`
