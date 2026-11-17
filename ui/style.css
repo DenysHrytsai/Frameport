@@ -1,0 +1,45 @@
+@import "tailwindcss";
+
+/* Figma's own theme colors (showUI({ themeColors: true })), so the plugin follows light/dark mode
+   and looks native. Tokens shared with the Frameport site can be added here later. */
+@theme {
+  --color-bg: var(--figma-color-bg);
+  --color-bg-secondary: var(--figma-color-bg-secondary);
+  --color-bg-hover: var(--figma-color-bg-hover);
+  --color-brand: var(--figma-color-bg-brand);
+  --color-brand-hover: var(--figma-color-bg-brand-hover);
+  --color-on-brand: var(--figma-color-text-onbrand);
+  --color-fg: var(--figma-color-text);
+  --color-fg-secondary: var(--figma-color-text-secondary);
+  --color-fg-tertiary: var(--figma-color-text-tertiary);
+  --color-line: var(--figma-color-border);
+  --color-danger: var(--figma-color-text-danger);
+  --color-warning: var(--figma-color-text-warning);
+  --color-success: var(--figma-color-text-success);
+  --font-sans: Inter, system-ui, sans-serif;
+}
+
+/* Fallbacks outside Figma (npm run ui:dev). :where() keeps them weaker than Figma's own variables. */
+:where(:root) {
+  --figma-color-bg: #ffffff;
+  --figma-color-bg-secondary: #f5f5f5;
+  --figma-color-bg-hover: #f5f5f5;
+  --figma-color-bg-brand: #0d99ff;
+  --figma-color-bg-brand-hover: #007be5;
+  --figma-color-text-onbrand: #ffffff;
+  --figma-color-text: #1e1e1e;
+  --figma-color-text-secondary: #757575;
+  --figma-color-text-tertiary: #b3b3b3;
+  --figma-color-border: #e6e6e6;
+  --figma-color-text-danger: #dc3412;
+  --figma-color-text-warning: #b86200;
+  --figma-color-text-success: #009951;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-fg);
+  font: 12px/1.4 var(--font-sans);
+}
