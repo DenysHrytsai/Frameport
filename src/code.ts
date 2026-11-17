@@ -13,10 +13,11 @@ function send(msg: CodeToUi) {
 
 async function exportProject() {
   send({ type: 'progress', message: 'Reading the design…' })
-  const doc = extractDocument()
+  const doc = await extractDocument()
   doc.pages = selectPages(doc.pages)
 
-  const assets = await fetchAssets(doc.pages, doc.warnings, (done, total) =>
+  const roots = [...doc.pages.map((p) => p.root), ...(doc.overlays ?? []).map((o) => o.root)]
+  const assets = await fetchAssets(roots, doc.warnings, (done, total) =>
     send({ type: 'progress', message: `Exporting images ${done}/${total}…` }),
   )
 

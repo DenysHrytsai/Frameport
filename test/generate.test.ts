@@ -75,6 +75,61 @@ test('a clickable box with links inside becomes a click handler, inner links sto
   assert.ok(!/<NuxtLink to="\/product"/.test(index))
 })
 
+test('overlays: page opens, overlay closes or swaps, Esc and backdrop close', () => {
+  const open = { ...text('Menu', 16), id: 'open', link: { type: 'overlay' as const, overlay: 'Menu' } }
+  const close = { ...text('Close', 16), id: 'close', link: { type: 'close' as const } }
+  const swap = { ...text('Cart', 16), id: 'swap', link: { type: 'overlay' as const, overlay: 'Cart' } }
+  const overlay = (name: string, children: IRBox['children']) => ({
+    id: name, name, position: 'top-right' as const, backdrop: '#00000080', closeOnOutside: true,
+    root: { ...root(children), id: `${name}-root`, width: 400 },
+  })
+  const doc: IRDocument = {
+    pages: [page('/', 'desktop', [text('Title', 64), open])],
+    overlays: [overlay('Menu', [close, swap]), overlay('Cart', [close])],
+    warnings: [],
+  }
+  const { files } = generateProject(doc, {}, 'shop')
+  const index = files['app/pages/index.vue']
+
+  assert.match(index, /const overlay = ref<string \| null>\(null\)/)
+  assert.match(index, /<button type="button" @click="overlay = 'Menu'"/)
+  // Cart is only reachable from inside Menu, but the page must mount it too.
+  assert.match(index, /<OverlaysMenu v-if="overlay === 'Menu'" @close="overlay = null" @open="overlay = \$event" \/>/)
+  assert.match(index, /<OverlaysCart v-if="overlay === 'Cart'"/)
+
+  const menu = files['app/components/overlays/Menu.vue']
+  assert.match(menu, /<Teleport to="body">/)
+  assert.match(menu, /items-start justify-end/) // top-right
+  assert.match(menu, /bg-\[#00000080\]" @click="emit\('close'\)"|@click="emit\('close'\)"/)
+  assert.match(menu, /@click="\$emit\('close'\)"/)
+  assert.match(menu, /@click="\$emit\('open', 'Cart'\)"/)
+  assert.match(menu, /e.key === 'Escape'/)
+  assert.match(menu, /class="relative w-100 max-w-full max-h-screen overflow-y-auto/)
+})
+
+test('variant switch: one v-if branch per state, clicks set the state', () => {
+  const toB = { ...text('A', 16), id: 'a', link: { type: 'state' as const, key: 'state1', value: 1 } }
+  const toA = { ...text('B', 16), id: 'b', link: { type: 'state' as const, key: 'state1', value: 0 } }
+  const sw = {
+    kind: 'switch' as const, id: 'sw', name: 'Toggle', key: 'state1', x: 0, y: 0, width: 200, height: 20,
+    sizing: { h: 'fixed' as const, v: 'hug' as const }, absolute: false, style: {}, states: [toB, toA],
+  }
+  const index = generateProject({ pages: [page('/', 'desktop', [text('Title', 64), sw])], warnings: [] }, {}, 'shop').files['app/pages/index.vue']
+
+  assert.match(index, /const state1 = ref\(0\)/)
+  assert.match(index, /<template v-if="state1 === 0">\s*<button type="button" @click="state1 = 1"/)
+  assert.match(index, /<template v-else-if="state1 === 1">\s*<button type="button" @click="state1 = 0"/)
+})
+
+test('scroll to: anchor link and an id on the target', () => {
+  const target: IRBox = { ...root([]), id: 'music', name: '05 / Music' }
+  const go = { ...text('Listen', 16), id: 'go', link: { type: 'scroll' as const, target: 'music' } }
+  const index = generateProject({ pages: [page('/', 'desktop', [text('Title', 64), go, target])], warnings: [] }, {}, 'shop').files['app/pages/index.vue']
+
+  assert.match(index, /<a href="#music" class="[^"]*cursor-pointer[^"]*">Listen<\/a>/)
+  assert.match(index, /<div id="music" class=/)
+})
+
 test('google font url with italics', () => {
   assert.equal(
     googleFontUrl({ family: 'Open Sans', weights: new Set([700, 400]), italicWeights: new Set([400]) }),

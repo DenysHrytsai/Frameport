@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { slugify, transliterate } from '../src/slug.ts'
+import { pascal, slugify, transliterate } from '../src/slug.ts'
+
+test('pascal case component names', () => {
+  assert.equal(pascal('Menu — Open'), 'MenuOpen')
+  assert.equal(pascal('Кошик'), 'Koshyk')
+  assert.equal(pascal('404 page'), 'Component404Page')
+  assert.equal(pascal('—'), 'Component')
+})
 
 test('transliterates Ukrainian (KMU 2010)', () => {
   assert.equal(transliterate('Мій дім це ти'), 'mii dim tse ty')

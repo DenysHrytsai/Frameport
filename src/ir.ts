@@ -6,7 +6,21 @@ export type Breakpoint = 'mobile' | 'tablet' | 'desktop'
 
 export interface IRDocument {
   pages: IRPage[]
+  overlays?: IROverlay[] // frames opened by "Open overlay"; not pages
   warnings: IRWarning[]
+}
+
+export type OverlayPosition =
+  | 'center' | 'top-left' | 'top-center' | 'top-right'
+  | 'bottom-left' | 'bottom-center' | 'bottom-right' | 'manual'
+
+export interface IROverlay {
+  id: string
+  name: string // PascalCase component name, e.g. "MenuOpen"
+  position: OverlayPosition
+  backdrop?: string // color behind the overlay
+  closeOnOutside: boolean
+  root: IRBox
 }
 
 export interface IRWarning {
@@ -24,7 +38,12 @@ export interface IRPage {
   root: IRBox
 }
 
-export type IRNode = IRBox | IRText | IRImage | IRSvg
+export type IRNode = IRBox | IRText | IRImage | IRSvg | IRSwitch
+
+// Direct children of any node (box children, switch states).
+export function childNodes(n: IRNode): IRNode[] {
+  return n.kind === 'box' ? n.children : n.kind === 'switch' ? n.states : []
+}
 
 export type Sizing = 'fixed' | 'hug' | 'fill'
 
@@ -55,6 +74,10 @@ export type IRLink =
   | { type: 'page'; route: string } // navigate to another exported frame
   | { type: 'back' }
   | { type: 'url'; url: string; newTab: boolean }
+  | { type: 'overlay'; overlay: string } // open (or swap to) an overlay by name
+  | { type: 'close' } // close the current overlay
+  | { type: 'scroll'; target: string } // node id on the same page
+  | { type: 'state'; key: string; value: number } // show state `value` of switch `key`
 
 export interface IRStyle {
   fills?: IRPaint[] // bottom to top, as in Figma
@@ -139,4 +162,12 @@ export interface IRImage extends IRBase {
 export interface IRSvg extends IRBase {
   kind: 'svg'
   asset: string
+}
+
+// A component instance whose variants change on click ("Change to"): one state per variant,
+// states[0] is what the design shows initially. Rendered as v-if branches over `key`.
+export interface IRSwitch extends IRBase {
+  kind: 'switch'
+  key: string
+  states: IRNode[]
 }

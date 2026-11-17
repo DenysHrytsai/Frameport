@@ -1,11 +1,14 @@
 // Figma nodes -> IR. The only module (besides code.ts/dump.ts) that touches figma.*.
 
-import type {
-  IRBorder, IRBox, IRDocument, IRLayout, IRLink, IRNode, IRPage, IRPaint, IRShadow, IRStyle,
-  IRText, IRTextStyle, IRWarning, Sizing,
+import {
+  childNodes,
+  type IRBorder, type IRBox, type IRDocument, type IRLayout, type IRLink, type IRNode, type IROverlay,
+  type IRPage, type IRPaint, type IRShadow, type IRStyle, type IRSwitch, type IRText, type IRTextStyle,
+  type IRWarning, type Sizing,
 } from './ir.ts'
-import { planPages } from './pages.ts'
+import { planPages, titleOf } from './pages.ts'
 import { gradientAngle, toHex } from './paint.ts'
+import { pascal } from './slug.ts'
 
 type Warn = (message: string) => void
 
@@ -19,9 +22,59 @@ const BOX_TYPES = new Set(['FRAME', 'GROUP', 'COMPONENT', 'INSTANCE', 'RECTANGLE
 
 // ---------- document ----------
 
-// Frame id -> route of every exported frame; set per extractDocument() call.
+// Per-extractDocument() state.
 // ponytail: module state instead of threading a context through every helper.
-let routes = new Map<string, string>()
+let routes = new Map<string, string>() // page frame id -> route
+let overlayNames = new Map<string, string>() // overlay frame id -> component name
+// Variant switches being extracted, innermost last: variant component id -> state index.
+let switches: { setId: string; key: string; states: Map<string, number> }[] = []
+let switchCount = 0
+
+const CLICK_TRIGGERS = new Set(['ON_CLICK', 'ON_PRESS'])
+
+function clickActions(node: SceneNode): Action[] {
+  if (!('reactions' in node)) return []
+  return node.reactions.flatMap((reaction) => {
+    if (!reaction.trigger || !CLICK_TRIGGERS.has(reaction.trigger.type)) return [] // hover, drag, timers: later
+    return reaction.actions ?? (reaction.action ? [reaction.action] : [])
+  })
+}
+
+// Cast: Figma's global `Navigation` type clashes with the DOM lib's `Navigation` interface.
+const navigationOf = (a: Action) => (a.type === 'NODE' ? (a.navigation as unknown as string) : '')
+
+// Destination ids of NODE actions with the given navigations, in a layer and all its descendants.
+function destinations(root: SceneNode, navigations: string[]): string[] {
+  const nodes: SceneNode[] = [root, ...('findAll' in root ? root.findAll((n) => 'reactions' in n && n.reactions.length > 0) : [])]
+  const out: string[] = []
+  for (const n of nodes) {
+    for (const a of clickActions(n)) {
+      if (a.type === 'NODE' && a.destinationId && navigations.includes(navigationOf(a))) out.push(a.destinationId)
+    }
+  }
+  return out
+}
+
+// Frames opened as overlays from the exported frames, and from those overlays in turn.
+async function collectOverlays(frames: FrameNode[]): Promise<FrameNode[]> {
+  const found = new Map<string, FrameNode>()
+  const queue: SceneNode[] = [...frames]
+  while (queue.length) {
+    for (const id of destinations(queue.pop()!, ['OVERLAY', 'SWAP'])) {
+      if (found.has(id)) continue
+      const target = await figma.getNodeByIdAsync(id)
+      if (target?.type !== 'FRAME') continue
+      found.set(id, target)
+      queue.push(target)
+    }
+  }
+  return [...found.values()]
+}
+
+const OVERLAY_POSITION = {
+  CENTER: 'center', TOP_LEFT: 'top-left', TOP_CENTER: 'top-center', TOP_RIGHT: 'top-right',
+  BOTTOM_LEFT: 'bottom-left', BOTTOM_CENTER: 'bottom-center', BOTTOM_RIGHT: 'bottom-right', MANUAL: 'manual',
+} as const
 
 // Top-level frames of the page, looking inside sections. Names starting with "_" are skipped.
 function collectFrames(parent: PageNode | SectionNode): FrameNode[] {
@@ -33,7 +86,8 @@ function collectFrames(parent: PageNode | SectionNode): FrameNode[] {
 }
 
 // Selected top-level frames, or all of them when nothing is selected.
-export function extractDocument(): IRDocument {
+// Frames used as overlays become overlay components instead of pages.
+export async function extractDocument(): Promise<IRDocument> {
   const page = figma.currentPage
   let frames = collectFrames(page)
   if (page.selection.length) {
@@ -41,6 +95,10 @@ export function extractDocument(): IRDocument {
     frames = frames.filter((f) => selected.has(f.id))
     if (!frames.length) throw new Error('Select top-level frames to export, or clear the selection to export the whole page.')
   }
+
+  const overlayFrames = await collectOverlays(frames)
+  const overlayIds = new Set(overlayFrames.map((f) => f.id))
+  frames = frames.filter((f) => !overlayIds.has(f.id))
   if (!frames.length) throw new Error('No frames to export on this page.')
 
   const plan = planPages(
@@ -49,20 +107,53 @@ export function extractDocument(): IRDocument {
   )
   const warnings: IRWarning[] = [...plan.warnings]
   routes = new Map(plan.pages.map((p) => [p.id, p.route]))
-  const pages = frames.map((frame, i): IRPage => ({
-    ...plan.pages[i],
-    root: extractNode(frame, null, warnings) as IRBox,
+  const used = new Set<string>()
+  overlayNames = new Map(overlayFrames.map((f) => {
+    const base = pascal(titleOf(f.name), 'Overlay')
+    let name = base
+    for (let n = 2; used.has(name); n++) name = `${base}${n}`
+    used.add(name)
+    return [f.id, name]
   }))
-  return { pages, warnings }
+  switches = []
+  switchCount = 0
+
+  const pages: IRPage[] = []
+  for (let i = 0; i < frames.length; i++) {
+    pages.push({ ...plan.pages[i], root: (await extractNode(frames[i], null, warnings)) as IRBox })
+  }
+
+  const overlays: IROverlay[] = []
+  for (const f of overlayFrames) {
+    const position = OVERLAY_POSITION[f.overlayPositionType]
+    if (position === 'manual') {
+      warnings.push({ nodeId: f.id, nodeName: f.name, message: 'Manual overlay position is approximated as top-left.' })
+    }
+    overlays.push({
+      id: f.id,
+      name: overlayNames.get(f.id)!,
+      position,
+      ...(f.overlayBackground.type === 'SOLID_COLOR' ? { backdrop: toHex(f.overlayBackground.color, f.overlayBackground.color.a) } : {}),
+      closeOnOutside: f.overlayBackgroundInteraction === 'CLOSE_ON_CLICK_OUTSIDE',
+      root: (await extractNode(f, null, warnings)) as IRBox,
+    })
+  }
+
+  return { pages, overlays, warnings }
 }
 
 // ---------- nodes ----------
 
-function extractNode(node: SceneNode, parent: SceneNode | null, warnings: IRWarning[]): IRNode | null {
+async function extractNode(node: SceneNode, parent: SceneNode | null, warnings: IRWarning[], asState = false): Promise<IRNode | null> {
   if (!node.visible) return null
   const warn: Warn = (message) => warnings.push({ nodeId: node.id, nodeName: node.name, message })
 
   if ('isMask' in node && node.isMask) warn('Masks are not supported yet; the mask layer is rendered as a normal layer.')
+
+  if (node.type === 'INSTANCE' && !asState) {
+    const sw = await variantSwitch(node, parent, warnings)
+    if (sw) return sw
+  }
 
   if (node.type === 'TEXT') return { kind: 'text', ...base(node, parent, warn), ...text(node, warn) }
 
@@ -86,12 +177,84 @@ function extractNode(node: SceneNode, parent: SceneNode | null, warnings: IRWarn
     return { kind: 'image', ...b, style: { ...b.style, fills: rest.length ? rest : undefined }, asset: top.asset, fit: top.fit }
   }
 
-  return {
-    kind: 'box',
-    ...b,
-    layout: layout(node, warn),
-    children: children.map((c) => extractNode(c, node, warnings)).filter((n): n is IRNode => n !== null),
+  // Sequential on purpose: the switch stack is shared state.
+  const kids: IRNode[] = []
+  for (const c of children) {
+    const n = await extractNode(c, node, warnings)
+    if (n) kids.push(n)
   }
+  return { kind: 'box', ...b, layout: layout(node, warn), children: kids }
+}
+
+// ---------- variants ("Change to") ----------
+
+// An instance whose variants are switched by clicks inside it becomes a switch with one
+// state per reachable variant. Text overrides of the instance carry over to every state.
+async function variantSwitch(instance: InstanceNode, parent: SceneNode | null, warnings: IRWarning[]): Promise<IRSwitch | null> {
+  const main = await instance.getMainComponentAsync()
+  const set = main?.parent
+  if (!main || set?.type !== 'COMPONENT_SET' || switches.some((s) => s.setId === set.id)) return null
+
+  const variants = new Map(set.children.map((c) => [c.id, c as ComponentNode]))
+  const targets = (root: SceneNode) => destinations(root, ['CHANGE_TO']).filter((id) => variants.has(id))
+  if (!targets(instance).length) return null
+
+  // Every variant reachable by clicking, starting from the instance's own.
+  const order = [main.id]
+  for (let i = 0; i < order.length; i++) {
+    const from = i === 0 ? instance : variants.get(order[i])!
+    for (const id of targets(from)) if (!order.includes(id)) order.push(id)
+  }
+
+  const key = `state${++switchCount}`
+  switches.push({ setId: set.id, key, states: new Map(order.map((id, i) => [id, i])) })
+  try {
+    const first = await extractNode(instance, parent, warnings, true)
+    if (!first) return null
+    const overrides = await textOverrides(instance)
+    const states: IRNode[] = [first]
+    for (const id of order.slice(1)) {
+      const state = await extractNode(variants.get(id)!, parent, warnings, true)
+      if (!state) continue
+      // A variant lives in its component set; place it where the instance is.
+      Object.assign(state, { x: first.x, y: first.y, sizing: first.sizing, absolute: first.absolute, constraints: first.constraints })
+      applyTextOverrides(state, overrides)
+      states.push(state)
+    }
+    const { id, name, x, y, width, height, sizing, absolute, constraints } = first
+    return { kind: 'switch', id, name, x, y, width, height, sizing, absolute, constraints, style: {}, key, states }
+  } finally {
+    switches.pop()
+  }
+}
+
+// Layer-name path below `root`, e.g. "Label/Text".
+function namePath(node: BaseNode, root: BaseNode): string {
+  const names: string[] = []
+  for (let n: BaseNode | null = node; n && n.id !== root.id; n = n.parent) names.unshift(n.name)
+  return names.join('/')
+}
+
+async function textOverrides(instance: InstanceNode): Promise<Map<string, string>> {
+  const out = new Map<string, string>()
+  for (const o of instance.overrides) {
+    if (!o.overriddenFields.includes('characters')) continue
+    const n = await figma.getNodeByIdAsync(o.id)
+    if (n?.type === 'TEXT') out.set(namePath(n, instance), n.characters)
+  }
+  return out
+}
+
+function applyTextOverrides(root: IRNode, overrides: Map<string, string>) {
+  if (!overrides.size) return
+  const walk = (n: IRNode, path: string) => {
+    if (n.kind === 'text' && overrides.has(path)) {
+      // ponytail: per-character styling of the override is lost; the first span's style wins.
+      n.spans = [{ text: overrides.get(path)!, style: n.spans[0].style }]
+    }
+    for (const c of childNodes(n)) walk(c, path ? `${path}/${c.name}` : c.name)
+  }
+  for (const c of childNodes(root)) walk(c, c.name)
 }
 
 // Geometry, sizing and style shared by every node kind.
@@ -135,27 +298,38 @@ function pageLink(destinationId: string, warn: Warn): IRLink | undefined {
   return undefined
 }
 
+function stateLink(destinationId: string, warn: Warn): IRLink | undefined {
+  for (let i = switches.length - 1; i >= 0; i--) {
+    const value = switches[i].states.get(destinationId)
+    if (value !== undefined) return { type: 'state', key: switches[i].key, value }
+  }
+  warn('"Change to" target is not a variant of an enclosing instance; skipped.')
+  return undefined
+}
+
 // The first supported click action of the layer's prototype reactions.
 function link(node: SceneNode, warn: Warn): IRLink | undefined {
-  if (!('reactions' in node)) return undefined
-  for (const reaction of node.reactions) {
-    const trigger = reaction.trigger?.type
-    if (trigger !== 'ON_CLICK' && trigger !== 'ON_PRESS') continue // hover, drag, timers: later
-    const actions = reaction.actions ?? (reaction.action ? [reaction.action] : [])
-    for (const a of actions) {
-      if (a.type === 'BACK') return { type: 'back' }
-      if (a.type === 'URL') return { type: 'url', url: a.url, newTab: a.openInNewTab ?? true }
-      // Cast: Figma's global `Navigation` type clashes with the DOM lib's `Navigation` interface.
-      const navigation = a.type === 'NODE' ? (a.navigation as unknown as string) : ''
-      if (a.type !== 'NODE') {
-        warn(`Prototype action "${a.type}" is not supported yet.`)
-      } else if (navigation !== 'NAVIGATE') {
-        warn(`Prototype action "${navigation}" is not supported yet.`)
-      } else if (a.destinationId) {
-        const l = pageLink(a.destinationId, warn)
-        if (l) return l
-      }
+  for (const a of clickActions(node)) {
+    if (a.type === 'BACK') return { type: 'back' }
+    if (a.type === 'CLOSE') return { type: 'close' }
+    if (a.type === 'URL') return { type: 'url', url: a.url, newTab: a.openInNewTab ?? true }
+    if (a.type !== 'NODE') {
+      warn(`Prototype action "${a.type}" is not supported yet.`)
+      continue
     }
+    const navigation = navigationOf(a)
+    const dest = a.destinationId
+    if (!dest) continue
+    let l: IRLink | undefined
+    if (navigation === 'NAVIGATE') l = pageLink(dest, warn)
+    else if (navigation === 'OVERLAY' || navigation === 'SWAP') {
+      const overlay = overlayNames.get(dest)
+      if (overlay) l = { type: 'overlay', overlay }
+      else warn('Overlay target is not a frame; skipped.')
+    } else if (navigation === 'SCROLL_TO') l = { type: 'scroll', target: dest }
+    else if (navigation === 'CHANGE_TO') l = stateLink(dest, warn)
+    else warn(`Prototype action "${navigation}" is not supported yet.`)
+    if (l) return l
   }
   return undefined
 }

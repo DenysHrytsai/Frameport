@@ -45,6 +45,9 @@ test('full-bleed: absolute layers stretch or stay centered', () => {
   assert.ok(bg.includes('left-0') && bg.includes('right-0') && !bg.includes('w-360'), bg.join(' '))
   const photo = nodeClasses(box({ absolute: true, x: 820, width: 560, height: 700 }), hero, ctx, true).cls
   assert.ok(photo.includes('left-[calc(50%_+_100px)]') && photo.includes('w-140'), photo.join(' '))
+  // A stretched <img> needs an explicit width, or it keeps its intrinsic aspect ratio.
+  const img = nodeClasses({ ...box({ absolute: true, x: 0, width: 1440, height: 700 }), kind: 'image', asset: 'image:abc', fit: 'cover' } as IRNode, hero, ctx, true).cls
+  assert.ok(img.includes('left-0') && img.includes('right-0') && img.includes('w-full'), img.join(' '))
   const overlay = nodeClasses(box({ absolute: true, x: 0, width: 1000, height: 700 }), hero, ctx, true).cls
   assert.ok(overlay.includes('left-0') && overlay.includes('w-[calc((100%_-_1440px)_/_2_+_1000px)]'), overlay.join(' '))
 })

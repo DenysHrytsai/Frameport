@@ -1,6 +1,6 @@
 // Fetches the bytes behind IR asset keys from Figma and names the files.
 
-import type { IRNode, IRPage, IRWarning } from './ir.ts'
+import { childNodes, type IRNode, type IRWarning } from './ir.ts'
 import { fnv1a, imageExt } from './hash.ts'
 import { titleOf } from './pages.ts'
 import { slugify } from './slug.ts'
@@ -10,8 +10,8 @@ export interface Assets {
   files: Record<string, Uint8Array | string> // zip path -> content
 }
 
-// Every asset key used by the pages, with the first layer that uses it (for naming).
-function collectRefs(pages: IRPage[]): Map<string, { id: string; name: string }> {
+// Every asset key used under the roots (pages, overlays), with the first layer that uses it (for naming).
+function collectRefs(roots: IRNode[]): Map<string, { id: string; name: string }> {
   const refs = new Map<string, { id: string; name: string }>()
   const add = (key: string, n: IRNode) => {
     if (!refs.has(key)) refs.set(key, { id: n.id, name: n.name })
@@ -19,9 +19,9 @@ function collectRefs(pages: IRPage[]): Map<string, { id: string; name: string }>
   const walk = (n: IRNode) => {
     if (n.kind === 'image' || n.kind === 'svg') add(n.asset, n)
     for (const p of n.style.fills ?? []) if (p.type === 'image') add(p.asset, n)
-    if (n.kind === 'box') n.children.forEach(walk)
+    childNodes(n).forEach(walk)
   }
-  pages.forEach((p) => walk(p.root))
+  roots.forEach(walk)
   return refs
 }
 
@@ -45,11 +45,11 @@ async function load(key: string): Promise<{ data: Uint8Array | string; ext: stri
 }
 
 export async function fetchAssets(
-  pages: IRPage[],
+  roots: IRNode[],
   warnings: IRWarning[],
   onProgress: (done: number, total: number) => void,
 ): Promise<Assets> {
-  const refs = collectRefs(pages)
+  const refs = collectRefs(roots)
   const paths: Record<string, string> = {}
   const files: Record<string, Uint8Array | string> = {}
   const byHash = new Map<string, string>()

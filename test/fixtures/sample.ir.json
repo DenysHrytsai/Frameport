@@ -32,6 +32,22 @@
                 "link": { "type": "page", "route": "/about" },
                 "align": "left",
                 "spans": [{ "text": "About", "style": { "family": "Inter", "weight": 600, "italic": false, "size": 16, "lineHeight": { "unit": "px", "value": 20 }, "letterSpacing": { "unit": "%", "value": 0 }, "color": "#ffffff" } }]
+              },
+              {
+                "kind": "text", "id": "1:11", "name": "Nav / To card",
+                "x": 1200, "y": 30, "width": 60, "height": 20,
+                "sizing": { "h": "hug", "v": "hug" }, "absolute": false, "style": {},
+                "link": { "type": "scroll", "target": "1:9" },
+                "align": "left",
+                "spans": [{ "text": "Card", "style": { "family": "Inter", "weight": 600, "italic": false, "size": 16, "lineHeight": { "unit": "px", "value": 20 }, "letterSpacing": { "unit": "%", "value": 0 }, "color": "#ffffff" } }]
+              },
+              {
+                "kind": "text", "id": "1:12", "name": "Nav / Menu",
+                "x": 1100, "y": 30, "width": 60, "height": 20,
+                "sizing": { "h": "hug", "v": "hug" }, "absolute": false, "style": {},
+                "link": { "type": "overlay", "overlay": "Menu" },
+                "align": "left",
+                "spans": [{ "text": "Menu", "style": { "family": "Inter", "weight": 600, "italic": false, "size": 16, "lineHeight": { "unit": "px", "value": 20 }, "letterSpacing": { "unit": "%", "value": 0 }, "color": "#ffffff" } }]
               }
             ]
           },
@@ -79,6 +95,45 @@
                 "link": { "type": "back" },
                 "align": "left",
                 "spans": [{ "text": "← Back", "style": { "family": "Inter", "weight": 400, "italic": false, "size": 16, "lineHeight": "auto", "letterSpacing": { "unit": "px", "value": 0.5 }, "color": "#080808", "decoration": "underline" } }]
+              },
+              {
+                "kind": "switch", "id": "1:13", "name": "Size picker", "key": "state1",
+                "x": 80, "y": 80, "width": 120, "height": 40,
+                "sizing": { "h": "fixed", "v": "fixed" }, "absolute": false, "style": {},
+                "states": [
+                  {
+                    "kind": "box", "id": "1:13", "name": "Size=M, State=Default",
+                    "x": 80, "y": 80, "width": 120, "height": 40,
+                    "sizing": { "h": "fixed", "v": "fixed" }, "absolute": false,
+                    "style": { "border": { "color": "#080808", "width": 1, "align": "inside", "dashed": false } },
+                    "layout": { "direction": "row", "gap": 0, "wrap": false, "padding": [0, 0, 0, 0], "justify": "center", "align": "center" },
+                    "link": { "type": "state", "key": "state1", "value": 1 },
+                    "children": [
+                      {
+                        "kind": "text", "id": "1:14", "name": "Label",
+                        "x": 50, "y": 10, "width": 20, "height": 20,
+                        "sizing": { "h": "hug", "v": "hug" }, "absolute": false, "style": {}, "align": "center",
+                        "spans": [{ "text": "M", "style": { "family": "Inter", "weight": 600, "italic": false, "size": 16, "lineHeight": "auto", "letterSpacing": { "unit": "%", "value": 0 }, "color": "#080808" } }]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "box", "id": "9:2", "name": "Size=M, State=Selected",
+                    "x": 80, "y": 80, "width": 120, "height": 40,
+                    "sizing": { "h": "fixed", "v": "fixed" }, "absolute": false,
+                    "style": { "fills": [{ "type": "solid", "color": "#080808" }] },
+                    "layout": { "direction": "row", "gap": 0, "wrap": false, "padding": [0, 0, 0, 0], "justify": "center", "align": "center" },
+                    "link": { "type": "state", "key": "state1", "value": 0 },
+                    "children": [
+                      {
+                        "kind": "text", "id": "9:3", "name": "Label",
+                        "x": 50, "y": 10, "width": 20, "height": 20,
+                        "sizing": { "h": "hug", "v": "hug" }, "absolute": false, "style": {}, "align": "center",
+                        "spans": [{ "text": "M", "style": { "family": "Inter", "weight": 600, "italic": false, "size": 16, "lineHeight": "auto", "letterSpacing": { "unit": "%", "value": 0 }, "color": "#ffffff" } }]
+                      }
+                    ]
+                  }
+                ]
               }
             ]
           }
@@ -104,6 +159,36 @@
             "constraints": { "h": "center", "v": "min" },
             "align": "center",
             "spans": [{ "text": "About", "style": { "family": "Inter", "weight": 700, "italic": false, "size": 48, "lineHeight": "auto", "letterSpacing": { "unit": "%", "value": -2 }, "color": "#080808" } }]
+          }
+        ]
+      }
+    }
+  ],
+  "overlays": [
+    {
+      "id": "3:1", "name": "Menu", "position": "top-right", "backdrop": "#00000080", "closeOnOutside": true,
+      "root": {
+        "kind": "box", "id": "3:1", "name": "Menu — Open",
+        "x": 0, "y": 0, "width": 400, "height": 800,
+        "sizing": { "h": "fixed", "v": "fixed" }, "absolute": false,
+        "style": { "fills": [{ "type": "solid", "color": "#ffffff" }] },
+        "layout": { "direction": "col", "gap": 24, "wrap": false, "padding": [32, 32, 32, 32], "justify": "start", "align": "start" },
+        "children": [
+          {
+            "kind": "text", "id": "3:2", "name": "Close",
+            "x": 32, "y": 32, "width": 60, "height": 20,
+            "sizing": { "h": "hug", "v": "hug" }, "absolute": false, "style": {},
+            "link": { "type": "close" },
+            "align": "left",
+            "spans": [{ "text": "Close ✕", "style": { "family": "Inter", "weight": 600, "italic": false, "size": 16, "lineHeight": "auto", "letterSpacing": { "unit": "%", "value": 0 }, "color": "#080808" } }]
+          },
+          {
+            "kind": "text", "id": "3:3", "name": "About",
+            "x": 32, "y": 76, "width": 60, "height": 20,
+            "sizing": { "h": "hug", "v": "hug" }, "absolute": false, "style": {},
+            "link": { "type": "page", "route": "/about" },
+            "align": "left",
+            "spans": [{ "text": "About", "style": { "family": "Inter", "weight": 600, "italic": false, "size": 24, "lineHeight": "auto", "letterSpacing": { "unit": "%", "value": 0 }, "color": "#080808" } }]
           }
         ]
       }

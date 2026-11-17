@@ -1,8 +1,8 @@
 // IR -> files of a Nuxt project. Pure: assets arrive as ready URLs.
 
-import type { Breakpoint, IRDocument, IRNode, IRPage, IRWarning } from '../ir.ts'
+import { type Breakpoint, childNodes, type IRDocument, type IRNode, type IRPage, type IRWarning } from '../ir.ts'
 import { type FontUsage, projectFiles } from './project.ts'
-import { renderPage } from './vue.ts'
+import { renderOverlay, renderPage } from './vue.ts'
 
 const PREFERENCE: Breakpoint[] = ['desktop', 'tablet', 'mobile']
 
@@ -21,10 +21,10 @@ export function pageFile(route: string): string {
   return `app/pages/${route === '/' ? 'index' : route.slice(1)}.vue`
 }
 
-export function collectFonts(pages: IRPage[]): FontUsage[] {
+export function collectFonts(roots: IRNode[]): FontUsage[] {
   const fonts = new Map<string, FontUsage>()
   const walk = (n: IRNode) => {
-    if (n.kind === 'box') n.children.forEach(walk)
+    childNodes(n).forEach(walk)
     if (n.kind !== 'text') return
     for (const { style } of n.spans) {
       const f = fonts.get(style.family) ?? { family: style.family, weights: new Set<number>(), italicWeights: new Set<number>() }
@@ -32,7 +32,7 @@ export function collectFonts(pages: IRPage[]): FontUsage[] {
       ;(style.italic ? f.italicWeights : f.weights).add(style.weight)
     }
   }
-  pages.forEach((p) => walk(p.root))
+  roots.forEach(walk)
   return [...fonts.values()].sort((a, b) => a.family.localeCompare(b.family))
 }
 
@@ -42,10 +42,12 @@ export function generateProject(
   name: string,
 ): { files: Record<string, string>; warnings: IRWarning[] } {
   const pages = selectPages(doc.pages)
+  const overlays = doc.overlays ?? []
   const warnings: IRWarning[] = [...doc.warnings]
-  const files = projectFiles(name, collectFonts(pages))
+  const files = projectFiles(name, collectFonts([...pages.map((p) => p.root), ...overlays.map((o) => o.root)]))
 
-  for (const page of pages) files[pageFile(page.route)] = renderPage(page, { assets, warnings })
+  for (const page of pages) files[pageFile(page.route)] = renderPage(page, { assets, warnings, overlays })
+  for (const o of overlays) files[`app/components/overlays/${o.name}.vue`] = renderOverlay(o, { assets, warnings })
 
   if (warnings.length) {
     files['FRAMEPORT_WARNINGS.md'] = [

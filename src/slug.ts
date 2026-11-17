@@ -30,6 +30,13 @@ export function transliterate(text: string): string {
   return out
 }
 
+// Component name: "Menu — Відкрите" -> "MenuVidkryte". Never starts with a digit.
+export function pascal(text: string, fallback = 'Component'): string {
+  const name = slugify(text).split('-').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join('')
+  if (!name) return fallback
+  return /^[0-9]/.test(name) ? `${fallback}${name}` : name
+}
+
 // Returns '' when nothing usable is left; callers pick a fallback.
 export function slugify(text: string): string {
   return transliterate(text)

@@ -15,8 +15,11 @@
 
 import type { IRBox, IRNode, IRPaint, IRStyle, IRText, IRTextStyle } from '../ir.ts'
 
+// ponytail: a variant switch is rendered as its states (see vue.ts), never as an element itself.
+
 export interface ClassContext {
   assets: Record<string, string> // asset key -> public URL
+  root?: 'page' | 'overlay' // what the root node is; default page
 }
 
 export interface Classes {
@@ -45,16 +48,19 @@ export function fontToken(family: string): string {
 
 const same = (a: number, b: number) => Math.abs(a - b) < 0.5
 
-export function isBleed(node: IRNode, parent: IRBox | null, parentBleed: boolean): boolean {
-  if (!parent) return true
+// An overlay root keeps its designed size, so it (and its subtree) is never full-bleed.
+export function isBleed(node: IRNode, parent: IRBox | null, parentBleed: boolean, pageRoot = true): boolean {
+  if (!parent) return pageRoot
   return parentBleed && same(node.width, parent.width) && (!node.absolute || same(node.x, 0))
 }
 
 export function nodeClasses(node: IRNode, parent: IRBox | null, ctx: ClassContext, parentBleed = false): Classes {
   const cls: string[] = []
-  const bleed = isBleed(node, parent, parentBleed)
+  const overlayRoot = ctx.root === 'overlay'
+  const bleed = isBleed(node, parent, parentBleed, !overlayRoot)
 
-  if (!parent) cls.push('relative', 'w-full', 'min-h-screen')
+  if (!parent && overlayRoot) cls.push('relative', sp('w', node.width), 'max-w-full', 'max-h-screen', 'overflow-y-auto')
+  else if (!parent) cls.push('relative', 'w-full', 'min-h-screen')
   else if (node.absolute) cls.push(...absolute(node, parent, parentBleed))
   else {
     // In-flow siblings of absolute nodes must be positioned too, or they'd paint underneath.
@@ -92,19 +98,25 @@ function sized(node: IRNode) {
 function absolute(node: IRNode, parent: IRBox, parentBleed: boolean): string[] {
   const c = node.constraints ?? { h: 'min', v: 'min' }
   const s = sized(node)
+  // <img> is a replaced element: left+right (or top+bottom) alone don't stretch it, it keeps
+  // its intrinsic aspect ratio. Stretched images need an explicit size.
+  const replaced = node.kind === 'image' || node.kind === 'svg'
   const horizontal =
     parentBleed && (c.h === 'min' || c.h === 'max' || c.h === 'center')
-      ? bleedAxis(node, parent, s.w)
-      : axis(c.h, node.x, node.width, parent.width, ['left', 'right', 'w', 'translate-x'], s.w)
-  return ['absolute', ...horizontal, ...axis(c.v, node.y, node.height, parent.height, ['top', 'bottom', 'h', 'translate-y'], s.h)]
+      ? bleedAxis(node, parent, s.w, replaced)
+      : axis(c.h, node.x, node.width, parent.width, ['left', 'right', 'w', 'translate-x'], s.w, replaced)
+  return ['absolute', ...horizontal, ...axis(c.v, node.y, node.height, parent.height, ['top', 'bottom', 'h', 'translate-y'], s.h, replaced)]
 }
+
+// Size of an element stretched between two insets (used for replaced elements).
+const stretchSize = (dim: string, insets: number) => (same(insets, 0) ? `${dim}-full` : arb(dim, `calc(100% - ${num(insets)}px)`))
 
 // Inside a full-bleed parent: full-width layers stretch, the rest keep their place
 // relative to a design-width frame centered in the viewport.
-function bleedAxis(node: IRNode, parent: IRBox, hasSize: boolean): string[] {
+function bleedAxis(node: IRNode, parent: IRBox, hasSize: boolean, replaced: boolean): string[] {
   const atLeft = same(node.x, 0)
   const atRight = same(node.x + node.width, parent.width)
-  if (atLeft && atRight) return ['left-0', 'right-0']
+  if (atLeft && atRight) return ['left-0', 'right-0', ...(replaced ? ['w-full'] : [])]
   // A box touching one design edge (an overlay, a color panel) extends to the viewport edge.
   // Images don't: growing them would shift or crop the picture.
   if (node.kind === 'box' && (atLeft || atRight) && hasSize) {
@@ -116,14 +128,17 @@ function bleedAxis(node: IRNode, parent: IRBox, hasSize: boolean): string[] {
   return [left, ...(hasSize ? [sp('w', node.width)] : [])]
 }
 
-function axis(con: string, pos: number, size: number, parentSize: number, [start, end, dim, shift]: string[], hasSize: boolean): string[] {
+function axis(
+  con: string, pos: number, size: number, parentSize: number,
+  [start, end, dim, shift]: string[], hasSize: boolean, replaced = false,
+): string[] {
   const far = parentSize - pos - size
   const dimension = hasSize ? [sp(dim, size)] : []
   switch (con) {
     case 'max':
       return [sp(end, far), ...dimension]
     case 'stretch':
-      return [sp(start, pos), sp(end, far)]
+      return [sp(start, pos), sp(end, far), ...(replaced ? [stretchSize(dim, pos + far)] : [])]
     case 'scale':
       return [`${start}-[${pct(pos / parentSize)}]`, ...(hasSize ? [`${dim}-[${pct(size / parentSize)}]`] : [])]
     case 'center': {
