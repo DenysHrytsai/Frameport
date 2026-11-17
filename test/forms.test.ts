@@ -62,8 +62,9 @@ test('form markup: fields bound to the form composable, native rules, placeholde
   assert.match(vue, /<option value="" disabled>Обрати спосіб<\/option>\s*<option>Нова пошта<\/option>\s*<option>Кур'єр<\/option>/)
   assert.match(vue, /<textarea [^>]*name="comment"[^>]*v-model="checkout.data.comment"/)
 
-  // The field box shows the error state.
-  assert.match(vue, /:class="\{ 'outline-2 outline-\[#dc2626\]': checkout.errors.firstName \}"/)
+  // The field box shows the error state, as a ring inside the box (frames around fields often clip).
+  assert.match(vue, /:class="\{ 'outline-2 -outline-offset-2 outline-\[#dc2626\]': checkout.errors.firstName \}"/)
+  assert.match(vue, /focus-within:-outline-offset-2/)
   assert.match(vue, /<p v-if="checkout.errors.firstName"[^>]*>Вкажи ім'я<\/p>/)
   assert.match(vue, /v-if="checkout.status === 'error'"/)
 

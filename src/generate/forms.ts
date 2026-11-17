@@ -89,7 +89,9 @@ export function renderRole(node: IRNode, parent: IRBox | null, depth: number, ct
 
 function renderField(node: IRNode, role: FieldRole, parent: IRBox | null, depth: number, ctx: RenderContext, form: FormInfo, at: RenderAt): string | null {
   const errorFlag = `${form.varName}.errors.${role.name}`
-  const invalid: Attrs = { ':class': `{ 'outline-2 outline-[${ERROR_COLOR}]': ${errorFlag} }` }
+  // Rings are drawn inside the box (negative offset): designs often wrap fields in frames that
+  // clip their content, which would cut off an outside ring. They follow border-radius too.
+  const invalid: Attrs = { ':class': `{ 'outline-2 -outline-offset-2 outline-[${ERROR_COLOR}]': ${errorFlag} }` }
 
   if (role.control === 'checkbox') return renderCheckable(node, role, parent, depth, ctx, form, at, null, invalid)
   if (role.control === 'radio') {
@@ -110,7 +112,7 @@ function renderField(node: IRNode, role: FieldRole, parent: IRBox | null, depth:
 
   // input / textarea / select: the box keeps its look; its placeholder text becomes the control.
   const ph = firstText(node)
-  const focus = ['focus-within:outline-2', `focus-within:outline-[${FOCUS_COLOR}]`]
+  const focus = ['focus-within:outline-2', 'focus-within:-outline-offset-2', `focus-within:outline-[${FOCUS_COLOR}]`]
   if (node.kind !== 'box' || !ph) {
     const c = nodeClasses(node, parent, ctx)
     const style = ph ? controlStyle(ph) : []
@@ -220,7 +222,7 @@ function renderCheckable(
     const mc = nodeClasses(m, mp, ctx).cls.filter((c) => !c.startsWith('object-'))
     // shrink-0: a long label next to it must not squeeze the box.
     const cls = [...mc.filter((c) => c !== 'min-w-0'), 'shrink-0', 'flex', 'items-center', 'justify-center', `peer-checked:bg-[${fill}]`, 'peer-checked:*:block',
-      'peer-focus-visible:outline-2', `peer-focus-visible:outline-[${FOCUS_COLOR}]`]
+      'peer-focus-visible:outline-2', 'peer-focus-visible:-outline-offset-2', `peer-focus-visible:outline-[${FOCUS_COLOR}]`]
     const inner = isRadio ? '<span class="hidden size-1/2 rounded-full bg-[#ffffff]"></span>' : CHECK_SVG
     return [`${pad}${input}`, `${pad}<span${attrs({ cls }, invalid)}>`, `${pad}${INDENT}${inner}`, `${pad}</span>`].join('\n')
   })
