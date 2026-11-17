@@ -8,13 +8,15 @@
   "scripts": {
     "build": "node build.mjs",
     "watch": "node build.mjs --watch",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "node --test \"test/*.test.ts\""
   },
   "dependencies": {
     "jszip": "^3.10.2"
   },
   "devDependencies": {
     "@figma/plugin-typings": "^1.142.0",
+    "@types/node": "^24.19.2",
     "esbuild": "^0.28.2",
     "typescript": "^7.0.2"
   }

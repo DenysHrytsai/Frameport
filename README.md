@@ -22,6 +22,7 @@ Requires Node.js 24+ and the Figma desktop app.
 npm install
 npm run build      # or: npm run watch
 npm run typecheck
+npm test
 ```
 
 In Figma: **Plugins → Development → Import plugin from manifest…** and pick `manifest.json`.

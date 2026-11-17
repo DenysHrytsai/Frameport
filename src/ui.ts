@@ -1,5 +1,5 @@
 import JSZip from 'jszip'
-import type { CodeToUi, UiToCode } from './messages'
+import type { CodeToUi, UiToCode } from './messages.ts'
 
 const buttons = document.querySelectorAll('button')
 const status = document.getElementById('status') as HTMLElement

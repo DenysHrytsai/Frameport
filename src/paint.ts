@@ -1,0 +1,27 @@
+// Pure color/gradient math, kept apart from extract.ts so it can be tested in Node.
+
+const hex2 = (v: number) => Math.round(Math.min(1, Math.max(0, v)) * 255).toString(16).padStart(2, '0')
+
+// Figma colors are 0..1 floats. Returns "#rrggbb", or "#rrggbbaa" when not opaque.
+export function toHex(c: { r: number; g: number; b: number }, alpha = 1): string {
+  const a = hex2(alpha)
+  return `#${hex2(c.r)}${hex2(c.g)}${hex2(c.b)}${a === 'ff' ? '' : a}`
+}
+
+// Figma's gradientTransform maps the node's unit square into gradient space, where the
+// gradient runs from (0, 0.5) to (1, 0.5). Invert it to get that line in the node, then
+// convert to a CSS angle (0deg = to top, 90deg = to right).
+// ponytail: stop positions are kept as-is, exact only when the line spans the CSS gradient line.
+export function gradientAngle(t: Transform | number[][], width: number, height: number): number {
+  const [[a, b, c], [d, e, f]] = t
+  const det = a * e - b * d
+  const inv = (u: number, v: number) => ({
+    x: (e * (u - c) - b * (v - f)) / det,
+    y: (-d * (u - c) + a * (v - f)) / det,
+  })
+  const p0 = inv(0, 0.5)
+  const p1 = inv(1, 0.5)
+  const dx = (p1.x - p0.x) * width
+  const dy = (p1.y - p0.y) * height
+  return Math.round(((Math.atan2(dx, -dy) * 180) / Math.PI + 360) % 360)
+}
