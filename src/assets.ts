@@ -1,0 +1,79 @@
+// Fetches the bytes behind IR asset keys from Figma and names the files.
+
+import type { IRNode, IRPage, IRWarning } from './ir.ts'
+import { fnv1a, imageExt } from './hash.ts'
+import { titleOf } from './pages.ts'
+import { slugify } from './slug.ts'
+
+export interface Assets {
+  paths: Record<string, string> // asset key -> public URL ("/images/hero-1a2b3c4d.png")
+  files: Record<string, Uint8Array | string> // zip path -> content
+}
+
+// Every asset key used by the pages, with the first layer that uses it (for naming).
+function collectRefs(pages: IRPage[]): Map<string, { id: string; name: string }> {
+  const refs = new Map<string, { id: string; name: string }>()
+  const add = (key: string, n: IRNode) => {
+    if (!refs.has(key)) refs.set(key, { id: n.id, name: n.name })
+  }
+  const walk = (n: IRNode) => {
+    if (n.kind === 'image' || n.kind === 'svg') add(n.asset, n)
+    for (const p of n.style.fills ?? []) if (p.type === 'image') add(p.asset, n)
+    if (n.kind === 'box') n.children.forEach(walk)
+  }
+  pages.forEach((p) => walk(p.root))
+  return refs
+}
+
+async function load(key: string): Promise<{ data: Uint8Array | string; ext: string; dir: string }> {
+  const sep = key.indexOf(':')
+  const kind = key.slice(0, sep)
+  const id = key.slice(sep + 1)
+
+  if (kind === 'image') {
+    const image = figma.getImageByHash(id)
+    if (!image) throw new Error('image not found')
+    const data = await image.getBytesAsync()
+    return { data, ext: imageExt(data), dir: 'images' }
+  }
+
+  const node = await figma.getNodeByIdAsync(id)
+  if (!node || !('exportAsync' in node)) throw new Error('layer not found')
+  if (kind === 'svg') return { data: await node.exportAsync({ format: 'SVG_STRING' }), ext: 'svg', dir: 'icons' }
+  // 2x so raster renders stay sharp on retina screens.
+  return { data: await node.exportAsync({ format: 'PNG', constraint: { type: 'SCALE', value: 2 } }), ext: 'png', dir: 'images' }
+}
+
+export async function fetchAssets(
+  pages: IRPage[],
+  warnings: IRWarning[],
+  onProgress: (done: number, total: number) => void,
+): Promise<Assets> {
+  const refs = collectRefs(pages)
+  const paths: Record<string, string> = {}
+  const files: Record<string, Uint8Array | string> = {}
+  const byHash = new Map<string, string>()
+
+  let done = 0
+  for (const [key, ref] of refs) {
+    onProgress(done++, refs.size)
+    try {
+      const { data, ext, dir } = await load(key)
+      const hash = fnv1a(data)
+      // Same content from different layers -> one file.
+      const existing = byHash.get(hash)
+      if (existing) {
+        paths[key] = existing
+        continue
+      }
+      const path = `/${dir}/${slugify(titleOf(ref.name)) || 'asset'}-${hash}.${ext}`
+      files[`public${path}`] = data
+      byHash.set(hash, path)
+      paths[key] = path
+    } catch (e) {
+      warnings.push({ nodeId: ref.id, nodeName: ref.name, message: `Could not export asset (${e instanceof Error ? e.message : String(e)}).` })
+    }
+  }
+  onProgress(refs.size, refs.size)
+  return { paths, files }
+}

@@ -28,6 +28,10 @@ export type IRNode = IRBox | IRText | IRImage | IRSvg
 
 export type Sizing = 'fixed' | 'hug' | 'fill'
 
+// How an absolute node follows its parent's resize (Figma constraints).
+// min = left/top, max = right/bottom, stretch = both edges, scale = percentages.
+export type Constraint = 'min' | 'max' | 'center' | 'stretch' | 'scale'
+
 export interface IRBase {
   id: string
   name: string
@@ -41,6 +45,7 @@ export interface IRBase {
   minHeight?: number
   maxHeight?: number
   absolute: boolean // out of flow: parent has no auto layout, or "ignore auto layout" is on
+  constraints?: { h: Constraint; v: Constraint } // only for absolute nodes
   opacity?: number
   style: IRStyle
 }

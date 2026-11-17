@@ -99,6 +99,7 @@ function base(node: SceneNode, parent: SceneNode | null, warn: Warn, baked = fal
 
   const parentHasLayout = !!parent && 'layoutMode' in parent && (parent.layoutMode === 'HORIZONTAL' || parent.layoutMode === 'VERTICAL')
   const positioning = 'layoutPositioning' in node ? node.layoutPositioning : 'AUTO'
+  const absolute = !!parent && (!parentHasLayout || positioning === 'ABSOLUTE')
 
   return {
     id: node.id,
@@ -109,11 +110,17 @@ function base(node: SceneNode, parent: SceneNode | null, warn: Warn, baked = fal
     height: r(baked ? box.height : node.height),
     sizing: { h: sizing(node, 'layoutSizingHorizontal'), v: sizing(node, 'layoutSizingVertical') },
     ...limits(node),
-    absolute: !!parent && (!parentHasLayout || positioning === 'ABSOLUTE'),
+    absolute,
+    // Children of groups report constraints relative to the group's frame; good enough.
+    ...(absolute && 'constraints' in node
+      ? { constraints: { h: CONSTRAINT[node.constraints.horizontal], v: CONSTRAINT[node.constraints.vertical] } }
+      : {}),
     ...('opacity' in node && node.opacity < 1 ? { opacity: r(node.opacity) } : {}),
     style: style(node, warn),
   }
 }
+
+const CONSTRAINT = { MIN: 'min', MAX: 'max', CENTER: 'center', STRETCH: 'stretch', SCALE: 'scale' } as const
 
 function sizing(node: SceneNode, key: 'layoutSizingHorizontal' | 'layoutSizingVertical'): Sizing {
   if (!(key in node)) return 'fixed'

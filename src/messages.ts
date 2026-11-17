@@ -3,6 +3,7 @@
 export type UiToCode = { type: 'export' } | { type: 'dump' }
 
 export type CodeToUi =
-  | { type: 'files'; name: string; files: Record<string, string | Uint8Array> }
+  | { type: 'progress'; message: string }
+  | { type: 'files'; name: string; files: Record<string, string | Uint8Array>; warnings: number }
   | { type: 'dump'; json: string }
   | { type: 'error'; message: string }

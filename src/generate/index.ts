@@ -1,0 +1,64 @@
+// IR -> files of a Nuxt project. Pure: assets arrive as ready URLs.
+
+import type { Breakpoint, IRDocument, IRNode, IRPage, IRWarning } from '../ir.ts'
+import { type FontUsage, projectFiles } from './project.ts'
+import { renderPage } from './vue.ts'
+
+const PREFERENCE: Breakpoint[] = ['desktop', 'tablet', 'mobile']
+
+// One page per route, preferring the widest breakpoint.
+// ponytail: other breakpoints are dropped until responsive merging (stage 7).
+export function selectPages(pages: IRPage[]): IRPage[] {
+  const byRoute = new Map<string, IRPage>()
+  for (const page of pages) {
+    const current = byRoute.get(page.route)
+    if (!current || PREFERENCE.indexOf(page.breakpoint) < PREFERENCE.indexOf(current.breakpoint)) byRoute.set(page.route, page)
+  }
+  return [...byRoute.values()]
+}
+
+export function pageFile(route: string): string {
+  return `app/pages/${route === '/' ? 'index' : route.slice(1)}.vue`
+}
+
+export function collectFonts(pages: IRPage[]): FontUsage[] {
+  const fonts = new Map<string, FontUsage>()
+  const walk = (n: IRNode) => {
+    if (n.kind === 'box') n.children.forEach(walk)
+    if (n.kind !== 'text') return
+    for (const { style } of n.spans) {
+      const f = fonts.get(style.family) ?? { family: style.family, weights: new Set<number>(), italicWeights: new Set<number>() }
+      fonts.set(style.family, f)
+      ;(style.italic ? f.italicWeights : f.weights).add(style.weight)
+    }
+  }
+  pages.forEach((p) => walk(p.root))
+  return [...fonts.values()].sort((a, b) => a.family.localeCompare(b.family))
+}
+
+export function generateProject(
+  doc: IRDocument,
+  assets: Record<string, string>,
+  name: string,
+): { files: Record<string, string>; warnings: IRWarning[] } {
+  const pages = selectPages(doc.pages)
+  const warnings: IRWarning[] = [...doc.warnings]
+  const files = projectFiles(name, collectFonts(pages))
+
+  for (const page of pages) files[pageFile(page.route)] = renderPage(page, { assets, warnings })
+
+  if (warnings.length) {
+    files['FRAMEPORT_WARNINGS.md'] = [
+      '# Frameport warnings',
+      '',
+      'Things that were approximated or skipped while generating this project.',
+      '',
+      '| Layer | Node ID | Warning |',
+      '|---|---|---|',
+      ...warnings.map((w) => `| ${w.nodeName.replace(/\|/g, '\\|')} | ${w.nodeId} | ${w.message.replace(/\|/g, '\\|')} |`),
+      '',
+    ].join('\n')
+  }
+
+  return { files, warnings }
+}

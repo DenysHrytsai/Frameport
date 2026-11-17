@@ -1,0 +1,282 @@
+// IR node -> Tailwind v4 classes. Pure: no Figma, no DOM.
+//
+// Sizing strategy ("fluid fixed"): designers mostly use fixed sizes, so a literal copy
+// breaks on any other screen width. Fixed widths become fluid where it's safe:
+//  - in a column: w-full + max-w-[W]  (never wider than designed, shrinks when needed)
+//  - in a row:    w-[W] + min-w-0     (siblings shrink proportionally to their widths)
+//  - images keep their aspect ratio when their width is fluid.
+// Exact at the design width; graceful (not perfect) below it.
+
+import type { IRBox, IRNode, IRPaint, IRStyle, IRText, IRTextStyle } from '../ir.ts'
+
+export interface ClassContext {
+  assets: Record<string, string> // asset key -> public URL
+}
+
+export interface Classes {
+  cls: string[]
+  style?: string // only for what Tailwind can't express in one class (multi-layer backgrounds)
+}
+
+const num = (v: number) => String(Math.round(v * 100) / 100)
+
+// Spacing scale (4px steps) when exact, else an arbitrary px value: sp('w', 32) -> "w-8".
+export function sp(prefix: string, v: number): string {
+  if (v === 0) return `${prefix}-0`
+  if (v > 0 && v % 4 === 0) return `${prefix}-${v / 4}`
+  return `${prefix}-[${num(v)}px]`
+}
+
+// Arbitrary value; spaces become underscores as Tailwind requires.
+const arb = (prefix: string, value: string) => `${prefix}-[${value.replace(/ /g, '_')}]`
+const pct = (v: number) => `${num(v * 100)}%`
+
+export function fontToken(family: string): string {
+  return family.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'default'
+}
+
+// ---------- node ----------
+
+export function nodeClasses(node: IRNode, parent: IRBox | null, ctx: ClassContext): Classes {
+  const cls: string[] = []
+
+  if (!parent) cls.push('relative', 'w-full', 'min-h-screen')
+  else if (node.absolute) cls.push(...absolute(node, parent))
+  else {
+    // In-flow siblings of absolute nodes must be positioned too, or they'd paint underneath.
+    if (parent.children.some((c) => c.absolute)) cls.push('relative')
+    cls.push(...flow(node, parent))
+  }
+
+  if (node.kind === 'box') {
+    if (node.children.some((c) => c.absolute) && parent && !node.absolute && !cls.includes('relative')) cls.push('relative')
+    if (!parent && !node.layout) cls.push(sp('h', node.height))
+    if (node.layout) cls.push(...layout(node))
+  }
+
+  if (node.kind === 'text') cls.push(...textBlock(node))
+  if (node.kind === 'image') cls.push(node.fit === 'contain' ? 'object-contain' : 'object-cover')
+
+  const s = style(node.style, node, ctx)
+  cls.push(...s.cls)
+  if (node.opacity !== undefined) cls.push(Number.isInteger(node.opacity * 100) ? `opacity-${node.opacity * 100}` : `opacity-[${node.opacity}]`)
+  if (node.minWidth !== undefined) cls.push(sp('min-w', node.minWidth))
+  if (node.maxWidth !== undefined) cls.push(sp('max-w', node.maxWidth))
+  if (node.minHeight !== undefined) cls.push(sp('min-h', node.minHeight))
+  if (node.maxHeight !== undefined) cls.push(sp('max-h', node.maxHeight))
+
+  return { cls, style: s.style }
+}
+
+// Which axes get an explicit size: text never gets a height, hug never gets a size.
+function sized(node: IRNode) {
+  return { w: node.sizing.h !== 'hug', h: node.kind !== 'text' && node.sizing.v !== 'hug' }
+}
+
+// ---------- absolute positioning (Figma constraints) ----------
+
+function absolute(node: IRNode, parent: IRBox): string[] {
+  const c = node.constraints ?? { h: 'min', v: 'min' }
+  const s = sized(node)
+  return [
+    'absolute',
+    ...axis(c.h, node.x, node.width, parent.width, ['left', 'right', 'w', 'translate-x'], s.w),
+    ...axis(c.v, node.y, node.height, parent.height, ['top', 'bottom', 'h', 'translate-y'], s.h),
+  ]
+}
+
+function axis(con: string, pos: number, size: number, parentSize: number, [start, end, dim, shift]: string[], hasSize: boolean): string[] {
+  const far = parentSize - pos - size
+  const dimension = hasSize ? [sp(dim, size)] : []
+  switch (con) {
+    case 'max':
+      return [sp(end, far), ...dimension]
+    case 'stretch':
+      return [sp(start, pos), sp(end, far)]
+    case 'scale':
+      return [`${start}-[${pct(pos / parentSize)}]`, ...(hasSize ? [`${dim}-[${pct(size / parentSize)}]`] : [])]
+    case 'center': {
+      const offset = pos + size / 2 - parentSize / 2
+      const at = offset === 0 ? `${start}-1/2` : arb(start, `calc(50% ${offset < 0 ? '-' : '+'} ${num(Math.abs(offset))}px)`)
+      return [at, `-${shift}-1/2`, ...dimension]
+    }
+    default:
+      return [sp(start, pos), ...dimension]
+  }
+}
+
+// ---------- in-flow sizing (parent has auto layout) ----------
+
+function flow(node: IRNode, parent: IRBox): string[] {
+  const layout = parent.layout!
+  const row = layout.direction === 'row'
+  const media = node.kind === 'image' || node.kind === 'svg'
+  const out: string[] = []
+  let fluidWidth = false
+
+  // width
+  if (node.sizing.h === 'fill') out.push(...(row ? ['flex-1', 'min-w-0'] : ['self-stretch']))
+  else if (node.sizing.h === 'fixed') {
+    if (row) out.push(sp('w', node.width), media ? 'shrink-0' : 'min-w-0')
+    else {
+      const inner = parent.width - layout.padding[1] - layout.padding[3]
+      out.push('w-full')
+      if (node.width < inner - 0.5) out.push(sp('max-w', node.width))
+      fluidWidth = true
+    }
+  }
+
+  // height
+  if (node.sizing.v === 'fill') out.push(...(row ? ['self-stretch'] : ['flex-1', 'min-h-0']))
+  else if (node.sizing.v === 'fixed' && node.kind !== 'text') {
+    if (media) out.push(fluidWidth ? `aspect-[${num(node.width)}/${num(node.height)}]` : sp('h', node.height))
+    // Content can grow when the width shrinks, so a laid-out box gets a minimum, not a cap.
+    else if (node.kind === 'box' && node.layout) out.push(sp('min-h', node.height))
+    else out.push(sp('h', node.height))
+  }
+
+  return out
+}
+
+// ---------- auto layout ----------
+
+function layout(box: IRBox): string[] {
+  const l = box.layout!
+  const row = l.direction === 'row'
+  const out = ['flex']
+  if (!row) out.push('flex-col')
+  if (l.wrap) out.push('flex-wrap')
+
+  // ponytail: negative spacing (overlapping items) is dropped; needs negative margins.
+  if (l.wrap) {
+    if (l.gap > 0) out.push(sp(row ? 'gap-x' : 'gap-y', l.gap))
+    if (l.crossGap) out.push(sp(row ? 'gap-y' : 'gap-x', l.crossGap))
+  } else if (l.gap > 0) out.push(sp('gap', l.gap))
+
+  out.push(...padding(l.padding))
+  if (l.justify !== 'start') out.push(`justify-${l.justify}`)
+  out.push(`items-${l.align}`) // CSS default is stretch, Figma's is start: always explicit
+  return out
+}
+
+function padding([t, r, b, l]: [number, number, number, number]): string[] {
+  if (t === r && r === b && b === l) return t ? [sp('p', t)] : []
+  const out: string[] = []
+  if (t === b) { if (t) out.push(sp('py', t)) } else { if (t) out.push(sp('pt', t)); if (b) out.push(sp('pb', b)) }
+  if (l === r) { if (l) out.push(sp('px', l)) } else { if (l) out.push(sp('pl', l)); if (r) out.push(sp('pr', r)) }
+  return out
+}
+
+// ---------- visual style ----------
+
+function style(s: IRStyle, node: IRNode, ctx: ClassContext): Classes {
+  const out: string[] = []
+  const bg = background(s.fills ?? [], ctx)
+  out.push(...bg.cls)
+
+  const b = s.border
+  if (b) {
+    if (b.align === 'outside' && typeof b.width === 'number') {
+      // An outline is drawn outside the box and doesn't change layout, like Figma's outside stroke.
+      out.push(`outline-[${num(b.width)}px]`, `outline-[${b.color}]`)
+      if (b.dashed) out.push('outline-dashed')
+    } else {
+      if (typeof b.width === 'number') out.push(b.width === 1 ? 'border' : `border-[${num(b.width)}px]`)
+      else {
+        const [t, r, bo, l] = b.width
+        ;([['t', t], ['r', r], ['b', bo], ['l', l]] as const).forEach(([side, w]) => {
+          if (w) out.push(w === 1 ? `border-${side}` : `border-${side}-[${num(w)}px]`)
+        })
+      }
+      out.push(`border-[${b.color}]`)
+      if (b.dashed) out.push('border-dashed')
+    }
+  }
+
+  if (s.radius === 'ellipse') out.push('rounded-[50%]')
+  else if (typeof s.radius === 'number') {
+    out.push(s.radius >= Math.min(node.width, node.height) / 2 ? 'rounded-full' : `rounded-[${num(s.radius)}px]`)
+  } else if (s.radius) {
+    const [tl, tr, br, bl] = s.radius
+    ;([['tl', tl], ['tr', tr], ['br', br], ['bl', bl]] as const).forEach(([corner, v]) => {
+      if (v) out.push(`rounded-${corner}-[${num(v)}px]`)
+    })
+  }
+
+  if (s.shadows) {
+    const list = s.shadows.map((sh) => `${sh.inset ? 'inset ' : ''}${num(sh.x)}px ${num(sh.y)}px ${num(sh.blur)}px ${num(sh.spread)}px ${sh.color}`)
+    out.push(arb('shadow', list.join(',')))
+  }
+  // ponytail: Figma blur radius ~ 2x CSS blur(); halved as an approximation.
+  if (s.blur) out.push(`blur-[${num(s.blur / 2)}px]`)
+  if (s.backdropBlur) out.push(`backdrop-blur-[${num(s.backdropBlur / 2)}px]`)
+  if (s.clip) out.push('overflow-hidden')
+
+  return { cls: out, style: bg.style }
+}
+
+// Figma lists paints bottom -> top; CSS lists background layers top -> bottom.
+function background(fills: IRPaint[], ctx: ClassContext): Classes {
+  if (!fills.length) return { cls: [] }
+  const cls: string[] = []
+  const layers: { image: string; size: string }[] = []
+
+  fills.forEach((p, i) => {
+    if (p.type === 'solid' && i === 0) cls.push(`bg-[${p.color}]`)
+    else if (p.type === 'solid') layers.unshift({ image: `linear-gradient(${p.color},${p.color})`, size: 'auto' })
+    else if (p.type === 'linear-gradient') {
+      const stops = p.stops.map((s) => `${s.color} ${pct(s.position)}`).join(',')
+      layers.unshift({ image: `linear-gradient(${p.angle}deg,${stops})`, size: 'auto' })
+    } else {
+      const url = ctx.assets[p.asset]
+      if (url) layers.unshift({ image: `url(${url})`, size: p.fit })
+    }
+  })
+
+  if (layers.length === 1) {
+    const [layer] = layers
+    cls.push(arb('bg', layer.image))
+    if (layer.size !== 'auto') cls.push(`bg-${layer.size}`, 'bg-center', 'bg-no-repeat')
+    return { cls }
+  }
+  if (layers.length > 1) {
+    const style = [
+      `background-image: ${layers.map((l) => l.image).join(', ')}`,
+      `background-size: ${layers.map((l) => l.size).join(', ')}`,
+      'background-position: center',
+      'background-repeat: no-repeat',
+    ].join('; ')
+    return { cls, style }
+  }
+  return { cls }
+}
+
+// ---------- text ----------
+
+function textBlock(node: IRText): string[] {
+  const out: string[] = []
+  if (node.align !== 'left') out.push(`text-${node.align}`)
+  if (node.maxLines) out.push(`line-clamp-${node.maxLines}`)
+  if (node.sizing.h === 'hug') out.push('whitespace-nowrap') // Figma "auto width" text never wraps
+  return out
+}
+
+const WEIGHTS: Record<number, string> = {
+  100: 'thin', 200: 'extralight', 300: 'light', 400: 'normal', 500: 'medium',
+  600: 'semibold', 700: 'bold', 800: 'extrabold', 900: 'black',
+}
+
+export function textClasses(t: IRTextStyle): string[] {
+  const out = [`font-${fontToken(t.family)}`, WEIGHTS[t.weight] ? `font-${WEIGHTS[t.weight]}` : `font-[${t.weight}]`]
+  if (t.italic) out.push('italic')
+  out.push(`text-[${num(t.size)}px]`)
+  if (t.lineHeight === 'auto') out.push('leading-normal')
+  else out.push(t.lineHeight.unit === 'px' ? `leading-[${num(t.lineHeight.value)}px]` : `leading-[${num(t.lineHeight.value / 100)}]`)
+  if (t.letterSpacing.value) {
+    out.push(t.letterSpacing.unit === 'px' ? `tracking-[${num(t.letterSpacing.value)}px]` : `tracking-[${num(t.letterSpacing.value / 100)}em]`)
+  }
+  if (t.color) out.push(`text-[${t.color}]`)
+  if (t.decoration) out.push(t.decoration === 'underline' ? 'underline' : 'line-through')
+  if (t.case) out.push(t.case === 'upper' ? 'uppercase' : t.case === 'lower' ? 'lowercase' : 'capitalize')
+  return out
+}
