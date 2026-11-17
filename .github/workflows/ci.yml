@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+      # The generator's real contract: its output must be a Nuxt project that builds.
+      - name: Generate a project from the sample IR
+        run: node scripts/generate.ts test/fixtures/sample.ir.json "$RUNNER_TEMP/site"
+
+      - name: Build the generated project
+        working-directory: ${{ runner.temp }}/site
+        run: |
+          npm install --no-audit --no-fund
+          npx nuxt build

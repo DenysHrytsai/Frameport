@@ -1,0 +1,113 @@
+{
+  "pages": [
+    {
+      "id": "1:1",
+      "name": "Sample / Desktop / Home",
+      "title": "Home",
+      "route": "/",
+      "breakpoint": "desktop",
+      "root": {
+        "kind": "box", "id": "1:1", "name": "Sample / Desktop / Home",
+        "x": 0, "y": 0, "width": 1440, "height": 900,
+        "sizing": { "h": "fixed", "v": "hug" }, "absolute": false,
+        "style": { "fills": [{ "type": "solid", "color": "#f8f8f5" }] },
+        "layout": { "direction": "col", "gap": 0, "wrap": false, "padding": [0, 0, 0, 0], "justify": "start", "align": "start" },
+        "children": [
+          {
+            "kind": "box", "id": "1:2", "name": "01 / Header",
+            "x": 0, "y": 0, "width": 1440, "height": 80,
+            "sizing": { "h": "fixed", "v": "fixed" }, "absolute": false,
+            "style": { "fills": [{ "type": "solid", "color": "#080808" }] },
+            "layout": { "direction": "row", "gap": 32, "wrap": false, "padding": [0, 80, 0, 80], "justify": "between", "align": "center" },
+            "children": [
+              {
+                "kind": "svg", "id": "1:3", "name": "Logo", "asset": "svg:1:3",
+                "x": 80, "y": 20, "width": 120, "height": 40,
+                "sizing": { "h": "fixed", "v": "fixed" }, "absolute": false, "style": {}
+              },
+              {
+                "kind": "text", "id": "1:4", "name": "Nav / About",
+                "x": 1300, "y": 30, "width": 60, "height": 20,
+                "sizing": { "h": "hug", "v": "hug" }, "absolute": false, "style": {},
+                "link": { "type": "page", "route": "/about" },
+                "align": "left",
+                "spans": [{ "text": "About", "style": { "family": "Inter", "weight": 600, "italic": false, "size": 16, "lineHeight": { "unit": "px", "value": 20 }, "letterSpacing": { "unit": "%", "value": 0 }, "color": "#ffffff" } }]
+              }
+            ]
+          },
+          {
+            "kind": "box", "id": "1:5", "name": "02 / Hero",
+            "x": 0, "y": 80, "width": 1440, "height": 600,
+            "sizing": { "h": "fixed", "v": "fixed" }, "absolute": false,
+            "style": { "fills": [{ "type": "solid", "color": "#111111" }], "clip": true },
+            "children": [
+              {
+                "kind": "image", "id": "1:6", "name": "Image / Background", "asset": "image:abc", "fit": "cover",
+                "x": 0, "y": 0, "width": 1440, "height": 600,
+                "sizing": { "h": "fixed", "v": "fixed" }, "absolute": true, "style": {}
+              },
+              {
+                "kind": "box", "id": "1:7", "name": "Overlay",
+                "x": 0, "y": 0, "width": 900, "height": 600,
+                "sizing": { "h": "fixed", "v": "fixed" }, "absolute": true,
+                "style": { "fills": [{ "type": "linear-gradient", "angle": 90, "stops": [{ "color": "#000000e5", "position": 0 }, { "color": "#00000000", "position": 1 }] }] },
+                "children": []
+              },
+              {
+                "kind": "text", "id": "1:8", "name": "Heading {{ escaped }}",
+                "x": 80, "y": 200, "width": 800, "height": 180,
+                "sizing": { "h": "fixed", "v": "hug" }, "absolute": true, "style": {},
+                "align": "left",
+                "spans": [
+                  { "text": "Hello {{ world }}\nfrom ", "style": { "family": "Montserrat", "weight": 800, "italic": false, "size": 88, "lineHeight": { "unit": "%", "value": 102 }, "letterSpacing": { "unit": "%", "value": 0 }, "color": "#ffffff" } },
+                  { "text": "Frameport", "style": { "family": "Montserrat", "weight": 800, "italic": true, "size": 88, "lineHeight": { "unit": "%", "value": 102 }, "letterSpacing": { "unit": "%", "value": 0 }, "color": "#4a90d9", "link": { "type": "url", "url": "https://github.com/DenysHrytsai/Frameport", "newTab": true } } }
+                ]
+              }
+            ]
+          },
+          {
+            "kind": "box", "id": "1:9", "name": "03 / Card",
+            "x": 0, "y": 680, "width": 1440, "height": 220,
+            "sizing": { "h": "fixed", "v": "hug" }, "absolute": false, "style": {},
+            "layout": { "direction": "col", "gap": 16, "wrap": false, "padding": [40, 80, 40, 80], "justify": "start", "align": "start" },
+            "link": { "type": "page", "route": "/about" },
+            "children": [
+              {
+                "kind": "text", "id": "1:10", "name": "Back",
+                "x": 80, "y": 40, "width": 100, "height": 20,
+                "sizing": { "h": "hug", "v": "hug" }, "absolute": false, "style": {},
+                "link": { "type": "back" },
+                "align": "left",
+                "spans": [{ "text": "← Back", "style": { "family": "Inter", "weight": 400, "italic": false, "size": 16, "lineHeight": "auto", "letterSpacing": { "unit": "px", "value": 0.5 }, "color": "#080808", "decoration": "underline" } }]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "2:1",
+      "name": "Sample / Desktop / About",
+      "title": "About",
+      "route": "/about",
+      "breakpoint": "desktop",
+      "root": {
+        "kind": "box", "id": "2:1", "name": "Sample / Desktop / About",
+        "x": 0, "y": 0, "width": 1440, "height": 400,
+        "sizing": { "h": "fixed", "v": "fixed" }, "absolute": false,
+        "style": { "fills": [{ "type": "solid", "color": "#ffffff" }] },
+        "children": [
+          {
+            "kind": "text", "id": "2:2", "name": "Title",
+            "x": 80, "y": 80, "width": 600, "height": 60,
+            "sizing": { "h": "fixed", "v": "hug" }, "absolute": true, "style": {},
+            "constraints": { "h": "center", "v": "min" },
+            "align": "center",
+            "spans": [{ "text": "About", "style": { "family": "Inter", "weight": 700, "italic": false, "size": 48, "lineHeight": "auto", "letterSpacing": { "unit": "%", "value": -2 }, "color": "#080808" } }]
+          }
+        ]
+      }
+    }
+  ],
+  "warnings": []
+}
