@@ -3,9 +3,10 @@
 import type { IRBox, IRNode, IROverlay, IRPage, IRWarning } from '../ir.ts'
 import { nameSegments } from '../pages.ts'
 import { pascal } from '../slug.ts'
+import { attrs, INDENT } from './markup.ts'
 import { nodeClasses } from './tailwind.ts'
 import {
-  anchorsFor, attrs, componentTag, fillTemplate, finalizeGroup, INDENT, largestText, renderNode,
+  anchorsFor, componentTag, fillTemplate, finalizeGroup, largestText, renderNode,
   type Group, type Registry, type RenderContext,
 } from './vue.ts'
 
@@ -85,6 +86,8 @@ function context(base: Base, root: RenderContext['root'], page: IRNode | null): 
     anchors: page ? anchorsFor(page) : new Map(),
     states: new Set(),
     usesOverlay: false,
+    forms: new Map(),
+    replace: new Map(),
   }
 }
 
@@ -92,6 +95,14 @@ function scriptLines(ctx: RenderContext, extra: string[] = [], overlayDeclared =
   const lines = [...extra]
   if (ctx.usesOverlay && !overlayDeclared) lines.push(OVERLAY_STATE)
   lines.push(...[...ctx.states].sort().map((key) => `const ${key} = ref(0)`))
+  for (const f of ctx.forms.values()) {
+    lines.push(`const ${f.varName} = ${f.composable}()`)
+    lines.push(
+      f.successRoute
+        ? `const ${f.handler} = async (event: Event) => { if (await ${f.varName}.submit(event)) await navigateTo('${f.successRoute}') }`
+        : `const ${f.handler} = (event: Event) => ${f.varName}.submit(event)`,
+    )
+  }
   return lines
 }
 

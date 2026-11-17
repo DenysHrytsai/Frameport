@@ -1,6 +1,7 @@
 // IR -> files of a Nuxt project. Pure: assets arrive as ready URLs.
 
 import { type Breakpoint, childNodes, type IRDocument, type IRNode, type IROverlay, type IRPage, type IRWarning } from '../ir.ts'
+import { dataFiles, notationWarnings } from './data.ts'
 import { type Base, detectShell, nameGroups, renderApp, renderComponent, renderLayout, renderOverlay, renderPage, type Shell } from './files.ts'
 import { type FontUsage, projectFiles } from './project.ts'
 import type { Registry } from './vue.ts'
@@ -61,8 +62,11 @@ export function generateProject(
   nameGroups(registry)
   registry.mode = 'render'
 
+  const roots = [...pages.map((p) => p.root), ...overlays.map((o) => o.root)]
+  warnings.push(...notationWarnings(roots))
   const files = {
-    ...projectFiles(name, collectFonts([...pages.map((p) => p.root), ...overlays.map((o) => o.root)])),
+    ...projectFiles(name, collectFonts(roots)),
+    ...dataFiles(roots),
     ...renderFiles(pages, overlays, shell, { assets, warnings, registry }),
   }
   for (const g of registry.groups.values()) {

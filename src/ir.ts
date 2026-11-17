@@ -68,7 +68,27 @@ export interface IRBase {
   opacity?: number
   style: IRStyle
   link?: IRLink // from the prototype: what a click does
+  role?: IRRole // from the layer-name notation (NOTATION.md)
 }
+
+export interface FieldRules {
+  required?: boolean
+  type?: 'email' | 'tel' | 'url' | 'password' | 'number' | 'date' | 'file'
+  min?: number // length for text, value for numbers
+  max?: number
+  options?: string[] // select choices
+}
+
+export type IRRole =
+  | { type: 'form'; name: string }
+  | { type: 'field'; control: 'input' | 'textarea' | 'select' | 'radio' | 'checkbox'; name: string; rules: FieldRules }
+  | { type: 'error'; field: string }
+  | { type: 'submit' }
+  | { type: 'state'; state: 'success' | 'error' }
+  // Lists and collections (stage 6, part 2):
+  | { type: 'list' | 'search' | 'carousel' | 'item' | 'count' | 'total'; name: string }
+  | { type: 'action'; action: 'add' | 'remove' | 'inc' | 'dec' | 'prev' | 'next'; target: string }
+  | { type: 'empty'; collection: string }
 
 export type IRLink =
   | { type: 'page'; route: string } // navigate to another exported frame

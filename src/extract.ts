@@ -3,9 +3,10 @@
 import {
   childNodes,
   type IRBorder, type IRBox, type IRDocument, type IRLayout, type IRLink, type IRNode, type IROverlay,
-  type IRPage, type IRPaint, type IRShadow, type IRStyle, type IRSwitch, type IRText, type IRTextStyle,
+  type IRPage, type IRPaint, type IRRole, type IRShadow, type IRStyle, type IRSwitch, type IRText, type IRTextStyle,
   type IRWarning, type Sizing,
 } from './ir.ts'
+import { parseNotation } from './notation.ts'
 import { planPages, titleOf } from './pages.ts'
 import { gradientAngle, toHex } from './paint.ts'
 import { pascal } from './slug.ts'
@@ -291,7 +292,14 @@ function base(node: SceneNode, parent: SceneNode | null, warn: Warn, baked = fal
     ...('opacity' in node && node.opacity < 1 ? { opacity: r(node.opacity) } : {}),
     style: style(node, warn),
     link: link(node, warn),
+    role: role(node, warn),
   }
+}
+
+function role(node: SceneNode, warn: Warn): IRRole | undefined {
+  const { role, problems } = parseNotation(node.name)
+  problems.forEach(warn)
+  return role
 }
 
 // ---------- prototype ----------

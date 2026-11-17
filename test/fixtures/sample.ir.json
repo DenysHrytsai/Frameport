@@ -7,129 +7,579 @@
       "route": "/",
       "breakpoint": "desktop",
       "root": {
-        "kind": "box", "id": "1:1", "name": "Sample / Desktop / Home",
-        "x": 0, "y": 0, "width": 1440, "height": 900,
-        "sizing": { "h": "fixed", "v": "hug" }, "absolute": false,
-        "style": { "fills": [{ "type": "solid", "color": "#f8f8f5" }] },
-        "layout": { "direction": "col", "gap": 0, "wrap": false, "padding": [0, 0, 0, 0], "justify": "start", "align": "start" },
+        "kind": "box",
+        "id": "1:1",
+        "name": "Sample / Desktop / Home",
+        "x": 0,
+        "y": 0,
+        "width": 1440,
+        "height": 900,
+        "sizing": {
+          "h": "fixed",
+          "v": "hug"
+        },
+        "absolute": false,
+        "style": {
+          "fills": [
+            {
+              "type": "solid",
+              "color": "#f8f8f5"
+            }
+          ]
+        },
+        "layout": {
+          "direction": "col",
+          "gap": 0,
+          "wrap": false,
+          "padding": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "justify": "start",
+          "align": "start"
+        },
         "children": [
           {
-            "kind": "box", "id": "1:2", "name": "01 / Header",
-            "x": 0, "y": 0, "width": 1440, "height": 80,
-            "sizing": { "h": "fixed", "v": "fixed" }, "absolute": false,
-            "style": { "fills": [{ "type": "solid", "color": "#080808" }] },
-            "layout": { "direction": "row", "gap": 32, "wrap": false, "padding": [0, 80, 0, 80], "justify": "between", "align": "center" },
+            "kind": "box",
+            "id": "1:2",
+            "name": "01 / Header",
+            "x": 0,
+            "y": 0,
+            "width": 1440,
+            "height": 80,
+            "sizing": {
+              "h": "fixed",
+              "v": "fixed"
+            },
+            "absolute": false,
+            "style": {
+              "fills": [
+                {
+                  "type": "solid",
+                  "color": "#080808"
+                }
+              ]
+            },
+            "layout": {
+              "direction": "row",
+              "gap": 32,
+              "wrap": false,
+              "padding": [
+                0,
+                80,
+                0,
+                80
+              ],
+              "justify": "between",
+              "align": "center"
+            },
             "children": [
               {
-                "kind": "svg", "id": "1:3", "name": "Logo", "asset": "svg:1:3",
-                "x": 80, "y": 20, "width": 120, "height": 40,
-                "sizing": { "h": "fixed", "v": "fixed" }, "absolute": false, "style": {}
+                "kind": "svg",
+                "id": "1:3",
+                "name": "Logo",
+                "asset": "svg:1:3",
+                "x": 80,
+                "y": 20,
+                "width": 120,
+                "height": 40,
+                "sizing": {
+                  "h": "fixed",
+                  "v": "fixed"
+                },
+                "absolute": false,
+                "style": {}
               },
               {
-                "kind": "text", "id": "1:4", "name": "Nav / About",
-                "x": 1300, "y": 30, "width": 60, "height": 20,
-                "sizing": { "h": "hug", "v": "hug" }, "absolute": false, "style": {},
-                "link": { "type": "page", "route": "/about" },
-                "align": "left",
-                "spans": [{ "text": "About", "style": { "family": "Inter", "weight": 600, "italic": false, "size": 16, "lineHeight": { "unit": "px", "value": 20 }, "letterSpacing": { "unit": "%", "value": 0 }, "color": "#ffffff" } }]
-              },
-              {
-                "kind": "text", "id": "1:11", "name": "Nav / To card",
-                "x": 1200, "y": 30, "width": 60, "height": 20,
-                "sizing": { "h": "hug", "v": "hug" }, "absolute": false, "style": {},
-                "link": { "type": "scroll", "target": "1:9" },
-                "align": "left",
-                "spans": [{ "text": "Card", "style": { "family": "Inter", "weight": 600, "italic": false, "size": 16, "lineHeight": { "unit": "px", "value": 20 }, "letterSpacing": { "unit": "%", "value": 0 }, "color": "#ffffff" } }]
-              },
-              {
-                "kind": "text", "id": "1:12", "name": "Nav / Menu",
-                "x": 1100, "y": 30, "width": 60, "height": 20,
-                "sizing": { "h": "hug", "v": "hug" }, "absolute": false, "style": {},
-                "link": { "type": "overlay", "overlay": "Menu" },
-                "align": "left",
-                "spans": [{ "text": "Menu", "style": { "family": "Inter", "weight": 600, "italic": false, "size": 16, "lineHeight": { "unit": "px", "value": 20 }, "letterSpacing": { "unit": "%", "value": 0 }, "color": "#ffffff" } }]
-              }
-            ]
-          },
-          {
-            "kind": "box", "id": "1:5", "name": "02 / Hero",
-            "x": 0, "y": 80, "width": 1440, "height": 600,
-            "sizing": { "h": "fixed", "v": "fixed" }, "absolute": false,
-            "style": { "fills": [{ "type": "solid", "color": "#111111" }], "clip": true },
-            "children": [
-              {
-                "kind": "image", "id": "1:6", "name": "Image / Background", "asset": "image:abc", "fit": "cover",
-                "x": 0, "y": 0, "width": 1440, "height": 600,
-                "sizing": { "h": "fixed", "v": "fixed" }, "absolute": true, "style": {}
-              },
-              {
-                "kind": "box", "id": "1:7", "name": "Overlay",
-                "x": 0, "y": 0, "width": 900, "height": 600,
-                "sizing": { "h": "fixed", "v": "fixed" }, "absolute": true,
-                "style": { "fills": [{ "type": "linear-gradient", "angle": 90, "stops": [{ "color": "#000000e5", "position": 0 }, { "color": "#00000000", "position": 1 }] }] },
-                "children": []
-              },
-              {
-                "kind": "text", "id": "1:8", "name": "Heading {{ escaped }}",
-                "x": 80, "y": 200, "width": 800, "height": 180,
-                "sizing": { "h": "fixed", "v": "hug" }, "absolute": true, "style": {},
+                "kind": "text",
+                "id": "1:4",
+                "name": "Nav / About",
+                "x": 1300,
+                "y": 30,
+                "width": 60,
+                "height": 20,
+                "sizing": {
+                  "h": "hug",
+                  "v": "hug"
+                },
+                "absolute": false,
+                "style": {},
+                "link": {
+                  "type": "page",
+                  "route": "/about"
+                },
                 "align": "left",
                 "spans": [
-                  { "text": "Hello {{ world }}\nfrom ", "style": { "family": "Montserrat", "weight": 800, "italic": false, "size": 88, "lineHeight": { "unit": "%", "value": 102 }, "letterSpacing": { "unit": "%", "value": 0 }, "color": "#ffffff" } },
-                  { "text": "Frameport", "style": { "family": "Montserrat", "weight": 800, "italic": true, "size": 88, "lineHeight": { "unit": "%", "value": 102 }, "letterSpacing": { "unit": "%", "value": 0 }, "color": "#4a90d9", "link": { "type": "url", "url": "https://github.com/DenysHrytsai/Frameport", "newTab": true } } }
+                  {
+                    "text": "About",
+                    "style": {
+                      "family": "Inter",
+                      "weight": 600,
+                      "italic": false,
+                      "size": 16,
+                      "lineHeight": {
+                        "unit": "px",
+                        "value": 20
+                      },
+                      "letterSpacing": {
+                        "unit": "%",
+                        "value": 0
+                      },
+                      "color": "#ffffff"
+                    }
+                  }
+                ]
+              },
+              {
+                "kind": "text",
+                "id": "1:11",
+                "name": "Nav / To card",
+                "x": 1200,
+                "y": 30,
+                "width": 60,
+                "height": 20,
+                "sizing": {
+                  "h": "hug",
+                  "v": "hug"
+                },
+                "absolute": false,
+                "style": {},
+                "link": {
+                  "type": "scroll",
+                  "target": "1:9"
+                },
+                "align": "left",
+                "spans": [
+                  {
+                    "text": "Card",
+                    "style": {
+                      "family": "Inter",
+                      "weight": 600,
+                      "italic": false,
+                      "size": 16,
+                      "lineHeight": {
+                        "unit": "px",
+                        "value": 20
+                      },
+                      "letterSpacing": {
+                        "unit": "%",
+                        "value": 0
+                      },
+                      "color": "#ffffff"
+                    }
+                  }
+                ]
+              },
+              {
+                "kind": "text",
+                "id": "1:12",
+                "name": "Nav / Menu",
+                "x": 1100,
+                "y": 30,
+                "width": 60,
+                "height": 20,
+                "sizing": {
+                  "h": "hug",
+                  "v": "hug"
+                },
+                "absolute": false,
+                "style": {},
+                "link": {
+                  "type": "overlay",
+                  "overlay": "Menu"
+                },
+                "align": "left",
+                "spans": [
+                  {
+                    "text": "Menu",
+                    "style": {
+                      "family": "Inter",
+                      "weight": 600,
+                      "italic": false,
+                      "size": 16,
+                      "lineHeight": {
+                        "unit": "px",
+                        "value": 20
+                      },
+                      "letterSpacing": {
+                        "unit": "%",
+                        "value": 0
+                      },
+                      "color": "#ffffff"
+                    }
+                  }
                 ]
               }
             ]
           },
           {
-            "kind": "box", "id": "1:9", "name": "03 / Card",
-            "x": 0, "y": 680, "width": 1440, "height": 220,
-            "sizing": { "h": "fixed", "v": "hug" }, "absolute": false, "style": {},
-            "layout": { "direction": "col", "gap": 16, "wrap": false, "padding": [40, 80, 40, 80], "justify": "start", "align": "start" },
-            "link": { "type": "page", "route": "/about" },
+            "kind": "box",
+            "id": "1:5",
+            "name": "02 / Hero",
+            "x": 0,
+            "y": 80,
+            "width": 1440,
+            "height": 600,
+            "sizing": {
+              "h": "fixed",
+              "v": "fixed"
+            },
+            "absolute": false,
+            "style": {
+              "fills": [
+                {
+                  "type": "solid",
+                  "color": "#111111"
+                }
+              ],
+              "clip": true
+            },
             "children": [
               {
-                "kind": "text", "id": "1:10", "name": "Back",
-                "x": 80, "y": 40, "width": 100, "height": 20,
-                "sizing": { "h": "hug", "v": "hug" }, "absolute": false, "style": {},
-                "link": { "type": "back" },
-                "align": "left",
-                "spans": [{ "text": "← Back", "style": { "family": "Inter", "weight": 400, "italic": false, "size": 16, "lineHeight": "auto", "letterSpacing": { "unit": "px", "value": 0.5 }, "color": "#080808", "decoration": "underline" } }]
+                "kind": "image",
+                "id": "1:6",
+                "name": "Image / Background",
+                "asset": "image:abc",
+                "fit": "cover",
+                "x": 0,
+                "y": 0,
+                "width": 1440,
+                "height": 600,
+                "sizing": {
+                  "h": "fixed",
+                  "v": "fixed"
+                },
+                "absolute": true,
+                "style": {}
               },
               {
-                "kind": "switch", "id": "1:13", "name": "Size picker", "key": "state1",
-                "x": 80, "y": 80, "width": 120, "height": 40,
-                "sizing": { "h": "fixed", "v": "fixed" }, "absolute": false, "style": {},
+                "kind": "box",
+                "id": "1:7",
+                "name": "Overlay",
+                "x": 0,
+                "y": 0,
+                "width": 900,
+                "height": 600,
+                "sizing": {
+                  "h": "fixed",
+                  "v": "fixed"
+                },
+                "absolute": true,
+                "style": {
+                  "fills": [
+                    {
+                      "type": "linear-gradient",
+                      "angle": 90,
+                      "stops": [
+                        {
+                          "color": "#000000e5",
+                          "position": 0
+                        },
+                        {
+                          "color": "#00000000",
+                          "position": 1
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "children": []
+              },
+              {
+                "kind": "text",
+                "id": "1:8",
+                "name": "Heading {{ escaped }}",
+                "x": 80,
+                "y": 200,
+                "width": 800,
+                "height": 180,
+                "sizing": {
+                  "h": "fixed",
+                  "v": "hug"
+                },
+                "absolute": true,
+                "style": {},
+                "align": "left",
+                "spans": [
+                  {
+                    "text": "Hello {{ world }}\nfrom ",
+                    "style": {
+                      "family": "Montserrat",
+                      "weight": 800,
+                      "italic": false,
+                      "size": 88,
+                      "lineHeight": {
+                        "unit": "%",
+                        "value": 102
+                      },
+                      "letterSpacing": {
+                        "unit": "%",
+                        "value": 0
+                      },
+                      "color": "#ffffff"
+                    }
+                  },
+                  {
+                    "text": "Frameport",
+                    "style": {
+                      "family": "Montserrat",
+                      "weight": 800,
+                      "italic": true,
+                      "size": 88,
+                      "lineHeight": {
+                        "unit": "%",
+                        "value": 102
+                      },
+                      "letterSpacing": {
+                        "unit": "%",
+                        "value": 0
+                      },
+                      "color": "#4a90d9",
+                      "link": {
+                        "type": "url",
+                        "url": "https://github.com/DenysHrytsai/Frameport",
+                        "newTab": true
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "kind": "box",
+            "id": "1:9",
+            "name": "03 / Card",
+            "x": 0,
+            "y": 680,
+            "width": 1440,
+            "height": 220,
+            "sizing": {
+              "h": "fixed",
+              "v": "hug"
+            },
+            "absolute": false,
+            "style": {},
+            "layout": {
+              "direction": "col",
+              "gap": 16,
+              "wrap": false,
+              "padding": [
+                40,
+                80,
+                40,
+                80
+              ],
+              "justify": "start",
+              "align": "start"
+            },
+            "link": {
+              "type": "page",
+              "route": "/about"
+            },
+            "children": [
+              {
+                "kind": "text",
+                "id": "1:10",
+                "name": "Back",
+                "x": 80,
+                "y": 40,
+                "width": 100,
+                "height": 20,
+                "sizing": {
+                  "h": "hug",
+                  "v": "hug"
+                },
+                "absolute": false,
+                "style": {},
+                "link": {
+                  "type": "back"
+                },
+                "align": "left",
+                "spans": [
+                  {
+                    "text": "← Back",
+                    "style": {
+                      "family": "Inter",
+                      "weight": 400,
+                      "italic": false,
+                      "size": 16,
+                      "lineHeight": "auto",
+                      "letterSpacing": {
+                        "unit": "px",
+                        "value": 0.5
+                      },
+                      "color": "#080808",
+                      "decoration": "underline"
+                    }
+                  }
+                ]
+              },
+              {
+                "kind": "switch",
+                "id": "1:13",
+                "name": "Size picker",
+                "key": "state1",
+                "x": 80,
+                "y": 80,
+                "width": 120,
+                "height": 40,
+                "sizing": {
+                  "h": "fixed",
+                  "v": "fixed"
+                },
+                "absolute": false,
+                "style": {},
                 "states": [
                   {
-                    "kind": "box", "id": "1:13", "name": "Size=M, State=Default",
-                    "x": 80, "y": 80, "width": 120, "height": 40,
-                    "sizing": { "h": "fixed", "v": "fixed" }, "absolute": false,
-                    "style": { "border": { "color": "#080808", "width": 1, "align": "inside", "dashed": false } },
-                    "layout": { "direction": "row", "gap": 0, "wrap": false, "padding": [0, 0, 0, 0], "justify": "center", "align": "center" },
-                    "link": { "type": "state", "key": "state1", "value": 1 },
+                    "kind": "box",
+                    "id": "1:13",
+                    "name": "Size=M, State=Default",
+                    "x": 80,
+                    "y": 80,
+                    "width": 120,
+                    "height": 40,
+                    "sizing": {
+                      "h": "fixed",
+                      "v": "fixed"
+                    },
+                    "absolute": false,
+                    "style": {
+                      "border": {
+                        "color": "#080808",
+                        "width": 1,
+                        "align": "inside",
+                        "dashed": false
+                      }
+                    },
+                    "layout": {
+                      "direction": "row",
+                      "gap": 0,
+                      "wrap": false,
+                      "padding": [
+                        0,
+                        0,
+                        0,
+                        0
+                      ],
+                      "justify": "center",
+                      "align": "center"
+                    },
+                    "link": {
+                      "type": "state",
+                      "key": "state1",
+                      "value": 1
+                    },
                     "children": [
                       {
-                        "kind": "text", "id": "1:14", "name": "Label",
-                        "x": 50, "y": 10, "width": 20, "height": 20,
-                        "sizing": { "h": "hug", "v": "hug" }, "absolute": false, "style": {}, "align": "center",
-                        "spans": [{ "text": "M", "style": { "family": "Inter", "weight": 600, "italic": false, "size": 16, "lineHeight": "auto", "letterSpacing": { "unit": "%", "value": 0 }, "color": "#080808" } }]
+                        "kind": "text",
+                        "id": "1:14",
+                        "name": "Label",
+                        "x": 50,
+                        "y": 10,
+                        "width": 20,
+                        "height": 20,
+                        "sizing": {
+                          "h": "hug",
+                          "v": "hug"
+                        },
+                        "absolute": false,
+                        "style": {},
+                        "align": "center",
+                        "spans": [
+                          {
+                            "text": "M",
+                            "style": {
+                              "family": "Inter",
+                              "weight": 600,
+                              "italic": false,
+                              "size": 16,
+                              "lineHeight": "auto",
+                              "letterSpacing": {
+                                "unit": "%",
+                                "value": 0
+                              },
+                              "color": "#080808"
+                            }
+                          }
+                        ]
                       }
                     ]
                   },
                   {
-                    "kind": "box", "id": "9:2", "name": "Size=M, State=Selected",
-                    "x": 80, "y": 80, "width": 120, "height": 40,
-                    "sizing": { "h": "fixed", "v": "fixed" }, "absolute": false,
-                    "style": { "fills": [{ "type": "solid", "color": "#080808" }] },
-                    "layout": { "direction": "row", "gap": 0, "wrap": false, "padding": [0, 0, 0, 0], "justify": "center", "align": "center" },
-                    "link": { "type": "state", "key": "state1", "value": 0 },
+                    "kind": "box",
+                    "id": "9:2",
+                    "name": "Size=M, State=Selected",
+                    "x": 80,
+                    "y": 80,
+                    "width": 120,
+                    "height": 40,
+                    "sizing": {
+                      "h": "fixed",
+                      "v": "fixed"
+                    },
+                    "absolute": false,
+                    "style": {
+                      "fills": [
+                        {
+                          "type": "solid",
+                          "color": "#080808"
+                        }
+                      ]
+                    },
+                    "layout": {
+                      "direction": "row",
+                      "gap": 0,
+                      "wrap": false,
+                      "padding": [
+                        0,
+                        0,
+                        0,
+                        0
+                      ],
+                      "justify": "center",
+                      "align": "center"
+                    },
+                    "link": {
+                      "type": "state",
+                      "key": "state1",
+                      "value": 0
+                    },
                     "children": [
                       {
-                        "kind": "text", "id": "9:3", "name": "Label",
-                        "x": 50, "y": 10, "width": 20, "height": 20,
-                        "sizing": { "h": "hug", "v": "hug" }, "absolute": false, "style": {}, "align": "center",
-                        "spans": [{ "text": "M", "style": { "family": "Inter", "weight": 600, "italic": false, "size": 16, "lineHeight": "auto", "letterSpacing": { "unit": "%", "value": 0 }, "color": "#ffffff" } }]
+                        "kind": "text",
+                        "id": "9:3",
+                        "name": "Label",
+                        "x": 50,
+                        "y": 10,
+                        "width": 20,
+                        "height": 20,
+                        "sizing": {
+                          "h": "hug",
+                          "v": "hug"
+                        },
+                        "absolute": false,
+                        "style": {},
+                        "align": "center",
+                        "spans": [
+                          {
+                            "text": "M",
+                            "style": {
+                              "family": "Inter",
+                              "weight": 600,
+                              "italic": false,
+                              "size": 16,
+                              "lineHeight": "auto",
+                              "letterSpacing": {
+                                "unit": "%",
+                                "value": 0
+                              },
+                              "color": "#ffffff"
+                            }
+                          }
+                        ]
                       }
                     ]
                   }
@@ -147,18 +597,1064 @@
       "route": "/about",
       "breakpoint": "desktop",
       "root": {
-        "kind": "box", "id": "2:1", "name": "Sample / Desktop / About",
-        "x": 0, "y": 0, "width": 1440, "height": 400,
-        "sizing": { "h": "fixed", "v": "fixed" }, "absolute": false,
-        "style": { "fills": [{ "type": "solid", "color": "#ffffff" }] },
+        "kind": "box",
+        "id": "2:1",
+        "name": "Sample / Desktop / About",
+        "x": 0,
+        "y": 0,
+        "width": 1440,
+        "height": 400,
+        "sizing": {
+          "h": "fixed",
+          "v": "fixed"
+        },
+        "absolute": false,
+        "style": {
+          "fills": [
+            {
+              "type": "solid",
+              "color": "#ffffff"
+            }
+          ]
+        },
         "children": [
           {
-            "kind": "text", "id": "2:2", "name": "Title",
-            "x": 80, "y": 80, "width": 600, "height": 60,
-            "sizing": { "h": "fixed", "v": "hug" }, "absolute": true, "style": {},
-            "constraints": { "h": "center", "v": "min" },
+            "kind": "text",
+            "id": "2:2",
+            "name": "Title",
+            "x": 80,
+            "y": 80,
+            "width": 600,
+            "height": 60,
+            "sizing": {
+              "h": "fixed",
+              "v": "hug"
+            },
+            "absolute": true,
+            "style": {},
+            "constraints": {
+              "h": "center",
+              "v": "min"
+            },
             "align": "center",
-            "spans": [{ "text": "About", "style": { "family": "Inter", "weight": 700, "italic": false, "size": 48, "lineHeight": "auto", "letterSpacing": { "unit": "%", "value": -2 }, "color": "#080808" } }]
+            "spans": [
+              {
+                "text": "About",
+                "style": {
+                  "family": "Inter",
+                  "weight": 700,
+                  "italic": false,
+                  "size": 48,
+                  "lineHeight": "auto",
+                  "letterSpacing": {
+                    "unit": "%",
+                    "value": -2
+                  },
+                  "color": "#080808"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "9:0",
+      "name": "Sample / Desktop / Contact",
+      "title": "Contact",
+      "route": "/contact",
+      "breakpoint": "desktop",
+      "root": {
+        "kind": "box",
+        "id": "9:0",
+        "name": "Sample / Desktop / Contact",
+        "x": 0,
+        "y": 0,
+        "width": 1440,
+        "height": 1100,
+        "sizing": {
+          "h": "fixed",
+          "v": "hug"
+        },
+        "absolute": false,
+        "style": {
+          "fills": [
+            {
+              "type": "solid",
+              "color": "#f8f8f5"
+            }
+          ]
+        },
+        "layout": {
+          "direction": "col",
+          "gap": 0,
+          "wrap": false,
+          "padding": [
+            0,
+            80,
+            0,
+            80
+          ],
+          "justify": "start",
+          "align": "start"
+        },
+        "children": [
+          {
+            "kind": "text",
+            "id": "9:27",
+            "name": "Heading",
+            "x": 0,
+            "y": 0,
+            "width": 360,
+            "height": 24,
+            "sizing": {
+              "h": "fixed",
+              "v": "hug"
+            },
+            "absolute": false,
+            "style": {},
+            "align": "left",
+            "spans": [
+              {
+                "text": "Contact us",
+                "style": {
+                  "family": "Inter",
+                  "weight": 400,
+                  "italic": false,
+                  "size": 48,
+                  "lineHeight": "auto",
+                  "letterSpacing": {
+                    "unit": "%",
+                    "value": 0
+                  },
+                  "color": "#080808"
+                }
+              }
+            ]
+          },
+          {
+            "kind": "box",
+            "id": "9:26",
+            "name": "form:contact",
+            "x": 0,
+            "y": 0,
+            "width": 480,
+            "height": 56,
+            "sizing": {
+              "h": "fixed",
+              "v": "hug"
+            },
+            "absolute": false,
+            "role": {
+              "type": "form",
+              "name": "contact"
+            },
+            "children": [
+              {
+                "kind": "text",
+                "id": "9:1",
+                "name": "Label",
+                "x": 0,
+                "y": 0,
+                "width": 360,
+                "height": 24,
+                "sizing": {
+                  "h": "fixed",
+                  "v": "hug"
+                },
+                "absolute": false,
+                "style": {},
+                "align": "left",
+                "spans": [
+                  {
+                    "text": "Name",
+                    "style": {
+                      "family": "Inter",
+                      "weight": 400,
+                      "italic": false,
+                      "size": 16,
+                      "lineHeight": "auto",
+                      "letterSpacing": {
+                        "unit": "%",
+                        "value": 0
+                      },
+                      "color": "#080808"
+                    }
+                  }
+                ]
+              },
+              {
+                "kind": "box",
+                "id": "9:3",
+                "name": "input:name [required, min=2]",
+                "x": 0,
+                "y": 0,
+                "width": 400,
+                "height": 56,
+                "sizing": {
+                  "h": "fixed",
+                  "v": "hug"
+                },
+                "absolute": false,
+                "role": {
+                  "type": "field",
+                  "control": "input",
+                  "name": "name",
+                  "rules": {
+                    "required": true,
+                    "min": 2
+                  }
+                },
+                "children": [
+                  {
+                    "kind": "text",
+                    "id": "9:2",
+                    "name": "Placeholder",
+                    "x": 0,
+                    "y": 0,
+                    "width": 360,
+                    "height": 24,
+                    "sizing": {
+                      "h": "fixed",
+                      "v": "hug"
+                    },
+                    "absolute": false,
+                    "style": {},
+                    "align": "left",
+                    "spans": [
+                      {
+                        "text": "Your name",
+                        "style": {
+                          "family": "Inter",
+                          "weight": 400,
+                          "italic": false,
+                          "size": 16,
+                          "lineHeight": "auto",
+                          "letterSpacing": {
+                            "unit": "%",
+                            "value": 0
+                          },
+                          "color": "#626262"
+                        }
+                      }
+                    ]
+                  }
+                ],
+                "style": {
+                  "fills": [
+                    {
+                      "type": "solid",
+                      "color": "#ffffff"
+                    }
+                  ],
+                  "border": {
+                    "color": "#d7d7d2",
+                    "width": 1,
+                    "align": "inside",
+                    "dashed": false
+                  }
+                },
+                "layout": {
+                  "direction": "row",
+                  "gap": 12,
+                  "wrap": false,
+                  "padding": [
+                    16,
+                    16,
+                    16,
+                    16
+                  ],
+                  "justify": "start",
+                  "align": "center"
+                }
+              },
+              {
+                "kind": "text",
+                "id": "9:4",
+                "name": "Label",
+                "x": 0,
+                "y": 0,
+                "width": 360,
+                "height": 24,
+                "sizing": {
+                  "h": "fixed",
+                  "v": "hug"
+                },
+                "absolute": false,
+                "style": {},
+                "align": "left",
+                "spans": [
+                  {
+                    "text": "Email",
+                    "style": {
+                      "family": "Inter",
+                      "weight": 400,
+                      "italic": false,
+                      "size": 16,
+                      "lineHeight": "auto",
+                      "letterSpacing": {
+                        "unit": "%",
+                        "value": 0
+                      },
+                      "color": "#080808"
+                    }
+                  }
+                ]
+              },
+              {
+                "kind": "box",
+                "id": "9:6",
+                "name": "input:email [required, email]",
+                "x": 0,
+                "y": 0,
+                "width": 400,
+                "height": 56,
+                "sizing": {
+                  "h": "fixed",
+                  "v": "hug"
+                },
+                "absolute": false,
+                "role": {
+                  "type": "field",
+                  "control": "input",
+                  "name": "email",
+                  "rules": {
+                    "required": true,
+                    "type": "email"
+                  }
+                },
+                "children": [
+                  {
+                    "kind": "text",
+                    "id": "9:5",
+                    "name": "Placeholder",
+                    "x": 0,
+                    "y": 0,
+                    "width": 360,
+                    "height": 24,
+                    "sizing": {
+                      "h": "fixed",
+                      "v": "hug"
+                    },
+                    "absolute": false,
+                    "style": {},
+                    "align": "left",
+                    "spans": [
+                      {
+                        "text": "name@example.com",
+                        "style": {
+                          "family": "Inter",
+                          "weight": 400,
+                          "italic": false,
+                          "size": 16,
+                          "lineHeight": "auto",
+                          "letterSpacing": {
+                            "unit": "%",
+                            "value": 0
+                          },
+                          "color": "#626262"
+                        }
+                      }
+                    ]
+                  }
+                ],
+                "style": {
+                  "fills": [
+                    {
+                      "type": "solid",
+                      "color": "#ffffff"
+                    }
+                  ],
+                  "border": {
+                    "color": "#d7d7d2",
+                    "width": 1,
+                    "align": "inside",
+                    "dashed": false
+                  }
+                },
+                "layout": {
+                  "direction": "row",
+                  "gap": 12,
+                  "wrap": false,
+                  "padding": [
+                    16,
+                    16,
+                    16,
+                    16
+                  ],
+                  "justify": "start",
+                  "align": "center"
+                }
+              },
+              {
+                "kind": "text",
+                "id": "9:7",
+                "name": "error:email",
+                "x": 0,
+                "y": 0,
+                "width": 360,
+                "height": 24,
+                "sizing": {
+                  "h": "fixed",
+                  "v": "hug"
+                },
+                "absolute": false,
+                "style": {},
+                "align": "left",
+                "role": {
+                  "type": "error",
+                  "field": "email"
+                },
+                "spans": [
+                  {
+                    "text": "Enter a valid email",
+                    "style": {
+                      "family": "Inter",
+                      "weight": 400,
+                      "italic": false,
+                      "size": 14,
+                      "lineHeight": "auto",
+                      "letterSpacing": {
+                        "unit": "%",
+                        "value": 0
+                      },
+                      "color": "#dc2626"
+                    }
+                  }
+                ]
+              },
+              {
+                "kind": "box",
+                "id": "9:9",
+                "name": "select:topic [required, options=Order|Delivery|Other]",
+                "x": 0,
+                "y": 0,
+                "width": 400,
+                "height": 56,
+                "sizing": {
+                  "h": "fixed",
+                  "v": "hug"
+                },
+                "absolute": false,
+                "role": {
+                  "type": "field",
+                  "control": "select",
+                  "name": "topic",
+                  "rules": {
+                    "required": true,
+                    "options": [
+                      "Order",
+                      "Delivery",
+                      "Other"
+                    ]
+                  }
+                },
+                "children": [
+                  {
+                    "kind": "text",
+                    "id": "9:8",
+                    "name": "Placeholder",
+                    "x": 0,
+                    "y": 0,
+                    "width": 360,
+                    "height": 24,
+                    "sizing": {
+                      "h": "fixed",
+                      "v": "hug"
+                    },
+                    "absolute": false,
+                    "style": {},
+                    "align": "left",
+                    "spans": [
+                      {
+                        "text": "Choose a topic",
+                        "style": {
+                          "family": "Inter",
+                          "weight": 400,
+                          "italic": false,
+                          "size": 16,
+                          "lineHeight": "auto",
+                          "letterSpacing": {
+                            "unit": "%",
+                            "value": 0
+                          },
+                          "color": "#626262"
+                        }
+                      }
+                    ]
+                  }
+                ],
+                "style": {
+                  "fills": [
+                    {
+                      "type": "solid",
+                      "color": "#ffffff"
+                    }
+                  ],
+                  "border": {
+                    "color": "#d7d7d2",
+                    "width": 1,
+                    "align": "inside",
+                    "dashed": false
+                  }
+                },
+                "layout": {
+                  "direction": "row",
+                  "gap": 12,
+                  "wrap": false,
+                  "padding": [
+                    16,
+                    16,
+                    16,
+                    16
+                  ],
+                  "justify": "start",
+                  "align": "center"
+                }
+              },
+              {
+                "kind": "box",
+                "id": "9:11",
+                "name": "textarea:message",
+                "x": 0,
+                "y": 0,
+                "width": 400,
+                "height": 120,
+                "sizing": {
+                  "h": "fixed",
+                  "v": "hug"
+                },
+                "absolute": false,
+                "role": {
+                  "type": "field",
+                  "control": "textarea",
+                  "name": "message",
+                  "rules": {}
+                },
+                "children": [
+                  {
+                    "kind": "text",
+                    "id": "9:10",
+                    "name": "Placeholder",
+                    "x": 0,
+                    "y": 0,
+                    "width": 360,
+                    "height": 24,
+                    "sizing": {
+                      "h": "fixed",
+                      "v": "hug"
+                    },
+                    "absolute": false,
+                    "style": {},
+                    "align": "left",
+                    "spans": [
+                      {
+                        "text": "Your message",
+                        "style": {
+                          "family": "Inter",
+                          "weight": 400,
+                          "italic": false,
+                          "size": 16,
+                          "lineHeight": "auto",
+                          "letterSpacing": {
+                            "unit": "%",
+                            "value": 0
+                          },
+                          "color": "#626262"
+                        }
+                      }
+                    ]
+                  }
+                ],
+                "style": {
+                  "fills": [
+                    {
+                      "type": "solid",
+                      "color": "#ffffff"
+                    }
+                  ],
+                  "border": {
+                    "color": "#d7d7d2",
+                    "width": 1,
+                    "align": "inside",
+                    "dashed": false
+                  }
+                },
+                "layout": {
+                  "direction": "row",
+                  "gap": 12,
+                  "wrap": false,
+                  "padding": [
+                    16,
+                    16,
+                    16,
+                    16
+                  ],
+                  "justify": "start",
+                  "align": "center"
+                }
+              },
+              {
+                "kind": "box",
+                "id": "9:18",
+                "name": "radio:reply",
+                "x": 0,
+                "y": 0,
+                "width": 400,
+                "height": 56,
+                "sizing": {
+                  "h": "fixed",
+                  "v": "hug"
+                },
+                "absolute": false,
+                "role": {
+                  "type": "field",
+                  "control": "radio",
+                  "name": "reply",
+                  "rules": {}
+                },
+                "children": [
+                  {
+                    "kind": "box",
+                    "id": "9:14",
+                    "name": "By email",
+                    "x": 0,
+                    "y": 0,
+                    "width": 400,
+                    "height": 56,
+                    "sizing": {
+                      "h": "fixed",
+                      "v": "hug"
+                    },
+                    "absolute": false,
+                    "children": [
+                      {
+                        "kind": "box",
+                        "id": "9:12",
+                        "name": "Box",
+                        "x": 0,
+                        "y": 0,
+                        "width": 20,
+                        "height": 20,
+                        "sizing": {
+                          "h": "fixed",
+                          "v": "fixed"
+                        },
+                        "absolute": false,
+                        "children": [],
+                        "style": {
+                          "border": {
+                            "color": "#080808",
+                            "width": 1,
+                            "align": "inside",
+                            "dashed": false
+                          }
+                        }
+                      },
+                      {
+                        "kind": "text",
+                        "id": "9:13",
+                        "name": "Option",
+                        "x": 0,
+                        "y": 0,
+                        "width": 360,
+                        "height": 24,
+                        "sizing": {
+                          "h": "fixed",
+                          "v": "hug"
+                        },
+                        "absolute": false,
+                        "style": {},
+                        "align": "left",
+                        "spans": [
+                          {
+                            "text": "By email",
+                            "style": {
+                              "family": "Inter",
+                              "weight": 400,
+                              "italic": false,
+                              "size": 16,
+                              "lineHeight": "auto",
+                              "letterSpacing": {
+                                "unit": "%",
+                                "value": 0
+                              },
+                              "color": "#080808"
+                            }
+                          }
+                        ]
+                      }
+                    ],
+                    "style": {},
+                    "layout": {
+                      "direction": "row",
+                      "gap": 12,
+                      "wrap": false,
+                      "padding": [
+                        16,
+                        16,
+                        16,
+                        16
+                      ],
+                      "justify": "start",
+                      "align": "center"
+                    }
+                  },
+                  {
+                    "kind": "box",
+                    "id": "9:17",
+                    "name": "By phone",
+                    "x": 0,
+                    "y": 0,
+                    "width": 400,
+                    "height": 56,
+                    "sizing": {
+                      "h": "fixed",
+                      "v": "hug"
+                    },
+                    "absolute": false,
+                    "children": [
+                      {
+                        "kind": "box",
+                        "id": "9:15",
+                        "name": "Box",
+                        "x": 0,
+                        "y": 0,
+                        "width": 20,
+                        "height": 20,
+                        "sizing": {
+                          "h": "fixed",
+                          "v": "fixed"
+                        },
+                        "absolute": false,
+                        "children": [],
+                        "style": {
+                          "border": {
+                            "color": "#080808",
+                            "width": 1,
+                            "align": "inside",
+                            "dashed": false
+                          }
+                        }
+                      },
+                      {
+                        "kind": "text",
+                        "id": "9:16",
+                        "name": "Option",
+                        "x": 0,
+                        "y": 0,
+                        "width": 360,
+                        "height": 24,
+                        "sizing": {
+                          "h": "fixed",
+                          "v": "hug"
+                        },
+                        "absolute": false,
+                        "style": {},
+                        "align": "left",
+                        "spans": [
+                          {
+                            "text": "By phone",
+                            "style": {
+                              "family": "Inter",
+                              "weight": 400,
+                              "italic": false,
+                              "size": 16,
+                              "lineHeight": "auto",
+                              "letterSpacing": {
+                                "unit": "%",
+                                "value": 0
+                              },
+                              "color": "#080808"
+                            }
+                          }
+                        ]
+                      }
+                    ],
+                    "style": {},
+                    "layout": {
+                      "direction": "row",
+                      "gap": 12,
+                      "wrap": false,
+                      "padding": [
+                        16,
+                        16,
+                        16,
+                        16
+                      ],
+                      "justify": "start",
+                      "align": "center"
+                    }
+                  }
+                ],
+                "style": {},
+                "layout": {
+                  "direction": "row",
+                  "gap": 24,
+                  "wrap": false,
+                  "padding": [
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  "justify": "start",
+                  "align": "start"
+                }
+              },
+              {
+                "kind": "box",
+                "id": "9:21",
+                "name": "checkbox:agree [required]",
+                "x": 0,
+                "y": 0,
+                "width": 400,
+                "height": 56,
+                "sizing": {
+                  "h": "fixed",
+                  "v": "hug"
+                },
+                "absolute": false,
+                "role": {
+                  "type": "field",
+                  "control": "checkbox",
+                  "name": "agree",
+                  "rules": {
+                    "required": true
+                  }
+                },
+                "children": [
+                  {
+                    "kind": "box",
+                    "id": "9:19",
+                    "name": "Box",
+                    "x": 0,
+                    "y": 0,
+                    "width": 20,
+                    "height": 20,
+                    "sizing": {
+                      "h": "fixed",
+                      "v": "fixed"
+                    },
+                    "absolute": false,
+                    "children": [],
+                    "style": {
+                      "border": {
+                        "color": "#080808",
+                        "width": 1,
+                        "align": "inside",
+                        "dashed": false
+                      }
+                    }
+                  },
+                  {
+                    "kind": "text",
+                    "id": "9:20",
+                    "name": "Consent",
+                    "x": 0,
+                    "y": 0,
+                    "width": 360,
+                    "height": 24,
+                    "sizing": {
+                      "h": "fixed",
+                      "v": "hug"
+                    },
+                    "absolute": false,
+                    "style": {},
+                    "align": "left",
+                    "spans": [
+                      {
+                        "text": "I agree to the terms",
+                        "style": {
+                          "family": "Inter",
+                          "weight": 400,
+                          "italic": false,
+                          "size": 16,
+                          "lineHeight": "auto",
+                          "letterSpacing": {
+                            "unit": "%",
+                            "value": 0
+                          },
+                          "color": "#080808"
+                        }
+                      }
+                    ]
+                  }
+                ],
+                "style": {},
+                "layout": {
+                  "direction": "row",
+                  "gap": 12,
+                  "wrap": false,
+                  "padding": [
+                    16,
+                    16,
+                    16,
+                    16
+                  ],
+                  "justify": "start",
+                  "align": "center"
+                }
+              },
+              {
+                "kind": "box",
+                "id": "9:23",
+                "name": "button:submit",
+                "x": 0,
+                "y": 0,
+                "width": 400,
+                "height": 56,
+                "sizing": {
+                  "h": "fixed",
+                  "v": "hug"
+                },
+                "absolute": false,
+                "role": {
+                  "type": "submit"
+                },
+                "children": [
+                  {
+                    "kind": "text",
+                    "id": "9:22",
+                    "name": "Label",
+                    "x": 0,
+                    "y": 0,
+                    "width": 360,
+                    "height": 24,
+                    "sizing": {
+                      "h": "fixed",
+                      "v": "hug"
+                    },
+                    "absolute": false,
+                    "style": {},
+                    "align": "left",
+                    "spans": [
+                      {
+                        "text": "Send",
+                        "style": {
+                          "family": "Inter",
+                          "weight": 400,
+                          "italic": false,
+                          "size": 16,
+                          "lineHeight": "auto",
+                          "letterSpacing": {
+                            "unit": "%",
+                            "value": 0
+                          },
+                          "color": "#ffffff"
+                        }
+                      }
+                    ]
+                  }
+                ],
+                "style": {
+                  "fills": [
+                    {
+                      "type": "solid",
+                      "color": "#080808"
+                    }
+                  ]
+                },
+                "layout": {
+                  "direction": "row",
+                  "gap": 12,
+                  "wrap": false,
+                  "padding": [
+                    16,
+                    16,
+                    16,
+                    16
+                  ],
+                  "justify": "start",
+                  "align": "center"
+                },
+                "link": {
+                  "type": "page",
+                  "route": "/about"
+                }
+              },
+              {
+                "kind": "box",
+                "id": "9:25",
+                "name": "state:error",
+                "x": 0,
+                "y": 0,
+                "width": 400,
+                "height": 56,
+                "sizing": {
+                  "h": "fixed",
+                  "v": "hug"
+                },
+                "absolute": false,
+                "role": {
+                  "type": "state",
+                  "state": "error"
+                },
+                "children": [
+                  {
+                    "kind": "text",
+                    "id": "9:24",
+                    "name": "Text",
+                    "x": 0,
+                    "y": 0,
+                    "width": 360,
+                    "height": 24,
+                    "sizing": {
+                      "h": "fixed",
+                      "v": "hug"
+                    },
+                    "absolute": false,
+                    "style": {},
+                    "align": "left",
+                    "spans": [
+                      {
+                        "text": "Something went wrong, try again",
+                        "style": {
+                          "family": "Inter",
+                          "weight": 400,
+                          "italic": false,
+                          "size": 16,
+                          "lineHeight": "auto",
+                          "letterSpacing": {
+                            "unit": "%",
+                            "value": 0
+                          },
+                          "color": "#dc2626"
+                        }
+                      }
+                    ]
+                  }
+                ],
+                "style": {},
+                "layout": {
+                  "direction": "row",
+                  "gap": 12,
+                  "wrap": false,
+                  "padding": [
+                    16,
+                    16,
+                    16,
+                    16
+                  ],
+                  "justify": "start",
+                  "align": "center"
+                }
+              }
+            ],
+            "style": {},
+            "layout": {
+              "direction": "col",
+              "gap": 16,
+              "wrap": false,
+              "padding": [
+                48,
+                0,
+                48,
+                0
+              ],
+              "justify": "start",
+              "align": "start"
+            }
           }
         ]
       }
@@ -166,29 +1662,118 @@
   ],
   "overlays": [
     {
-      "id": "3:1", "name": "Menu", "position": "top-right", "backdrop": "#00000080", "closeOnOutside": true,
+      "id": "3:1",
+      "name": "Menu",
+      "position": "top-right",
+      "backdrop": "#00000080",
+      "closeOnOutside": true,
       "root": {
-        "kind": "box", "id": "3:1", "name": "Menu — Open",
-        "x": 0, "y": 0, "width": 400, "height": 800,
-        "sizing": { "h": "fixed", "v": "fixed" }, "absolute": false,
-        "style": { "fills": [{ "type": "solid", "color": "#ffffff" }] },
-        "layout": { "direction": "col", "gap": 24, "wrap": false, "padding": [32, 32, 32, 32], "justify": "start", "align": "start" },
+        "kind": "box",
+        "id": "3:1",
+        "name": "Menu — Open",
+        "x": 0,
+        "y": 0,
+        "width": 400,
+        "height": 800,
+        "sizing": {
+          "h": "fixed",
+          "v": "fixed"
+        },
+        "absolute": false,
+        "style": {
+          "fills": [
+            {
+              "type": "solid",
+              "color": "#ffffff"
+            }
+          ]
+        },
+        "layout": {
+          "direction": "col",
+          "gap": 24,
+          "wrap": false,
+          "padding": [
+            32,
+            32,
+            32,
+            32
+          ],
+          "justify": "start",
+          "align": "start"
+        },
         "children": [
           {
-            "kind": "text", "id": "3:2", "name": "Close",
-            "x": 32, "y": 32, "width": 60, "height": 20,
-            "sizing": { "h": "hug", "v": "hug" }, "absolute": false, "style": {},
-            "link": { "type": "close" },
+            "kind": "text",
+            "id": "3:2",
+            "name": "Close",
+            "x": 32,
+            "y": 32,
+            "width": 60,
+            "height": 20,
+            "sizing": {
+              "h": "hug",
+              "v": "hug"
+            },
+            "absolute": false,
+            "style": {},
+            "link": {
+              "type": "close"
+            },
             "align": "left",
-            "spans": [{ "text": "Close ✕", "style": { "family": "Inter", "weight": 600, "italic": false, "size": 16, "lineHeight": "auto", "letterSpacing": { "unit": "%", "value": 0 }, "color": "#080808" } }]
+            "spans": [
+              {
+                "text": "Close ✕",
+                "style": {
+                  "family": "Inter",
+                  "weight": 600,
+                  "italic": false,
+                  "size": 16,
+                  "lineHeight": "auto",
+                  "letterSpacing": {
+                    "unit": "%",
+                    "value": 0
+                  },
+                  "color": "#080808"
+                }
+              }
+            ]
           },
           {
-            "kind": "text", "id": "3:3", "name": "About",
-            "x": 32, "y": 76, "width": 60, "height": 20,
-            "sizing": { "h": "hug", "v": "hug" }, "absolute": false, "style": {},
-            "link": { "type": "page", "route": "/about" },
+            "kind": "text",
+            "id": "3:3",
+            "name": "About",
+            "x": 32,
+            "y": 76,
+            "width": 60,
+            "height": 20,
+            "sizing": {
+              "h": "hug",
+              "v": "hug"
+            },
+            "absolute": false,
+            "style": {},
+            "link": {
+              "type": "page",
+              "route": "/about"
+            },
             "align": "left",
-            "spans": [{ "text": "About", "style": { "family": "Inter", "weight": 600, "italic": false, "size": 24, "lineHeight": "auto", "letterSpacing": { "unit": "%", "value": 0 }, "color": "#080808" } }]
+            "spans": [
+              {
+                "text": "About",
+                "style": {
+                  "family": "Inter",
+                  "weight": 600,
+                  "italic": false,
+                  "size": 24,
+                  "lineHeight": "auto",
+                  "letterSpacing": {
+                    "unit": "%",
+                    "value": 0
+                  },
+                  "color": "#080808"
+                }
+              }
+            ]
           }
         ]
       }

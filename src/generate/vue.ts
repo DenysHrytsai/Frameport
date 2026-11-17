@@ -1,8 +1,12 @@
 // IR nodes -> Vue template markup. Pure. File assembly lives in files.ts.
 
-import { childNodes, type IRBox, type IRLink, type IRNode, type IRText, type IRTextSpan, type IRWarning } from '../ir.ts'
+import { childNodes, type IRBox, type IRLink, type IRNode, type IRText, type IRWarning } from '../ir.ts'
 import { slugify } from '../slug.ts'
+import { type FormInfo, renderRole } from './forms.ts'
+import { type Attrs, attrs, escapeAttr, escapeJs, INDENT, textBody } from './markup.ts'
 import { type ClassContext, type Classes, isBleed, nodeClasses, ownClasses, placementClasses, textClasses } from './tailwind.ts'
+
+export { escapeText } from './markup.ts'
 
 export interface RenderContext extends ClassContext {
   warnings: IRWarning[]
@@ -10,9 +14,16 @@ export interface RenderContext extends ClassContext {
   anchors: Map<string, string> // node id -> element id, for "Scroll to" targets
   states: Set<string> // variant switch keys used in this file
   usesOverlay: boolean // this file opens or closes overlays
+  forms: Map<string, FormInfo> // forms rendered in this file (their script lines)
+  form?: FormInfo // the form whose layers are being rendered
+  replace: Map<string, Replacement> // node id -> renders instead of the node (form controls)
   registry?: Registry // reusable components (absent while rendering a component's own template)
   props?: PropCollector // set while rendering a component template: content becomes props
 }
+
+// Renders a node, at a position in the tree, through the normal pipeline.
+export type RenderAt = (node: IRNode, parent: IRBox | null, depth: number, opts?: NodeOptions) => string
+export type Replacement = (node: IRNode, parent: IRBox | null, depth: number) => string
 
 // ---------- reusable components ----------
 
@@ -58,7 +69,8 @@ function eligible(node: IRNode, ctx: RenderContext, insideLink: boolean): boolea
   let content = 0
   let ok = true
   const walk = (n: IRNode) => {
-    if (n.kind === 'switch' || ctx.anchors.has(n.id)) ok = false
+    // Interactive parts (switches, anchors, notation like form fields) stay where they are.
+    if (n.kind === 'switch' || ctx.anchors.has(n.id) || n.role) ok = false
     if (n.link && !NESTED_COMPONENT_LINKS.has(n.link.type)) ok = false
     if (n.kind === 'text') {
       content++
@@ -77,7 +89,7 @@ function eligible(node: IRNode, ctx: RenderContext, insideLink: boolean): boolea
 function componentTemplate(node: IRNode, parent: IRBox, ctx: RenderContext, parentBleed: boolean, insideLink: boolean) {
   if (!eligible(node, ctx, insideLink)) return null
   const props: PropCollector = { defs: [], values: [] }
-  const sub: RenderContext = { ...ctx, props, registry: undefined, warnings: [], states: new Set(), usesOverlay: false }
+  const sub: RenderContext = { ...ctx, props, registry: undefined, warnings: [], states: new Set(), usesOverlay: false, forms: new Map() }
   const template = renderNode(node, parent, 1, sub, parentBleed, false, { componentRoot: true })
   return { template, ...props }
 }
@@ -103,7 +115,6 @@ export function finalizeGroup(g: Group) {
   })
 }
 
-const escapeJs = (s: string) => `'${s.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`
 
 // Template with tokens replaced: props by name, constants by their value.
 export function fillTemplate(g: Group): string {
@@ -135,37 +146,6 @@ export function componentTag(prefix: string, file: string): string {
   return file.toLowerCase().startsWith(prefix.toLowerCase()) ? file : `${prefix}${file}`
 }
 
-// ---------- markup helpers ----------
-
-// Attribute value null = bare attribute (e.g. "@click.stop").
-type Attrs = Record<string, string | null>
-
-export const INDENT = '  '
-
-// Escapes template text; braces too, so "{{" is never read as interpolation.
-export function escapeText(s: string): string {
-  return s
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/{/g, '&#123;')
-    .replace(/}/g, '&#125;')
-}
-
-// Attribute values are never interpolated, so braces stay (directive expressions need them).
-export const escapeAttr = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
-
-export function attrs(c: Classes, extra: Attrs = {}): string {
-  const list = Object.entries(extra).map(([k, v]) => (v === null ? k : `${k}="${escapeAttr(v)}"`))
-  if (c.cls.length) list.push(`class="${c.cls.join(' ')}"`)
-  if (c.style) list.push(`style="${escapeAttr(c.style)}"`)
-  return list.length ? ` ${list.join(' ')}` : ''
-}
-
-// Figma line breaks: "\n" and the Unicode line separator (U+2028).
-const LINE_BREAK = new RegExp('\\r?\\n|\\u2028', 'g')
-
-const textBody = (s: string) => escapeText(s).replace(LINE_BREAK, '<br />')
 
 // ---------- links ----------
 
@@ -283,9 +263,13 @@ export function largestText(root: IRNode): IRText | null {
 // ---------- nodes ----------
 
 export interface NodeOptions {
-  tag?: string // element for a box root (section, header, footer)
+  tag?: string // element to use (section, header, form, label, button…)
   componentRoot?: boolean // rendering a component template: no placement classes, no nesting
   fileRoot?: boolean // root of a file (section, layout part): never replaced by a component
+  attrs?: Attrs // extra attributes on the element
+  cls?: string[] // extra classes
+  prepend?: string // markup placed first inside the element
+  skipRole?: boolean // the notation role is already being handled
 }
 
 export function renderNode(
@@ -293,6 +277,19 @@ export function renderNode(
   parentBleed = false, insideLink = false, opts: NodeOptions = {},
 ): string {
   const pad = INDENT.repeat(depth)
+
+  const replacement = ctx.replace.get(node.id)
+  if (replacement) return replacement(node, parent, depth)
+
+  // Notation (form, fields, …): handled in forms.ts, which renders back through here.
+  if (node.role && !opts.skipRole) {
+    const at: RenderAt = (n, p, d, o = {}) =>
+      n.id === node.id // the same layer (possibly a modified copy): don't handle its role again
+        ? renderNode(n, p, d, ctx, parentBleed, insideLink, { ...opts, ...o, skipRole: true })
+        : renderNode(n, p, d, ctx, false, insideLink, o)
+    const out = renderRole(node, parent, depth, ctx, at)
+    if (out !== null) return out
+  }
 
   if (node.kind === 'switch') {
     ctx.states.add(node.key)
@@ -324,9 +321,10 @@ export function renderNode(
     }
   }
 
-  const c = opts.componentRoot ? ownClasses(node, parent, ctx, parentBleed) : nodeClasses(node, parent, ctx, parentBleed)
+  const base = opts.componentRoot ? ownClasses(node, parent, ctx, parentBleed) : nodeClasses(node, parent, ctx, parentBleed)
+  const c: Classes = opts.cls ? { ...base, cls: [...base.cls, ...opts.cls] } : base
   const anchor = ctx.anchors.get(node.id)
-  const idAttr: Attrs = anchor ? { id: anchor } : {}
+  const idAttr: Attrs = { ...(anchor ? { id: anchor } : {}), ...opts.attrs }
 
   switch (node.kind) {
     case 'box': {
@@ -334,9 +332,10 @@ export function renderNode(
       const cl = node.link ? clickable(node.link, ctx, { asHandler: hasInnerLinks, stop: insideLink }) : null
       const tag = cl?.tag ?? opts.tag ?? 'div'
       const open = `${pad}<${tag}${attrs(cl ? withPointer(c) : c, { ...idAttr, ...cl?.attrs })}`
-      if (!node.children.length) return `${open} />`
+      if (!node.children.length && !opts.prepend) return `${open} />`
       const bleed = isBleed(node, parent, parentBleed, ctx.root !== 'overlay')
       const children = node.children.map((child) => renderNode(child, node, depth + 1, ctx, bleed, insideLink || !!node.link))
+      if (opts.prepend) children.unshift(`${pad}${INDENT}${opts.prepend}`)
       return [`${open}>`, ...children, `${pad}</${tag}>`].join('\n')
     }
 
@@ -369,12 +368,13 @@ export function renderNode(
     }
 
     case 'text':
-      return pad + renderText(node, c, ctx, insideLink, idAttr)
+      return pad + renderText(node, c, ctx, insideLink, idAttr, opts)
   }
 }
 
-function renderText(node: IRText, c: Classes, ctx: RenderContext, insideLink: boolean, idAttr: Attrs): string {
-  const tag = textTag(node, ctx)
+function renderText(node: IRText, c: Classes, ctx: RenderContext, insideLink: boolean, idAttr: Attrs, opts: NodeOptions = {}): string {
+  const tag = opts.tag ?? textTag(node, ctx)
+  const before = opts.prepend ?? ''
 
   if (node.spans.length === 1) {
     const [span] = node.spans
@@ -382,7 +382,7 @@ function renderText(node: IRText, c: Classes, ctx: RenderContext, insideLink: bo
     // In a component the text is a prop; line breaks arrive as "\n", so keep them visible.
     const tok = token(ctx, 'text', lastSegment(node.name), span.text)
     if (tok) own.cls.push('whitespace-pre-line')
-    const body = tok ?? textBody(span.text)
+    const body = before + (tok ?? textBody(span.text))
     const link = node.link ?? span.style.link
     if (!link) return `<${tag}${attrs(own, idAttr)}>${body}</${tag}>`
     const cl = clickable(link, ctx, { stop: insideLink })
@@ -401,7 +401,7 @@ function renderText(node: IRText, c: Classes, ctx: RenderContext, insideLink: bo
       return `<${sc.tag}${attrs({ cls: [...textClasses(span.style), 'cursor-pointer'] }, sc.attrs)}>${textBody(span.text)}</${sc.tag}>`
     })
     .join('')
-  if (!cl) return `<${tag}${attrs(c, idAttr)}>${inner}</${tag}>`
+  if (!cl) return `<${tag}${attrs(c, idAttr)}>${before}${inner}</${tag}>`
   return `<${cl.tag}${attrs(withPointer(c), { ...idAttr, ...cl.attrs })}>${inner}</${cl.tag}>`
 }
 
