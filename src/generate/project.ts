@@ -79,8 +79,6 @@ export function projectFiles(name: string, fonts: FontUsage[]): Record<string, s
       ],
     }),
 
-    'app/app.vue': '<template>\n  <NuxtPage />\n</template>\n',
-
     'app/assets/css/main.css': [
       '@import "tailwindcss";',
       '',
@@ -110,6 +108,9 @@ export function projectFiles(name: string, fonts: FontUsage[]): Record<string, s
       'Stack: Nuxt 4, TypeScript, Tailwind CSS v4.',
       '',
       '- `app/pages/` — one page per Figma frame (file-based routing)',
+      '- `app/layouts/default.vue` — header and footer shared by the pages',
+      '- `app/components/sections/` — the blocks of each page, one component per section',
+      '- `app/components/ui/` — blocks repeated across the design (cards, list items), with props',
       '- `app/components/overlays/` — frames opened as overlays in the prototype (menus, modals)',
       '- `app/assets/css/main.css` — Tailwind entry and theme (fonts)',
       '- `public/images/`, `public/icons/` — exported images and SVG icons',

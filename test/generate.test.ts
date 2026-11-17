@@ -68,11 +68,14 @@ test('prototype links: NuxtLink, back button, external link', () => {
 test('a clickable box with links inside becomes a click handler, inner links stop the click', () => {
   const inner = { ...text('More', 16), link: { type: 'page' as const, route: '/more' } }
   const card: IRBox = { ...root([inner]), id: 'card', name: 'Card', link: { type: 'page', route: '/product' } }
-  const index = generateProject({ pages: [page('/', 'desktop', [card])], warnings: [] }, {}, 'shop').files['app/pages/index.vue']
+  const { files } = generateProject({ pages: [page('/', 'desktop', [card])], warnings: [] }, {}, 'shop')
+  // A top-level block with content is a section component.
+  const section = files['app/components/sections/HomeCard.vue']
+  assert.match(files['app/pages/index.vue'], /<SectionsHomeCard \/>/)
 
-  assert.match(index, /<div role="link" tabindex="0" @click="navigateTo\('\/product'\)" @keydown.enter="navigateTo\('\/product'\)"/)
-  assert.match(index, /<NuxtLink to="\/more" @click.stop class=/)
-  assert.ok(!/<NuxtLink to="\/product"/.test(index))
+  assert.match(section, /<div role="link" tabindex="0" @click="navigateTo\('\/product'\)" @keydown.enter="navigateTo\('\/product'\)"/)
+  assert.match(section, /<NuxtLink to="\/more" @click.stop class=/)
+  assert.ok(!/<NuxtLink to="\/product"/.test(section))
 })
 
 test('overlays: page opens, overlay closes or swaps, Esc and backdrop close', () => {
@@ -91,20 +94,68 @@ test('overlays: page opens, overlay closes or swaps, Esc and backdrop close', ()
   const { files } = generateProject(doc, {}, 'shop')
   const index = files['app/pages/index.vue']
 
-  assert.match(index, /const overlay = ref<string \| null>\(null\)/)
+  // Shared state: any page, section or overlay can open and close overlays.
+  assert.match(index, /const overlay = useState<string \| null>\('overlay', \(\) => null\)/)
   assert.match(index, /<button type="button" @click="overlay = 'Menu'"/)
-  // Cart is only reachable from inside Menu, but the page must mount it too.
-  assert.match(index, /<OverlaysMenu v-if="overlay === 'Menu'" @close="overlay = null" @open="overlay = \$event" \/>/)
-  assert.match(index, /<OverlaysCart v-if="overlay === 'Cart'"/)
+
+  // Every overlay is mounted once, in app.vue, and closes on navigation.
+  const app = files['app/app.vue']
+  assert.match(app, /<OverlaysMenu v-if="overlay === 'Menu'" \/>/)
+  assert.match(app, /<OverlaysCart v-if="overlay === 'Cart'" \/>/)
+  assert.match(app, /watch\(\(\) => route.fullPath/)
 
   const menu = files['app/components/overlays/Menu.vue']
   assert.match(menu, /<Teleport to="body">/)
   assert.match(menu, /items-start justify-end/) // top-right
-  assert.match(menu, /bg-\[#00000080\]" @click="emit\('close'\)"|@click="emit\('close'\)"/)
-  assert.match(menu, /@click="\$emit\('close'\)"/)
-  assert.match(menu, /@click="\$emit\('open', 'Cart'\)"/)
+  assert.match(menu, /aria-hidden="true" @click="close\(\)" class="absolute inset-0 bg-\[#00000080\]"/)
+  assert.match(menu, /@click="overlay = null"/)
+  assert.match(menu, /@click="overlay = 'Cart'"/)
   assert.match(menu, /e.key === 'Escape'/)
   assert.match(menu, /class="relative w-100 max-w-full max-h-screen overflow-y-auto/)
+})
+
+test('shared header and footer move into the layout; other pages opt out', () => {
+  const header = (): IRBox => ({ ...root([text('Logo', 20), { ...text('Shop', 16), link: { type: 'page', route: '/shop' } }]), id: Math.random().toString(), name: 'Header', height: 80 })
+  const footer = (): IRBox => ({ ...root([text('© 2026', 14), text('Contacts', 14)]), id: Math.random().toString(), name: 'Footer', height: 200 })
+  const doc: IRDocument = {
+    pages: [
+      page('/', 'desktop', [header(), text('Welcome', 64), footer()]),
+      page('/shop', 'desktop', [header(), text('Shop', 64), footer()]),
+      page('/checkout', 'desktop', [text('Checkout', 64)]),
+    ],
+    warnings: [],
+  }
+  const { files } = generateProject(doc, {}, 'shop')
+  const layout = files['app/layouts/default.vue']
+
+  assert.match(layout, /<header [^>]*>[\s\S]*<main class="flex flex-1 flex-col">\s*<slot \/>\s*<\/main>[\s\S]*<footer /)
+  assert.ok(!files['app/pages/index.vue'].includes('Logo'))
+  assert.match(files['app/pages/index.vue'], /class="relative w-full flex-1/)
+  assert.match(files['app/pages/checkout.vue'], /definePageMeta\(\{ layout: false \}\)/)
+})
+
+test('repeated blocks become one UI component with props', () => {
+  const card = (title: string, price: string, route: string): IRBox => ({
+    ...root([{ ...text(title, 24), name: 'Product / Name' }, { ...text(price, 18), name: 'Product / Price' }, { ...text('Buy', 14), name: 'Action' }]),
+    id: title, name: `Product card / ${title}`, component: `Product card / ${title}`, width: 400, height: 200,
+    link: { type: 'page', route },
+  })
+  const grid: IRBox = {
+    ...root([card('Blue', '10 €', '/blue'), card('Red', '12 €', '/red')]), id: 'grid', name: 'Catalog',
+    layout: { direction: 'row', gap: 24, wrap: false, padding: [0, 0, 0, 0], justify: 'start', align: 'start' },
+  }
+  const { files } = generateProject({ pages: [page('/', 'desktop', [text('Title', 64), grid])], warnings: [] }, {}, 'shop')
+
+  const ui = files['app/components/ui/ProductCard.vue']
+  assert.ok(ui, Object.keys(files).join(', '))
+  assert.match(ui, /defineProps<\{ to: string; name: string; price: string \}>\(\)/)
+  assert.match(ui, /<NuxtLink :to="to"/)
+  assert.match(ui, />\{\{ name \}\}</)
+  assert.match(ui, />Buy</) // same in every copy: stays a constant
+
+  const section = files['app/components/sections/HomeCatalog.vue']
+  assert.match(section, /<UiProductCard to="\/blue" name="Blue" price="10 €" class="w-100 min-w-0[^"]*" \/>/)
+  assert.match(section, /<UiProductCard to="\/red" name="Red" price="12 €"/)
 })
 
 test('variant switch: one v-if branch per state, clicks set the state', () => {

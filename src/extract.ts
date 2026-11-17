@@ -183,7 +183,12 @@ async function extractNode(node: SceneNode, parent: SceneNode | null, warnings: 
     const n = await extractNode(c, node, warnings)
     if (n) kids.push(n)
   }
-  return { kind: 'box', ...b, layout: layout(node, warn), children: kids }
+  const box: IRBox = { kind: 'box', ...b, layout: layout(node, warn), children: kids }
+  if (node.type === 'INSTANCE') {
+    const main = await node.getMainComponentAsync()
+    if (main) box.component = main.parent?.type === 'COMPONENT_SET' ? main.parent.name : main.name
+  }
+  return box
 }
 
 // ---------- variants ("Change to") ----------

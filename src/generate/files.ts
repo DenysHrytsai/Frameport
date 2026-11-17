@@ -1,0 +1,240 @@
+// Assembles Vue files: pages, sections, the shared layout, overlays, app.vue, UI components. Pure.
+
+import type { IRBox, IRNode, IROverlay, IRPage, IRWarning } from '../ir.ts'
+import { nameSegments } from '../pages.ts'
+import { pascal } from '../slug.ts'
+import { nodeClasses } from './tailwind.ts'
+import {
+  anchorsFor, attrs, componentTag, fillTemplate, finalizeGroup, INDENT, largestText, renderNode,
+  type Group, type Registry, type RenderContext,
+} from './vue.ts'
+
+export interface Base {
+  assets: Record<string, string>
+  warnings: IRWarning[]
+  registry: Registry
+}
+
+// Header/footer shared by pages: moved into app/layouts/default.vue.
+export interface Shell {
+  root: IRBox // a page root that uses the layout (its background and parent context)
+  header?: IRNode
+  footer?: IRNode
+  pageIds: Set<string> // pages that use the layout; the rest get `layout: false`
+}
+
+const OVERLAY_STATE = "const overlay = useState<string | null>('overlay', () => null)"
+
+// ---------- layout detection ----------
+
+// Same design = same IR, ignoring node ids, the block's own position and where its
+// assets came from (identical logos in two frames are different nodes, same file).
+function signature(n: IRNode, assets: Record<string, string>): string {
+  return JSON.stringify({ ...n, x: 0, y: 0 }, (k, v) => (k === 'id' ? undefined : k === 'asset' ? (assets[v] ?? v) : v))
+}
+
+function mostCommon(sigs: (string | null)[]): string | null {
+  const counts = new Map<string, number>()
+  for (const s of sigs) if (s) counts.set(s, (counts.get(s) ?? 0) + 1)
+  let best: string | null = null
+  for (const [s, n] of counts) if (n >= 2 && (!best || n > counts.get(best)!)) best = s
+  return best
+}
+
+// The first and last blocks of the pages, when at least two pages share them exactly.
+export function detectShell(pages: IRPage[], assets: Record<string, string>): Shell | null {
+  const stacked = pages.filter((p) => p.root.layout?.direction === 'col' && p.root.children.length >= 2)
+  const edge = (p: IRPage, i: number) => {
+    const n = p.root.children[i < 0 ? p.root.children.length - 1 : i]
+    return n && !n.absolute ? signature(n, assets) : null
+  }
+  const h = mostCommon(stacked.map((p) => edge(p, 0)))
+  const f = mostCommon(stacked.map((p) => edge(p, -1)))
+
+  // Header and footer often differ in reach: a header with the active menu item marked
+  // varies per page while the footer doesn't. Take the parts that cover the most pages.
+  // ponytail: an "active item" variant still keeps the header in each page; detecting it
+  // and rendering it from the current route would let it join the layout too.
+  const options: [string | null, string | null][] = [[h, f], [null, f], [h, null]]
+  let best: { headerSig: string | null; footerSig: string | null; using: IRPage[] } | null = null
+  for (const [headerSig, footerSig] of options) {
+    if (!headerSig && !footerSig) continue
+    const using = stacked.filter((p) => (!headerSig || edge(p, 0) === headerSig) && (!footerSig || edge(p, -1) === footerSig))
+    if (using.length >= 2 && (!best || using.length > best.using.length)) best = { headerSig, footerSig, using }
+  }
+  if (!best) return null
+  const { headerSig, footerSig, using } = best
+  const root = using[0].root
+  return {
+    root,
+    header: headerSig ? root.children[0] : undefined,
+    footer: footerSig ? root.children[root.children.length - 1] : undefined,
+    pageIds: new Set(using.map((p) => p.id)),
+  }
+}
+
+// ---------- shared helpers ----------
+
+function context(base: Base, root: RenderContext['root'], page: IRNode | null): RenderContext {
+  return {
+    assets: base.assets,
+    warnings: base.warnings,
+    registry: base.registry,
+    root,
+    h1: page ? largestText(page) : null,
+    anchors: page ? anchorsFor(page) : new Map(),
+    states: new Set(),
+    usesOverlay: false,
+  }
+}
+
+function scriptLines(ctx: RenderContext, extra: string[] = [], overlayDeclared = false): string[] {
+  const lines = [...extra]
+  if (ctx.usesOverlay && !overlayDeclared) lines.push(OVERLAY_STATE)
+  lines.push(...[...ctx.states].sort().map((key) => `const ${key} = ref(0)`))
+  return lines
+}
+
+function sfc(script: string[], template: string): string {
+  const parts = script.length ? ['<script setup lang="ts">', ...script, '</script>', ''] : []
+  return [...parts, '<template>', template, '</template>', ''].join('\n')
+}
+
+function uniqueName(base: string, used: Set<string>): string {
+  let name = base
+  for (let n = 2; used.has(name); n++) name = `${base}${n}`
+  used.add(name)
+  return name
+}
+
+// "02 / Hero — Music" -> "HeroMusic": last segment, numbering dropped.
+function sectionName(name: string): string {
+  const segments = nameSegments(name).filter((s) => !/^\d+$/.test(s))
+  return pascal(segments[segments.length - 1] ?? '', 'Section')
+}
+
+// ---------- files ----------
+
+export function renderPage(page: IRPage, shell: Shell | null, base: Base, files: Record<string, string>): string {
+  const inLayout = !!shell?.pageIds.has(page.id)
+  const all = page.root.children
+  const children = inLayout ? all.slice(shell!.header ? 1 : 0, shell!.footer ? all.length - 1 : all.length) : all
+  const root: IRBox = { ...page.root, children }
+  const ctx = context(base, inLayout ? 'content' : 'page', page.root)
+  const pageName = pascal(page.title, 'Page')
+
+  // Every top-level block with content becomes a section component. One flat folder:
+  // Nuxt drops repeated words between nested folders and file names (Catalog/CatalogIntro.vue
+  // -> <SectionsCatalogIntro>), which would make tag names hard to predict.
+  const used = new Set<string>()
+  const lines = children.map((child) => {
+    if (child.kind !== 'box' || !child.children.length) return renderNode(child, root, 2, ctx, true)
+    const file = uniqueName(`${pageName}${sectionName(child.name)}`, used)
+    const sctx = context(base, ctx.root, page.root)
+    const body = renderNode(child, root, 1, sctx, true, false, { tag: 'section', fileRoot: true })
+    files[`app/components/sections/${file}.vue`] = sfc(scriptLines(sctx), body)
+    return `${INDENT.repeat(2)}<${componentTag('Sections', file)} />`
+  })
+
+  const open = `${INDENT}<div${attrs(nodeClasses(root, null, ctx))}`
+  const template = lines.length ? [`${open}>`, ...lines, `${INDENT}</div>`].join('\n') : `${open} />`
+  const meta = shell && !inLayout ? ['definePageMeta({ layout: false })'] : []
+  return sfc(scriptLines(ctx, [`useHead({ title: ${JSON.stringify(page.title)} })`, ...meta]), template)
+}
+
+export function renderLayout(shell: Shell, base: Base): string {
+  const ctx = context(base, 'page', shell.root)
+  ctx.h1 = null // headings belong to pages
+  const bg = shell.root.style.fills?.[0]
+  const wrapper = ['flex', 'min-h-screen', 'flex-col', ...(bg?.type === 'solid' ? [`bg-[${bg.color}]`] : [])]
+  const part = (n: IRNode | undefined, tag: string) => (n ? [renderNode(n, shell.root, 2, ctx, true, false, { tag, fileRoot: true })] : [])
+  const template = [
+    `${INDENT}<div${attrs({ cls: wrapper })}>`,
+    ...part(shell.header, 'header'),
+    `${INDENT.repeat(2)}<main class="flex flex-1 flex-col">`,
+    `${INDENT.repeat(3)}<slot />`,
+    `${INDENT.repeat(2)}</main>`,
+    ...part(shell.footer, 'footer'),
+    `${INDENT}</div>`,
+  ].join('\n')
+  return sfc(scriptLines(ctx), template)
+}
+
+const POSITION: Record<IROverlay['position'], string[]> = {
+  center: ['items-center', 'justify-center'],
+  'top-left': ['items-start', 'justify-start'],
+  'top-center': ['items-start', 'justify-center'],
+  'top-right': ['items-start', 'justify-end'],
+  'bottom-left': ['items-end', 'justify-start'],
+  'bottom-center': ['items-end', 'justify-center'],
+  'bottom-right': ['items-end', 'justify-end'],
+  manual: ['items-start', 'justify-start'],
+}
+
+// An overlay: teleported to <body>, fixed over the page, closes on Esc (and on backdrop click if set).
+export function renderOverlay(o: IROverlay, base: Base): string {
+  const ctx = context(base, 'overlay', null)
+  const content = renderNode(o.root, null, 3, ctx, false, false, { fileRoot: true })
+  const backdrop = ['absolute', 'inset-0', ...(o.backdrop ? [`bg-[${o.backdrop}]`] : [])]
+  const script = [
+    OVERLAY_STATE,
+    'const close = () => { overlay.value = null }',
+    "const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close() }",
+    "onMounted(() => window.addEventListener('keydown', onKey))",
+    "onBeforeUnmount(() => window.removeEventListener('keydown', onKey))",
+  ]
+  const template = [
+    `${INDENT}<Teleport to="body">`,
+    `${INDENT.repeat(2)}<div${attrs({ cls: ['fixed', 'inset-0', 'z-50', 'flex', ...POSITION[o.position]] }, { role: 'dialog', 'aria-modal': 'true' })}>`,
+    `${INDENT.repeat(3)}<div${attrs({ cls: backdrop }, { 'aria-hidden': 'true', ...(o.closeOnOutside ? { '@click': 'close()' } : {}) })} />`,
+    content,
+    `${INDENT.repeat(2)}</div>`,
+    `${INDENT}</Teleport>`,
+  ].join('\n')
+  return sfc(scriptLines(ctx, script, true), template)
+}
+
+// app.vue: layouts + pages, and every overlay mounted once, driven by shared state.
+export function renderApp(overlays: IROverlay[]): string {
+  if (!overlays.length) return sfc([], `${INDENT}<NuxtLayout>\n${INDENT.repeat(2)}<NuxtPage />\n${INDENT}</NuxtLayout>`)
+  const script = [
+    OVERLAY_STATE,
+    'const route = useRoute()',
+    '// Navigating away closes any open overlay.',
+    'watch(() => route.fullPath, () => { overlay.value = null })',
+  ]
+  const template = [
+    `${INDENT}<NuxtLayout>`,
+    `${INDENT.repeat(2)}<NuxtPage />`,
+    `${INDENT}</NuxtLayout>`,
+    ...overlays.map((o) => `${INDENT}<${componentTag('Overlays', o.name)} v-if="overlay === '${o.name}'" />`),
+  ].join('\n')
+  return sfc(script, template)
+}
+
+// ---------- UI components ----------
+
+// "Product card / Blue" + "Product card / Red" -> "ProductCard": the common name prefix.
+function groupName(nodes: IRNode[]): string {
+  const segs = nodes.map((n) => nameSegments((n.kind === 'box' && n.component) || n.name).filter((s) => !/^\d+$/.test(s)))
+  const common: string[] = []
+  for (let i = 0; segs.every((s) => s[i] !== undefined && s[i] === segs[0][i]); i++) common.push(segs[0][i])
+  const first = segs[0]
+  return pascal(common.length ? common.join(' ') : (first[first.length - 1] ?? ''), 'Block')
+}
+
+// Blocks that occur at least twice become components; give them names and props.
+export function nameGroups(registry: Registry) {
+  const used = new Set<string>()
+  for (const g of registry.groups.values()) {
+    if (g.instances.length < 2) continue
+    g.name = uniqueName(groupName(g.nodes), used)
+    finalizeGroup(g)
+  }
+}
+
+export function renderComponent(g: Group): string {
+  const props = g.propNames!.filter((p): p is string => !!p)
+  const script = props.length ? [`defineProps<{ ${props.map((p) => `${p}: string`).join('; ')} }>()`] : []
+  return sfc(script, fillTemplate(g))
+}

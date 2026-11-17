@@ -122,6 +122,7 @@ export interface IRLayout {
 
 export interface IRBox extends IRBase {
   kind: 'box'
+  component?: string // Figma component (or component set) name, for instances
   layout?: IRLayout // undefined: children are positioned absolutely
   children: IRNode[]
 }

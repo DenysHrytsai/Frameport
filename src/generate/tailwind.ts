@@ -19,7 +19,7 @@ import type { IRBox, IRNode, IRPaint, IRStyle, IRText, IRTextStyle } from '../ir
 
 export interface ClassContext {
   assets: Record<string, string> // asset key -> public URL
-  root?: 'page' | 'overlay' // what the root node is; default page
+  root?: 'page' | 'overlay' | 'content' // what the root node is; default page
 }
 
 export interface Classes {
@@ -55,21 +55,30 @@ export function isBleed(node: IRNode, parent: IRBox | null, parentBleed: boolean
 }
 
 export function nodeClasses(node: IRNode, parent: IRBox | null, ctx: ClassContext, parentBleed = false): Classes {
-  const cls: string[] = []
-  const overlayRoot = ctx.root === 'overlay'
-  const bleed = isBleed(node, parent, parentBleed, !overlayRoot)
+  const own = ownClasses(node, parent, ctx, parentBleed)
+  return { cls: [...new Set([...placementClasses(node, parent, ctx, parentBleed), ...own.cls])], style: own.style }
+}
 
-  if (!parent && overlayRoot) cls.push('relative', sp('w', node.width), 'max-w-full', 'max-h-screen', 'overflow-y-auto')
-  else if (!parent) cls.push('relative', 'w-full', 'min-h-screen')
-  else if (node.absolute) cls.push(...absolute(node, parent, parentBleed))
-  else {
-    // In-flow siblings of absolute nodes must be positioned too, or they'd paint underneath.
-    if (parent.children.some((c) => c.absolute)) cls.push('relative')
-    cls.push(...flow(node, parent))
+// Where the node sits in its parent: position and size. A reusable component leaves
+// these to the place it's used (they arrive through the `class` attribute).
+export function placementClasses(node: IRNode, parent: IRBox | null, ctx: ClassContext, parentBleed = false): string[] {
+  if (!parent) {
+    if (ctx.root === 'overlay') return ['relative', sp('w', node.width), 'max-w-full', 'max-h-screen', 'overflow-y-auto']
+    if (ctx.root === 'content') return ['relative', 'w-full', 'flex-1'] // page content inside a layout's <main>
+    return ['relative', 'w-full', 'min-h-screen']
   }
+  if (node.absolute) return absolute(node, parent, parentBleed)
+  // In-flow siblings of absolute nodes must be positioned too, or they'd paint underneath.
+  return [...(parent.children.some((c) => c.absolute) ? ['relative'] : []), ...flow(node, parent)]
+}
+
+// What the node looks like: layout, style, text.
+export function ownClasses(node: IRNode, parent: IRBox | null, ctx: ClassContext, parentBleed = false): Classes {
+  const cls: string[] = []
+  const bleed = isBleed(node, parent, parentBleed, ctx.root !== 'overlay')
 
   if (node.kind === 'box') {
-    if (node.children.some((c) => c.absolute) && parent && !node.absolute && !cls.includes('relative')) cls.push('relative')
+    if (node.children.some((c) => c.absolute) && !node.absolute) cls.push('relative')
     if (!parent && !node.layout) cls.push(sp('h', node.height))
     if (node.layout) cls.push(...layout(node, bleed))
   }

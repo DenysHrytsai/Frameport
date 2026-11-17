@@ -1,22 +1,146 @@
-// IR page/overlay -> Vue single-file component. Pure.
+// IR nodes -> Vue template markup. Pure. File assembly lives in files.ts.
 
-import { childNodes, type IRBox, type IRLink, type IRNode, type IROverlay, type IRPage, type IRText, type IRTextSpan, type IRWarning } from '../ir.ts'
+import { childNodes, type IRBox, type IRLink, type IRNode, type IRText, type IRTextSpan, type IRWarning } from '../ir.ts'
 import { slugify } from '../slug.ts'
-import { type ClassContext, type Classes, isBleed, nodeClasses, textClasses } from './tailwind.ts'
+import { type ClassContext, type Classes, isBleed, nodeClasses, ownClasses, placementClasses, textClasses } from './tailwind.ts'
 
-interface RenderContext extends ClassContext {
+export interface RenderContext extends ClassContext {
   warnings: IRWarning[]
   h1: IRText | null // the single <h1> of the page
-  scope: 'page' | 'overlay' // overlay actions call the page (emit) or set its state directly
   anchors: Map<string, string> // node id -> element id, for "Scroll to" targets
   states: Set<string> // variant switch keys used in this file
-  opened: Set<string> // overlays opened from this file
+  usesOverlay: boolean // this file opens or closes overlays
+  registry?: Registry // reusable components (absent while rendering a component's own template)
+  props?: PropCollector // set while rendering a component template: content becomes props
 }
+
+// ---------- reusable components ----------
+
+// While a candidate subtree is rendered as a template, every piece of content that may
+// differ between copies (text, image, link) becomes a token "@@<n>@@" with a recorded value.
+// Copies whose templates are equal are the same component; tokens become props.
+export interface PropDef {
+  kind: 'text' | 'attr' | 'expr' // text content, bound attribute (:src="x"), or JS expression
+  hint: string // prop name suggestion
+}
+
+interface PropCollector {
+  defs: PropDef[]
+  values: string[]
+}
+
+export interface Group {
+  template: string
+  defs: PropDef[]
+  instances: string[][] // prop values of every copy
+  nodes: IRNode[]
+  name?: string // component name, set by finalize
+  propNames?: (string | null)[] // null: same value everywhere, inlined as a constant
+  used?: boolean
+}
+
+export interface Registry {
+  mode: 'collect' | 'render'
+  groups: Map<string, Group> // template -> group
+}
+
+function token(ctx: RenderContext, kind: PropDef['kind'], hint: string, value: string): string | null {
+  if (!ctx.props) return null
+  ctx.props.defs.push({ kind, hint })
+  ctx.props.values.push(value)
+  return `@@${ctx.props.values.length - 1}@@`
+}
+
+const NESTED_COMPONENT_LINKS = new Set(['page', 'url', 'back'])
+
+function eligible(node: IRNode, ctx: RenderContext, insideLink: boolean): boolean {
+  if (node.kind !== 'box') return false
+  let content = 0
+  let ok = true
+  const walk = (n: IRNode) => {
+    if (n.kind === 'switch' || ctx.anchors.has(n.id)) ok = false
+    if (n.link && !NESTED_COMPONENT_LINKS.has(n.link.type)) ok = false
+    if (n.kind === 'text') {
+      content++
+      if (n.spans.some((s) => s.style.link && !NESTED_COMPONENT_LINKS.has(s.style.link.type))) ok = false
+    }
+    if (n.kind === 'image' || n.kind === 'svg') content++
+    childNodes(n).forEach(walk)
+  }
+  walk(node)
+  // Inside a clickable parent, inner links need @click.stop: a different template.
+  if (insideLink && containsLink(node)) return false
+  return ok && content >= 2
+}
+
+// The node rendered as a component template (no placement classes on its root), or null.
+function componentTemplate(node: IRNode, parent: IRBox, ctx: RenderContext, parentBleed: boolean, insideLink: boolean) {
+  if (!eligible(node, ctx, insideLink)) return null
+  const props: PropCollector = { defs: [], values: [] }
+  const sub: RenderContext = { ...ctx, props, registry: undefined, warnings: [], states: new Set(), usesOverlay: false }
+  const template = renderNode(node, parent, 1, sub, parentBleed, false, { componentRoot: true })
+  return { template, ...props }
+}
+
+const RESERVED_PROPS = new Set(['class', 'style', 'key', 'ref', 'is', 'slot'])
+
+const camel = (s: string) => {
+  const words = slugify(s).split('-').filter(Boolean)
+  return words.map((w, i) => (i ? w.charAt(0).toUpperCase() + w.slice(1) : w)).join('')
+}
+
+// Prop names and constants, once every copy has been seen.
+export function finalizeGroup(g: Group) {
+  const used = new Set<string>()
+  g.propNames = g.defs.map((def, i) => {
+    if (g.instances.every((values) => values[i] === g.instances[0][i])) return null
+    let base = camel(def.hint) || 'value'
+    if (/^[0-9]/.test(base) || RESERVED_PROPS.has(base)) base = `${base}Prop`
+    let name = base
+    for (let n = 2; used.has(name); n++) name = `${base}${n}`
+    used.add(name)
+    return name
+  })
+}
+
+const escapeJs = (s: string) => `'${s.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`
+
+// Template with tokens replaced: props by name, constants by their value.
+export function fillTemplate(g: Group): string {
+  const value = (i: number) => g.instances[0][i]
+  return g.template
+    .replace(/:([\w-]+)="@@(\d+)@@"/g, (_, attr: string, i: string) => {
+      const name = g.propNames![+i]
+      return name ? `:${attr}="${name}"` : `${attr}="${escapeAttr(value(+i))}"`
+    })
+    .replace(/@@(\d+)@@/g, (_, i: string) => {
+      const name = g.propNames![+i]
+      if (g.defs[+i].kind === 'text') return name ? `{{ ${name} }}` : textBody(value(+i))
+      return name ?? escapeAttr(escapeJs(value(+i)))
+    })
+}
+
+// <UiCard title="..." class="..."/> for one copy of a component.
+function componentUsage(g: Group, values: string[], placement: string[], pad: string): string {
+  const props: Attrs = {}
+  g.propNames!.forEach((name, i) => {
+    if (name) props[name] = values[i]
+  })
+  return `${pad}<${componentTag('Ui', g.name!)}${attrs({ cls: placement }, props)} />`
+}
+
+// The tag Nuxt auto-imports a component under: directory prefix + file name, except that a
+// file name already starting with the prefix isn't prefixed twice (ui/UiKit.vue -> <UiKit>).
+export function componentTag(prefix: string, file: string): string {
+  return file.toLowerCase().startsWith(prefix.toLowerCase()) ? file : `${prefix}${file}`
+}
+
+// ---------- markup helpers ----------
 
 // Attribute value null = bare attribute (e.g. "@click.stop").
 type Attrs = Record<string, string | null>
 
-const INDENT = '  '
+export const INDENT = '  '
 
 // Escapes template text; braces too, so "{{" is never read as interpolation.
 export function escapeText(s: string): string {
@@ -29,103 +153,19 @@ export function escapeText(s: string): string {
 }
 
 // Attribute values are never interpolated, so braces stay (directive expressions need them).
-const escapeAttr = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+export const escapeAttr = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
-function attrs(c: Classes, extra: Attrs = {}): string {
+export function attrs(c: Classes, extra: Attrs = {}): string {
   const list = Object.entries(extra).map(([k, v]) => (v === null ? k : `${k}="${escapeAttr(v)}"`))
   if (c.cls.length) list.push(`class="${c.cls.join(' ')}"`)
   if (c.style) list.push(`style="${escapeAttr(c.style)}"`)
   return list.length ? ` ${list.join(' ')}` : ''
 }
 
-// ---------- files ----------
+// Figma line breaks: "\n" and the Unicode line separator (U+2028).
+const LINE_BREAK = new RegExp('\\r?\\n|\\u2028', 'g')
 
-function context(base: ClassContext & { warnings: IRWarning[] }, root: IRBox, scope: RenderContext['scope']): RenderContext {
-  return {
-    ...base,
-    root: scope,
-    scope,
-    h1: scope === 'page' ? largestText(root) : null,
-    anchors: anchorsFor(root),
-    states: new Set(),
-    opened: new Set(),
-  }
-}
-
-// `let` refs for every variant switch used in the file.
-const stateRefs = (ctx: RenderContext) => [...ctx.states].sort().map((key) => `const ${key} = ref(0)`)
-
-export function renderPage(
-  page: IRPage,
-  base: ClassContext & { warnings: IRWarning[]; overlays?: IROverlay[] },
-): string {
-  const ctx = context(base, page.root, 'page')
-  const body = renderNode(page.root, null, 1, ctx)
-
-  // Overlays this page can open: directly, or from inside another overlay ("Swap overlay").
-  const overlays = base.overlays ?? []
-  const mounted = new Set(ctx.opened)
-  for (const name of mounted) {
-    const o = overlays.find((x) => x.name === name)
-    if (o) for (const next of overlaysOpenedBy(o.root)) mounted.add(next)
-  }
-  const mounts = [...mounted].map(
-    (name) => `${INDENT}<Overlays${name} v-if="overlay === '${name}'" @close="overlay = null" @open="overlay = $event" />`,
-  )
-
-  const script = [`useHead({ title: ${JSON.stringify(page.title)} })`, ...stateRefs(ctx)]
-  if (mounts.length) script.push('const overlay = ref<string | null>(null)')
-
-  // Overlays are mounted at the end of the page root (a page must keep a single root element).
-  const template = mounts.length ? insertBeforeLastLine(body, mounts.map((m) => INDENT + m)) : body
-  return ['<script setup lang="ts">', ...script, '</script>', '', '<template>', template, '</template>', ''].join('\n')
-}
-
-// An overlay: teleported to <body>, fixed over the page, closes on Esc (and on backdrop click if set).
-export function renderOverlay(overlay: IROverlay, base: ClassContext & { warnings: IRWarning[] }): string {
-  const ctx = context(base, overlay.root, 'overlay')
-  const content = renderNode(overlay.root, null, 3, ctx)
-  const backdrop: Attrs = { 'aria-hidden': 'true' }
-  if (overlay.closeOnOutside) backdrop['@click'] = "emit('close')"
-  const backdropCls = ['absolute', 'inset-0', ...(overlay.backdrop ? [`bg-[${overlay.backdrop}]`] : [])]
-
-  return [
-    '<script setup lang="ts">',
-    "const emit = defineEmits<{ close: []; open: [name: string] }>()",
-    "const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') emit('close') }",
-    "onMounted(() => window.addEventListener('keydown', onKey))",
-    "onBeforeUnmount(() => window.removeEventListener('keydown', onKey))",
-    ...stateRefs(ctx),
-    '</script>',
-    '',
-    '<template>',
-    `${INDENT}<Teleport to="body">`,
-    `${INDENT.repeat(2)}<div${attrs({ cls: ['fixed', 'inset-0', 'z-50', 'flex', ...POSITION[overlay.position]] }, { role: 'dialog', 'aria-modal': 'true' })}>`,
-    `${INDENT.repeat(3)}<div${attrs({ cls: backdropCls }, backdrop)} />`,
-    content,
-    `${INDENT.repeat(2)}</div>`,
-    `${INDENT}</Teleport>`,
-    '</template>',
-    '',
-  ].join('\n')
-}
-
-const POSITION: Record<IROverlay['position'], string[]> = {
-  center: ['items-center', 'justify-center'],
-  'top-left': ['items-start', 'justify-start'],
-  'top-center': ['items-start', 'justify-center'],
-  'top-right': ['items-start', 'justify-end'],
-  'bottom-left': ['items-end', 'justify-start'],
-  'bottom-center': ['items-end', 'justify-center'],
-  'bottom-right': ['items-end', 'justify-end'],
-  manual: ['items-start', 'justify-start'],
-}
-
-function insertBeforeLastLine(block: string, lines: string[]): string {
-  const all = block.split('\n')
-  if (all.length < 2) return block // a self-closing root has nowhere to put children
-  return [...all.slice(0, -1), ...lines, all[all.length - 1]].join('\n')
-}
+const textBody = (s: string) => escapeText(s).replace(LINE_BREAK, '<br />')
 
 // ---------- links ----------
 
@@ -134,23 +174,26 @@ interface Clickable {
   attrs: Attrs
 }
 
-// The JS a click runs, for links that aren't navigation.
-function action(link: IRLink, scope: RenderContext['scope']): string {
+// The JS a click runs (for buttons and click handlers). Overlays use shared state
+// (useState('overlay')), so any page, section or overlay can open and close them.
+function action(link: IRLink, ctx: RenderContext): string {
   switch (link.type) {
     case 'back':
       return '$router.back()'
     case 'page':
-      return `navigateTo('${link.route}')`
-    case 'url':
-      return `navigateTo(${JSON.stringify(link.url)}, { external: true${link.newTab ? ", open: { target: '_blank' }" : ''} })`
+      return `navigateTo(${token(ctx, 'expr', 'to', link.route) ?? escapeJs(link.route)})`
+    case 'url': {
+      const url = token(ctx, 'expr', 'href', link.url) ?? escapeJs(link.url)
+      return `navigateTo(${url}, { external: true${link.newTab ? ", open: { target: '_blank' }" : ''} })`
+    }
     case 'overlay':
-      return scope === 'page' ? `overlay = '${link.overlay}'` : `$emit('open', '${link.overlay}')`
+      return `overlay = ${escapeJs(link.overlay)}`
     case 'close':
-      return scope === 'page' ? 'overlay = null' : "$emit('close')"
+      return 'overlay = null'
     case 'state':
       return `${link.key} = ${link.value}`
     case 'scroll':
-      return `navigateTo('#${link.target}')` // only reached as a handler; target is already an anchor id
+      return `navigateTo('#${link.target}')`
   }
 }
 
@@ -158,23 +201,32 @@ function action(link: IRLink, scope: RenderContext['scope']): string {
 //  - normally a real link/button: <NuxtLink>, <a>, <button> (keyboard and screen readers for free)
 //  - asHandler: a <div> with a click handler, used when the element contains other links,
 //    because links can't be nested in HTML. Inner links then stop the click from bubbling.
-export function clickable(link: IRLink, { asHandler = false, stop = false, scope = 'page' as RenderContext['scope'] } = {}): Clickable {
+function clickable(link: IRLink, ctx: RenderContext, { asHandler = false, stop = false } = {}): Clickable {
+  if (link.type === 'overlay' || link.type === 'close') ctx.usesOverlay = true
+  if (link.type === 'state') ctx.states.add(link.key)
+  if (link.type === 'scroll') link = { type: 'scroll', target: ctx.anchors.get(link.target) ?? link.target }
+
   const click = stop ? '@click.stop' : '@click'
   if (asHandler) {
-    const run = action(link, scope)
+    const run = action(link, ctx)
     const role = link.type === 'page' || link.type === 'url' || link.type === 'scroll' ? 'link' : 'button'
     return { tag: 'div', attrs: { role, tabindex: '0', [click]: run, '@keydown.enter': run } }
   }
   const stopAttr: Attrs = stop ? { '@click.stop': null } : {}
-  if (link.type === 'page') return { tag: 'NuxtLink', attrs: { to: link.route, ...stopAttr } }
+  if (link.type === 'page') {
+    const t = token(ctx, 'attr', 'to', link.route)
+    return { tag: 'NuxtLink', attrs: { ...(t ? { ':to': t } : { to: link.route }), ...stopAttr } }
+  }
   if (link.type === 'scroll') return { tag: 'a', attrs: { href: `#${link.target}`, ...stopAttr } }
   if (link.type === 'url') {
-    return { tag: 'a', attrs: { href: link.url, ...(link.newTab ? { target: '_blank', rel: 'noopener noreferrer' } : {}), ...stopAttr } }
+    const t = token(ctx, 'attr', 'href', link.url)
+    const target: Attrs = link.newTab ? { target: '_blank', rel: 'noopener noreferrer' } : {}
+    return { tag: 'a', attrs: { ...(t ? { ':href': t } : { href: link.url }), ...target, ...stopAttr } }
   }
-  return { tag: 'button', attrs: { type: 'button', [click]: action(link, scope) } }
+  return { tag: 'button', attrs: { type: 'button', [click]: action(link, ctx) } }
 }
 
-function containsLink(n: IRNode): boolean {
+export function containsLink(n: IRNode): boolean {
   if (n.link) return true
   if (n.kind === 'text') return n.spans.some((s) => s.style.link)
   return childNodes(n).some(containsLink)
@@ -182,19 +234,7 @@ function containsLink(n: IRNode): boolean {
 
 const withPointer = (c: Classes): Classes => ({ ...c, cls: [...c.cls, 'cursor-pointer'] })
 
-// Resolve link details that depend on the file being rendered.
-function resolve(link: IRLink, ctx: RenderContext): IRLink {
-  if (link.type === 'overlay') ctx.opened.add(link.overlay)
-  if (link.type === 'state') ctx.states.add(link.key)
-  if (link.type === 'scroll') return { type: 'scroll', target: ctx.anchors.get(link.target) ?? link.target }
-  return link
-}
-
-function click(link: IRLink, ctx: RenderContext, opts: { asHandler?: boolean; stop?: boolean } = {}): Clickable {
-  return clickable(resolve(link, ctx), { ...opts, scope: ctx.scope })
-}
-
-// ---------- scroll anchors ----------
+// ---------- page-level analysis ----------
 
 function scrollTargets(n: IRNode, out: Set<string>) {
   if (n.link?.type === 'scroll') out.add(n.link.target)
@@ -203,7 +243,7 @@ function scrollTargets(n: IRNode, out: Set<string>) {
 }
 
 // Readable, unique element ids for every "Scroll to" target in the tree.
-function anchorsFor(root: IRBox): Map<string, string> {
+export function anchorsFor(root: IRNode): Map<string, string> {
   const targets = new Set<string>()
   scrollTargets(root, targets)
   const anchors = new Map<string, string>()
@@ -223,112 +263,7 @@ function anchorsFor(root: IRBox): Map<string, string> {
   return anchors
 }
 
-// ---------- nodes ----------
-
-function renderNode(node: IRNode, parent: IRBox | null, depth: number, ctx: RenderContext, parentBleed = false, insideLink = false): string {
-  const pad = INDENT.repeat(depth)
-
-  if (node.kind === 'switch') {
-    ctx.states.add(node.key)
-    return node.states
-      .map((state, i) => {
-        const cond = i === 0 ? `v-if="${node.key} === 0"` : `v-else-if="${node.key} === ${i}"`
-        return [`${pad}<template ${cond}>`, renderNode(state, parent, depth + 1, ctx, parentBleed, insideLink), `${pad}</template>`].join('\n')
-      })
-      .join('\n')
-  }
-
-  const c = nodeClasses(node, parent, ctx, parentBleed)
-  const anchor = ctx.anchors.get(node.id)
-  const idAttr: Attrs = anchor ? { id: anchor } : {}
-
-  switch (node.kind) {
-    case 'box': {
-      const hasInnerLinks = node.children.some(containsLink)
-      const cl = node.link ? click(node.link, ctx, { asHandler: hasInnerLinks, stop: insideLink }) : null
-      const tag = cl?.tag ?? 'div'
-      const open = `${pad}<${tag}${attrs(cl ? withPointer(c) : c, { ...idAttr, ...cl?.attrs })}`
-      if (!node.children.length) return `${open} />`
-      const bleed = isBleed(node, parent, parentBleed, ctx.root !== 'overlay')
-      const children = node.children.map((child) => renderNode(child, node, depth + 1, ctx, bleed, insideLink || !!node.link))
-      return [`${open}>`, ...children, `${pad}</${tag}>`].join('\n')
-    }
-
-    case 'image':
-    case 'svg': {
-      const src = ctx.assets[node.asset]
-      if (!src) {
-        ctx.warnings.push({ nodeId: node.id, nodeName: node.name, message: 'Asset is missing; rendered as a placeholder.' })
-        return `${pad}<div${attrs({ ...c, cls: [...c.cls, 'bg-[#d4d4d8]'] }, idAttr)} />`
-      }
-      // Icons are decorative by default; images get their layer name as alt text.
-      const alt = node.kind === 'svg' ? '' : altText(node.name)
-      if (!node.link) return `${pad}<img${attrs(c, { ...idAttr, src, alt })} />`
-
-      // Linked image: the link takes the box, the image fills it. Icon links get a name for screen readers.
-      const cl = click(node.link, ctx, { stop: insideLink })
-      const fit = c.cls.filter((x) => x.startsWith('object-'))
-      const wrapper = withPointer({ ...c, cls: c.cls.filter((x) => !x.startsWith('object-')) })
-      return [
-        `${pad}<${cl.tag}${attrs(wrapper, { ...idAttr, ...cl.attrs, 'aria-label': altText(node.name) })}>`,
-        `${pad}${INDENT}<img${attrs({ cls: ['block', 'size-full', ...fit] }, { src, alt })} />`,
-        `${pad}</${cl.tag}>`,
-      ].join('\n')
-    }
-
-    case 'text':
-      return pad + renderText(node, c, ctx, insideLink, idAttr)
-  }
-}
-
-function renderText(node: IRText, c: Classes, ctx: RenderContext, insideLink: boolean, idAttr: Attrs): string {
-  const tag = textTag(node, ctx)
-
-  if (node.spans.length === 1) {
-    const [span] = node.spans
-    const own = { ...c, cls: [...c.cls, ...textClasses(span.style)] }
-    const link = node.link ?? span.style.link
-    if (!link) return `<${tag}${attrs(own, idAttr)}>${spanBody(span)}</${tag}>`
-    const cl = click(link, ctx, { stop: insideLink })
-    // A paragraph simply becomes the link; a heading keeps its tag and wraps the link.
-    if (tag === 'p') return `<${cl.tag}${attrs(withPointer(own), { ...idAttr, ...cl.attrs })}>${spanBody(span)}</${cl.tag}>`
-    return `<${tag}${attrs(own, idAttr)}><${cl.tag}${attrs({ cls: ['cursor-pointer'] }, cl.attrs)}>${spanBody(span)}</${cl.tag}></${tag}>`
-  }
-
-  const hasSpanLinks = node.spans.some((s) => s.style.link)
-  const cl = node.link ? click(node.link, ctx, { asHandler: hasSpanLinks, stop: insideLink }) : null
-  const inner = node.spans
-    .map((span) => {
-      const l = span.style.link
-      if (!l) return `<span${attrs({ cls: textClasses(span.style) })}>${spanBody(span)}</span>`
-      const sc = click(l, ctx, { stop: insideLink || !!cl })
-      return `<${sc.tag}${attrs({ cls: [...textClasses(span.style), 'cursor-pointer'] }, sc.attrs)}>${spanBody(span)}</${sc.tag}>`
-    })
-    .join('')
-  if (!cl) return `<${tag}${attrs(c, idAttr)}>${inner}</${tag}>`
-  return `<${cl.tag}${attrs(withPointer(c), { ...idAttr, ...cl.attrs })}>${inner}</${cl.tag}>`
-}
-
-// Figma line breaks: "\n" and the Unicode line separator (U+2028).
-const LINE_BREAK = new RegExp('\\r?\\n|\\u2028', 'g')
-
-function spanBody(span: IRTextSpan): string {
-  return escapeText(span.text).replace(LINE_BREAK, '<br />')
-}
-
-function altText(name: string): string {
-  const parts = name.split('/')
-  return parts[parts.length - 1].trim()
-}
-
-// ponytail: heading levels by font size; semantic hints from layer names can refine this later.
-function textTag(node: IRText, ctx: RenderContext): string {
-  if (node === ctx.h1) return 'h1'
-  const size = Math.max(...node.spans.map((s) => s.style.size))
-  return size >= 32 ? 'h2' : size >= 24 ? 'h3' : 'p'
-}
-
-function largestText(root: IRBox): IRText | null {
+export function largestText(root: IRNode): IRText | null {
   let best: IRText | null = null
   let bestSize = 0
   const walk = (n: IRNode) => {
@@ -345,14 +280,139 @@ function largestText(root: IRBox): IRText | null {
   return best
 }
 
-// Overlay names opened by links anywhere in the tree.
-export function overlaysOpenedBy(root: IRNode): string[] {
-  const out = new Set<string>()
-  const walk = (n: IRNode) => {
-    if (n.link?.type === 'overlay') out.add(n.link.overlay)
-    if (n.kind === 'text') for (const s of n.spans) if (s.style.link?.type === 'overlay') out.add(s.style.link.overlay)
-    childNodes(n).forEach(walk)
+// ---------- nodes ----------
+
+export interface NodeOptions {
+  tag?: string // element for a box root (section, header, footer)
+  componentRoot?: boolean // rendering a component template: no placement classes, no nesting
+  fileRoot?: boolean // root of a file (section, layout part): never replaced by a component
+}
+
+export function renderNode(
+  node: IRNode, parent: IRBox | null, depth: number, ctx: RenderContext,
+  parentBleed = false, insideLink = false, opts: NodeOptions = {},
+): string {
+  const pad = INDENT.repeat(depth)
+
+  if (node.kind === 'switch') {
+    ctx.states.add(node.key)
+    return node.states
+      .map((state, i) => {
+        const cond = i === 0 ? `v-if="${node.key} === 0"` : `v-else-if="${node.key} === ${i}"`
+        return [`${pad}<template ${cond}>`, renderNode(state, parent, depth + 1, ctx, parentBleed, insideLink), `${pad}</template>`].join('\n')
+      })
+      .join('\n')
   }
-  walk(root)
-  return [...out]
+
+  // Repeated blocks become components: count copies first ("collect"), then use them ("render").
+  if (parent && ctx.registry && !opts.componentRoot && !opts.fileRoot) {
+    const t = componentTemplate(node, parent, ctx, parentBleed, insideLink)
+    if (t) {
+      const reg = ctx.registry
+      if (reg.mode === 'collect') {
+        const g = reg.groups.get(t.template) ?? { template: t.template, defs: t.defs, instances: [], nodes: [] }
+        g.instances.push(t.values)
+        g.nodes.push(node)
+        reg.groups.set(t.template, g)
+      } else {
+        const g = reg.groups.get(t.template)
+        if (g?.name) {
+          g.used = true
+          return componentUsage(g, t.values, placementClasses(node, parent, ctx, parentBleed), pad)
+        }
+      }
+    }
+  }
+
+  const c = opts.componentRoot ? ownClasses(node, parent, ctx, parentBleed) : nodeClasses(node, parent, ctx, parentBleed)
+  const anchor = ctx.anchors.get(node.id)
+  const idAttr: Attrs = anchor ? { id: anchor } : {}
+
+  switch (node.kind) {
+    case 'box': {
+      const hasInnerLinks = node.children.some(containsLink)
+      const cl = node.link ? clickable(node.link, ctx, { asHandler: hasInnerLinks, stop: insideLink }) : null
+      const tag = cl?.tag ?? opts.tag ?? 'div'
+      const open = `${pad}<${tag}${attrs(cl ? withPointer(c) : c, { ...idAttr, ...cl?.attrs })}`
+      if (!node.children.length) return `${open} />`
+      const bleed = isBleed(node, parent, parentBleed, ctx.root !== 'overlay')
+      const children = node.children.map((child) => renderNode(child, node, depth + 1, ctx, bleed, insideLink || !!node.link))
+      return [`${open}>`, ...children, `${pad}</${tag}>`].join('\n')
+    }
+
+    case 'image':
+    case 'svg': {
+      const url = ctx.assets[node.asset]
+      if (!url) {
+        if (!ctx.props) ctx.warnings.push({ nodeId: node.id, nodeName: node.name, message: 'Asset is missing; rendered as a placeholder.' })
+        return `${pad}<div${attrs({ ...c, cls: [...c.cls, 'bg-[#d4d4d8]'] }, idAttr)} />`
+      }
+      const srcTok = token(ctx, 'attr', 'image', url)
+      const src: Attrs = srcTok ? { ':src': srcTok } : { src: url }
+      // Icons are decorative by default; images get their layer name as alt text.
+      const altText = node.kind === 'svg' ? '' : lastSegment(node.name)
+      const altTok = altText ? token(ctx, 'attr', 'imageAlt', altText) : null
+      const alt: Attrs = altTok ? { ':alt': altTok } : { alt: altText }
+      if (!node.link) return `${pad}<img${attrs(c, { ...idAttr, ...src, ...alt })} />`
+
+      // Linked image: the link takes the box, the image fills it. Icon links get a name for screen readers.
+      const cl = clickable(node.link, ctx, { stop: insideLink })
+      const fit = c.cls.filter((x) => x.startsWith('object-'))
+      const wrapper = withPointer({ ...c, cls: c.cls.filter((x) => !x.startsWith('object-')) })
+      const labelTok = token(ctx, 'attr', 'label', lastSegment(node.name))
+      const label: Attrs = labelTok ? { ':aria-label': labelTok } : { 'aria-label': lastSegment(node.name) }
+      return [
+        `${pad}<${cl.tag}${attrs(wrapper, { ...idAttr, ...cl.attrs, ...label })}>`,
+        `${pad}${INDENT}<img${attrs({ cls: ['block', 'size-full', ...fit] }, { ...src, ...alt })} />`,
+        `${pad}</${cl.tag}>`,
+      ].join('\n')
+    }
+
+    case 'text':
+      return pad + renderText(node, c, ctx, insideLink, idAttr)
+  }
+}
+
+function renderText(node: IRText, c: Classes, ctx: RenderContext, insideLink: boolean, idAttr: Attrs): string {
+  const tag = textTag(node, ctx)
+
+  if (node.spans.length === 1) {
+    const [span] = node.spans
+    const own: Classes = { ...c, cls: [...c.cls, ...textClasses(span.style)] }
+    // In a component the text is a prop; line breaks arrive as "\n", so keep them visible.
+    const tok = token(ctx, 'text', lastSegment(node.name), span.text)
+    if (tok) own.cls.push('whitespace-pre-line')
+    const body = tok ?? textBody(span.text)
+    const link = node.link ?? span.style.link
+    if (!link) return `<${tag}${attrs(own, idAttr)}>${body}</${tag}>`
+    const cl = clickable(link, ctx, { stop: insideLink })
+    // A paragraph simply becomes the link; a heading keeps its tag and wraps the link.
+    if (tag === 'p') return `<${cl.tag}${attrs(withPointer(own), { ...idAttr, ...cl.attrs })}>${body}</${cl.tag}>`
+    return `<${tag}${attrs(own, idAttr)}><${cl.tag}${attrs({ cls: ['cursor-pointer'] }, cl.attrs)}>${body}</${cl.tag}></${tag}>`
+  }
+
+  const hasSpanLinks = node.spans.some((s) => s.style.link)
+  const cl = node.link ? clickable(node.link, ctx, { asHandler: hasSpanLinks, stop: insideLink }) : null
+  const inner = node.spans
+    .map((span) => {
+      const l = span.style.link
+      if (!l) return `<span${attrs({ cls: textClasses(span.style) })}>${textBody(span.text)}</span>`
+      const sc = clickable(l, ctx, { stop: insideLink || !!cl })
+      return `<${sc.tag}${attrs({ cls: [...textClasses(span.style), 'cursor-pointer'] }, sc.attrs)}>${textBody(span.text)}</${sc.tag}>`
+    })
+    .join('')
+  if (!cl) return `<${tag}${attrs(c, idAttr)}>${inner}</${tag}>`
+  return `<${cl.tag}${attrs(withPointer(c), { ...idAttr, ...cl.attrs })}>${inner}</${cl.tag}>`
+}
+
+function lastSegment(name: string): string {
+  const parts = name.split('/')
+  return parts[parts.length - 1].trim()
+}
+
+// ponytail: heading levels by font size; semantic hints from layer names can refine this later.
+function textTag(node: IRText, ctx: RenderContext): string {
+  if (node === ctx.h1) return 'h1'
+  const size = Math.max(...node.spans.map((s) => s.style.size))
+  return size >= 32 ? 'h2' : size >= 24 ? 'h3' : 'p'
 }
