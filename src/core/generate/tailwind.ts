@@ -143,7 +143,8 @@ function bleedAxis(node: IRNode, parent: IRBox, con: string, hasSize: boolean, r
   // width. Text and boxes sit between equal insets, so on a narrow screen they get narrower and
   // keep their margins; images keep their size.
   const half = parent.width / 2
-  const centered = same(node.x + node.width / 2, half)
+  // 1px slack: a 65px-wide text at x=687 in 1440 is centered by eye.
+  const centered = Math.abs(node.x + node.width / 2 - half) <= 1
   if (centered && !replaced) {
     const inset = `max(${num(node.x)}px, calc(50% - ${num(half - node.x)}px))`
     return [arb('left', inset), arb('right', inset), ...(hasSize ? [] : ['mx-auto', 'w-fit'])]

@@ -242,6 +242,17 @@ test('repeated blocks become one UI component with props', () => {
   assert.match(section, /<UiProductCard to="\/red" name="Red" price="12 €"/)
 })
 
+test('a page frame that hugs its content still has full-width sections', () => {
+  const section: IRBox = { ...root([text('Hello', 32), text('World', 16)]), id: 'hero', name: 'Hero', height: 400 }
+  const p = page('/', 'desktop', [text('Title', 64), section])
+  p.root.sizing = { h: 'hug', v: 'hug' }
+  const { files } = generateProject({ pages: [p], warnings: [] }, {}, 'shop')
+  const hero = files['app/components/sections/HomeHero.vue']
+  assert.ok(hero, Object.keys(files).join(', '))
+  assert.match(hero, /<section class="w-full /)
+  assert.ok(!hero.includes('w-360'), hero)
+})
+
 test('a prop named after a number is still a valid identifier', () => {
   const card = (price: string): IRBox => ({
     ...root([text('Chair', 24), { ...text(price, 18), name: price }]),

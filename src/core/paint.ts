@@ -28,3 +28,11 @@ export function gradientAngle(t: Transform | number[][], width: number, height: 
   const dy = (p1.y - p0.y) * height
   return Math.round(((Math.atan2(dx, -dy) * 180) / Math.PI + 360) % 360)
 }
+
+// White in multiply mode changes nothing underneath (icon sets put it behind every glyph),
+// but drawn as a normal fill it's an opaque white square.
+export const isNoopMultiply = (blendMode: string | undefined, hex: string) => blendMode === 'MULTIPLY' && /^#ffffff/i.test(hex)
+
+// The same no-op layers in an exported SVG: <rect fill="white" style="mix-blend-mode:multiply"/>.
+export const stripNoopMultiply = (svg: string) =>
+  svg.replace(/<rect\b[^>]*>/g, (tag) => (/fill="(white|#fff|#ffffff)"/i.test(tag) && /mix-blend-mode:\s*multiply/.test(tag) ? '' : tag))

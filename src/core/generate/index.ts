@@ -53,7 +53,9 @@ export function generateProject(
   name: string,
 ): { files: Record<string, string>; warnings: IRWarning[] } {
   // One page per route; with two designs (mobile + desktop) it's responsive.
-  const pages = pairPages(doc.pages)
+  // A page spans the screen whatever the frame's own sizing: a page frame that hugs its
+  // content in Figma must not pass "hug" on to its sections (they'd keep the design width).
+  const pages = pairPages(doc.pages.map((p) => ({ ...p, root: { ...p.root, sizing: { ...p.root.sizing, h: 'fixed' as const } } })))
   const overlays = doc.overlays ?? []
   const warnings: IRWarning[] = [...doc.warnings]
   // Header/footer are looked for in the wide designs; the narrow ones are matched to them.

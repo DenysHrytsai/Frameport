@@ -3,6 +3,7 @@
 import { fnv1a, imageExt } from '../core/hash.ts'
 import { childNodes, type IRNode, type IRWarning } from '../core/ir.ts'
 import { titleOf } from '../core/pages.ts'
+import { stripNoopMultiply } from '../core/paint.ts'
 import { slugify } from '../core/slug.ts'
 
 export interface Assets {
@@ -39,7 +40,7 @@ async function load(key: string): Promise<{ data: Uint8Array | string; ext: stri
 
   const node = await figma.getNodeByIdAsync(id)
   if (!node || !('exportAsync' in node)) throw new Error('layer not found')
-  if (kind === 'svg') return { data: await node.exportAsync({ format: 'SVG_STRING' }), ext: 'svg', dir: 'icons' }
+  if (kind === 'svg') return { data: stripNoopMultiply(await node.exportAsync({ format: 'SVG_STRING' })), ext: 'svg', dir: 'icons' }
   // 2x so raster renders stay sharp on retina screens.
   return { data: await node.exportAsync({ format: 'PNG', constraint: { type: 'SCALE', value: 2 } }), ext: 'png', dir: 'images' }
 }

@@ -23,7 +23,7 @@ import {
 } from '../core/ir.ts'
 import { parseNotation } from '../core/notation.ts'
 import { planPages, titleOf } from '../core/pages.ts'
-import { gradientAngle, toHex } from '../core/paint.ts'
+import { gradientAngle, isNoopMultiply, toHex } from '../core/paint.ts'
 import { pascal } from '../core/slug.ts'
 
 type Warn = (message: string, category?: WarningCategory) => void
@@ -523,6 +523,8 @@ function paints(list: readonly Paint[] | PluginAPI['mixed'], node: SceneNode, wa
     if (p.visible === false) continue
     const opacity = p.opacity ?? 1
     if (p.type === 'SOLID') {
+      if (isNoopMultiply(p.blendMode, toHex(p.color, opacity))) continue
+
       out.push({ type: 'solid', color: toHex(p.color, opacity) })
     } else if (p.type === 'GRADIENT_LINEAR') {
       out.push({
