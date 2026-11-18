@@ -1,6 +1,7 @@
 // Design checks for the plugin panel: what will be approximated, what the designer may want to fix.
 // Hints only: nothing here changes what Frameport generates. Pure.
 
+import { fontSource, fontWarning } from './fonts.ts'
 import { collectData, notationWarnings } from './generate/data.ts'
 import { childNodes, type IRDocument, type IRNode, type IRPaint, type WarningCategory } from './ir.ts'
 
@@ -11,7 +12,7 @@ export interface Issue {
   nodeName: string
   message: string
   severity: Severity
-  group: 'Notation' | 'Prototype' | 'Pages' | 'Layout' | 'Unsupported' | 'Naming' | 'Colors'
+  group: 'Notation' | 'Prototype' | 'Pages' | 'Layout' | 'Fonts' | 'Unsupported' | 'Naming' | 'Colors'
 }
 
 const FROM_CATEGORY: Record<WarningCategory, Pick<Issue, 'severity' | 'group'>> = {
@@ -81,8 +82,18 @@ export function lint(doc: IRDocument): Issue[] {
     add({ nodeId: w.nodeId, nodeName: w.nodeName, message: w.message, ...FROM_CATEGORY[w.category ?? 'unsupported'] })
   }
 
+  const fontsSeen = new Set<string>()
   for (const root of roots) {
     walk(root, (n, parent) => {
+      // A font the browser can't download shows as a fallback, wider or narrower than the design.
+      if (n.kind === 'text') {
+        for (const { style } of n.spans) {
+          if (fontsSeen.has(style.family)) continue
+          fontsSeen.add(style.family)
+          if (fontSource(style.family) === 'files')
+            add({ nodeId: n.id, nodeName: n.name, message: fontWarning(style.family), severity: 'warning', group: 'Fonts' })
+        }
+      }
       // Hand-placed groups of layers can't adapt to other widths.
       const placed = n.kind === 'box' ? n.children.filter((c) => c.absolute).length : 0
       if (n.kind === 'box' && !n.layout && placed >= 3) {

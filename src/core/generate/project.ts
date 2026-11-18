@@ -1,5 +1,6 @@
 // Static files of the generated Nuxt 4 + Tailwind v4 project. Pure.
 
+import { fontFile, fontSource } from '../fonts.ts'
 import { fontToken } from './tailwind.ts'
 
 // Versions verified on npm (2026-11-17). Bump deliberately, then re-run the smoke build.
@@ -15,6 +16,7 @@ export interface FontUsage {
   family: string
   weights: Set<number>
   italicWeights: Set<number>
+  layer?: { id: string; name: string } // first text layer using it, for warnings
 }
 
 const json = (v: unknown) => `${JSON.stringify(v, null, 2)}\n`
@@ -30,9 +32,51 @@ export function googleFontUrl(f: FontUsage): string {
   return `https://fonts.googleapis.com/css2?family=${family}:${axes}&display=swap`
 }
 
+// Every weight/style of a font that isn't on Google Fonts, as a file the project expects.
+function fontFaces(f: FontUsage): { weight: number; italic: boolean; file: string }[] {
+  const faces = (weights: Set<number>, italic: boolean) =>
+    [...weights].sort((a, b) => a - b).map((weight) => ({ weight, italic, file: fontFile(f.family, weight, italic) }))
+  return [...faces(f.weights, false), ...faces(f.italicWeights, true)]
+}
+
+const fontFaceCss = (f: FontUsage) =>
+  fontFaces(f).flatMap(({ weight, italic, file }) => [
+    '@font-face {',
+    `  font-family: "${f.family}";`,
+    `  src: url("${file}") format("woff2");`,
+    `  font-weight: ${weight};`,
+    `  font-style: ${italic ? 'italic' : 'normal'};`,
+    '  font-display: swap;',
+    '}',
+    '',
+  ])
+
+function fontsReadme(fonts: FontUsage[]): string {
+  return [
+    '# Fonts',
+    '',
+    "These fonts aren't on Google Fonts, so they can't be linked. Put their files here (`.woff2`)",
+    'with exactly these names; until then the browser shows a fallback font.',
+    '',
+    ...fonts.flatMap((f) => [
+      `## ${f.family}`,
+      '',
+      ...fontFaces(f).map(
+        ({ weight, italic, file }) => `- \`${file.slice('/fonts/'.length)}\` (weight ${weight}${italic ? ', italic' : ''})`,
+      ),
+      '',
+    ]),
+    'Fonts in another format (`.ttf`, `.otf`) can be converted to `.woff2`, or the `src` in',
+    '`app/assets/css/main.css` changed to match. Check the font license allows use on the web.',
+    '',
+  ].join('\n')
+}
+
 export function projectFiles(name: string, fonts: FontUsage[]): Record<string, string> {
-  const fontLinks = fonts.map((f) => ({ rel: 'stylesheet', href: googleFontUrl(f) }))
-  const head = fonts.length
+  const google = fonts.filter((f) => fontSource(f.family) === 'google')
+  const local = fonts.filter((f) => fontSource(f.family) === 'files')
+  const fontLinks = google.map((f) => ({ rel: 'stylesheet', href: googleFontUrl(f) }))
+  const head = google.length
     ? [
         { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
         { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' },
@@ -88,6 +132,7 @@ export function projectFiles(name: string, fonts: FontUsage[]): Record<string, s
       ...fonts.map((f) => `  --font-${fontToken(f.family)}: "${f.family}", sans-serif;`),
       '}',
       '',
+      ...(local.length ? ['/* Fonts not on Google Fonts: files in public/fonts/ */', ...local.flatMap(fontFaceCss)] : []),
       '/* "Scroll to" links from the prototype */',
       'html {',
       '  scroll-behavior: smooth;',
@@ -128,6 +173,9 @@ export function projectFiles(name: string, fonts: FontUsage[]): Record<string, s
       '- `app/components/ui/` — blocks repeated across the design (cards, list items), with props',
       '- `app/components/overlays/` — frames opened as overlays in the prototype (menus, modals)',
       '- `app/types/`, `app/services/`, `app/composables/` — form data, mock services, form logic',
+      '- `app/assets/css/main.css` — Tailwind entry and theme (fonts)',
+      '- `public/images/`, `public/icons/` — exported images and SVG icons',
+      ...(local.length ? ['- `public/fonts/` — fonts not on Google Fonts: add their files, see its README'] : []),
       '',
       '## Connecting a backend',
       '',
@@ -138,9 +186,9 @@ export function projectFiles(name: string, fonts: FontUsage[]): Record<string, s
       '```bash',
       'NUXT_PUBLIC_API_BASE=https://api.example.com',
       '```',
-      '- `app/assets/css/main.css` — Tailwind entry and theme (fonts)',
-      '- `public/images/`, `public/icons/` — exported images and SVG icons',
       '',
     ].join('\n'),
+
+    ...(local.length ? { 'public/fonts/README.md': fontsReadme(local) } : {}),
   }
 }

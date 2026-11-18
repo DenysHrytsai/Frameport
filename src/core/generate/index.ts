@@ -1,5 +1,6 @@
 // IR -> files of a Nuxt project. Pure: assets arrive as ready URLs.
 
+import { fontSource, fontWarning } from '../fonts.ts'
 import { childNodes, type IRDocument, type IRNode, type IROverlay, type IRWarning } from '../ir.ts'
 import { collectData, dataFiles, notationWarnings } from './data.ts'
 import {
@@ -30,7 +31,12 @@ export function collectFonts(roots: IRNode[]): FontUsage[] {
     childNodes(n).forEach(walk)
     if (n.kind !== 'text') return
     for (const { style } of n.spans) {
-      const f = fonts.get(style.family) ?? { family: style.family, weights: new Set<number>(), italicWeights: new Set<number>() }
+      const f = fonts.get(style.family) ?? {
+        family: style.family,
+        weights: new Set<number>(),
+        italicWeights: new Set<number>(),
+        layer: { id: n.id, name: n.name },
+      }
       fonts.set(style.family, f)
       ;(style.italic ? f.italicWeights : f.weights).add(style.weight)
     }
@@ -75,8 +81,13 @@ export function generateProject(
   registry.mode = 'render'
 
   warnings.push(...notationWarnings(roots, data))
+  const fonts = collectFonts(roots)
+  for (const f of fonts) {
+    if (fontSource(f.family) === 'files' && f.layer)
+      warnings.push({ nodeId: f.layer.id, nodeName: f.layer.name, message: fontWarning(f.family) })
+  }
   const files = {
-    ...projectFiles(name, collectFonts(roots)),
+    ...projectFiles(name, fonts),
     ...dataFiles(roots, data),
     ...renderFiles(pages, overlays, shell, { assets, warnings, registry, data }),
   }

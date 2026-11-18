@@ -9,7 +9,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 - Export of Figma frames into a Nuxt 4 + TypeScript + Tailwind v4 project (zip).
 - Layout from Auto Layout, absolute positioning with constraints, full-bleed sections on wide screens.
-- Images, SVG icons and Google Fonts in the exported project.
+- Images, SVG icons and Google Fonts in the exported project. Other fonts get `@font-face` rules
+  and a `public/fonts/README.md` listing the files to add, with a warning in the panel.
 - Prototype: page links, back, external links, overlays, variant switches ("Change to"), scroll links.
 - Shared layout (header/footer), section components and reusable UI components with props.
 - Layer notation ([docs/notation.md](docs/notation.md)): forms with validation, lists from mock data, collections (cart).

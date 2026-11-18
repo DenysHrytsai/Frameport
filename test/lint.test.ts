@@ -72,6 +72,17 @@ test('lint: notation errors first, then layout, pages, naming and near colors', 
   assert.ok(byGroup('Pages').some((i) => /Only a mobile design/.test(i.message)))
   assert.equal(byGroup('Naming')[0].nodeName, 'Frame 12')
   assert.match(byGroup('Colors')[0].message, /#090909 and #080808 look the same/)
+  assert.equal(byGroup('Fonts').length, 0) // Inter is on Google Fonts
+})
+
+test('lint: a font that is not on Google Fonts, once per family', () => {
+  const d = doc()
+  const t = text('Hello')
+  const satoshi = (id: string): IRText => ({ ...t, id, spans: [{ ...t.spans[0], style: { ...t.spans[0].style, family: 'Satoshi' } }] })
+  ;(d.pages[0].root as IRBox).children.push(satoshi('s1'), satoshi('s2'))
+  const fonts = lint(d).filter((i) => i.group === 'Fonts')
+  assert.equal(fonts.length, 1)
+  assert.match(fonts[0].message, /"Satoshi" is not on Google Fonts/)
 })
 
 test('inspect: what a layer becomes', () => {

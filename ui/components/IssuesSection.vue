@@ -7,7 +7,7 @@ import IssueRow from './IssueRow.vue'
 const props = defineProps<{ issues: Issue[]; checking: boolean; error: string }>()
 defineEmits<{ focus: [nodeId: string]; check: [] }>()
 
-const ORDER: Issue['group'][] = ['Notation', 'Prototype', 'Pages', 'Layout', 'Unsupported', 'Naming', 'Colors']
+const ORDER: Issue['group'][] = ['Notation', 'Prototype', 'Pages', 'Layout', 'Fonts', 'Unsupported', 'Naming', 'Colors']
 
 const groups = computed(() =>
   ORDER.map((name) => ({ name, items: props.issues.filter((i) => i.group === name) })).filter((g) => g.items.length),

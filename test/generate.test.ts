@@ -344,6 +344,35 @@ test('google font url with italics', () => {
   )
 })
 
+test('fonts: Google ones are linked, system ones used as is, others get @font-face and a warning', () => {
+  const styled = (content: string, family: string, italic = false): IRText => {
+    const t = text(content, 16)
+    return { ...t, id: content, spans: [{ ...t.spans[0], style: { ...t.spans[0].style, family, weight: 500, italic } }] }
+  }
+  const doc: IRDocument = {
+    pages: [page('/', 'desktop', [text('Title', 64), styled('A', 'Satoshi'), styled('B', 'Satoshi', true), styled('C', 'Arial')])],
+    warnings: [],
+  }
+  const { files, warnings } = generateProject(doc, {}, 'shop')
+  const config = files['nuxt.config.ts']
+  assert.match(config, /family=Manrope/)
+  assert.ok(!/Satoshi|Arial/.test(config), config)
+
+  const css = files['app/assets/css/main.css']
+  assert.match(
+    css,
+    /font-family: "Satoshi";\n {2}src: url\("\/fonts\/satoshi-500.woff2"\) format\("woff2"\);\n {2}font-weight: 500;\n {2}font-style: normal;/,
+  )
+  assert.match(css, /url\("\/fonts\/satoshi-500-italic.woff2"\)[\s\S]*font-style: italic;/)
+  assert.ok(!/font-family: "Arial"/.test(css))
+
+  assert.match(files['public/fonts/README.md'], /`satoshi-500-italic.woff2` \(weight 500, italic\)/)
+  assert.deepEqual(
+    warnings.map((w) => [w.nodeName, w.message.slice(0, 40)]),
+    [['A', 'Font "Satoshi" is not on Google Fonts: p']],
+  )
+})
+
 test('escapeText', () => {
   assert.equal(escapeText('a & b < {c}'), 'a &amp; b &lt; &#123;c&#125;')
 })
