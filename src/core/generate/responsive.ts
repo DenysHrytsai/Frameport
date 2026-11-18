@@ -177,6 +177,7 @@ const EXACT: Record<string, [string, string?]> = {
   'line-through': ['decoration', 'no-underline'],
   'whitespace-nowrap': ['whitespace', 'whitespace-normal'],
   'whitespace-pre-line': ['whitespace', 'whitespace-normal'],
+  'whitespace-pre': ['whitespace', 'whitespace-normal'],
   'overflow-hidden': ['overflow', 'overflow-visible'],
   'overflow-y-auto': ['overflow', 'overflow-visible'],
   'object-cover': ['object'],

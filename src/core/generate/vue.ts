@@ -487,7 +487,12 @@ function renderText(
     const own: Classes = { ...c, cls: [...c.cls, ...spanCls(0)] }
     // Text from data (a prop or a list field): line breaks arrive as "\n", so keep them visible.
     const tok = binding ? null : token(ctx, 'text', lastSegment(node.name), span.text)
-    if (tok || (binding && !binding.number)) own.cls.push('whitespace-pre-line')
+    // Auto-width text keeps not wrapping: "pre" instead of "nowrap", never both (the later one wins).
+    if (tok || (binding && !binding.number)) {
+      const nowrap = own.cls.includes('whitespace-nowrap')
+      own.cls = own.cls.map((k) => (k.endsWith('whitespace-nowrap') ? k.replace(/whitespace-nowrap$/, 'whitespace-pre') : k))
+      if (!nowrap) own.cls.push('whitespace-pre-line')
+    }
     const content = binding ? boundBody(node.spans.map((s) => s.text).join(''), binding) : (tok ?? textBody(span.text))
     const body = before + content
     const link = node.link ?? span.style.link

@@ -253,6 +253,31 @@ test('a page frame that hugs its content still has full-width sections', () => {
   assert.ok(!hero.includes('w-360'), hero)
 })
 
+test('auto-width text from a prop still never wraps', () => {
+  const link = (label: string): IRBox => ({
+    ...root([
+      { ...text(label, 16), name: 'Label', sizing: { h: 'hug', v: 'hug' } },
+      { ...text('→', 16), name: 'Arrow' },
+    ]),
+    id: label,
+    name: 'Nav link',
+    component: 'Nav link',
+    width: 120,
+    height: 40,
+  })
+  const nav: IRBox = {
+    ...root([link('Plant pots'), link('Ceramics')]),
+    id: 'nav',
+    name: 'Nav',
+    layout: { direction: 'row', gap: 24, wrap: false, padding: [0, 0, 0, 0], justify: 'start', align: 'start' },
+  }
+  const { files } = generateProject({ pages: [page('/', 'desktop', [text('Title', 64), nav])], warnings: [] }, {}, 'shop')
+  const ui = files['app/components/ui/NavLink.vue']
+  assert.ok(ui, Object.keys(files).join(', '))
+  assert.match(ui, /class="whitespace-pre [^"]*">\{\{ label \}\}/)
+  assert.ok(!/whitespace-nowrap/.test(ui), ui)
+})
+
 test('a prop named after a number is still a valid identifier', () => {
   const card = (price: string): IRBox => ({
     ...root([text('Chair', 24), { ...text(price, 18), name: price }]),
