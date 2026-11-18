@@ -143,7 +143,9 @@ export function finalizeGroup(g: Group) {
   g.propNames = g.defs.map((def, i) => {
     if (g.instances.every((values) => values[i] === g.instances[0][i])) return null
     let base = camel(def.hint) || 'value'
-    if (/^[0-9]/.test(base) || RESERVED_PROPS.has(base)) base = `${base}Prop`
+    // An identifier can't start with a digit (a price "£250" gives "250"): prefix, don't suffix.
+    if (/^[0-9]/.test(base)) base = `value${base}`
+    if (RESERVED_PROPS.has(base)) base = `${base}Prop`
     let name = base
     for (let n = 2; used.has(name); n++) name = `${base}${n}`
     used.add(name)

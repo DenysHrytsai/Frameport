@@ -242,6 +242,28 @@ test('repeated blocks become one UI component with props', () => {
   assert.match(section, /<UiProductCard to="\/red" name="Red" price="12 €"/)
 })
 
+test('a prop named after a number is still a valid identifier', () => {
+  const card = (price: string): IRBox => ({
+    ...root([text('Chair', 24), { ...text(price, 18), name: price }]),
+    id: price,
+    name: 'Details',
+    component: 'Details',
+    width: 400,
+    height: 200,
+  })
+  const grid: IRBox = {
+    ...root([card('£250'), card('£300')]),
+    id: 'grid',
+    name: 'Catalog',
+    layout: { direction: 'row', gap: 24, wrap: false, padding: [0, 0, 0, 0], justify: 'start', align: 'start' },
+  }
+  const { files } = generateProject({ pages: [page('/', 'desktop', [text('Title', 64), grid])], warnings: [] }, {}, 'shop')
+  const ui = files['app/components/ui/Details.vue']
+  assert.ok(ui, Object.keys(files).join(', '))
+  assert.match(ui, /defineProps<\{ value250: string \}>\(\)/)
+  assert.match(ui, /\{\{ value250 \}\}/)
+})
+
 test('variant switch: one v-if branch per state, clicks set the state', () => {
   const toB = { ...text('A', 16), id: 'a', link: { type: 'state' as const, key: 'state1', value: 1 } }
   const toA = { ...text('B', 16), id: 'b', link: { type: 'state' as const, key: 'state1', value: 0 } }
