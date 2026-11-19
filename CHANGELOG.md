@@ -19,6 +19,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - "Fix position when scrolling" headers stick to the top (anchors stop below them); "Manual" overlays open where they were placed.
 - Overlays open and close with the prototype's animation (Dissolve, Move in / Slide in from a side), duration and easing.
 - Color tokens: colors from Figma color variables and styles get their names (`bg-primary`), defined once in `@theme`.
+- Text style tokens: Figma text styles become `text-<style>` (size, line height, tracking, weight in `@theme`).
 - Images, SVG icons and Google Fonts in the exported project. Other fonts get `@font-face` rules
   and a `public/fonts/README.md` listing the files to add, with a warning in the panel.
 - Prototype: page links, back, external links, overlays, variant switches ("Change to"), scroll links.

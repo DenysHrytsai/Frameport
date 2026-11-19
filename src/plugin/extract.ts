@@ -751,6 +751,7 @@ function text(node: TextNode, warn: Warn): Pick<IRText, 'align' | 'maxLines' | '
     'textCase',
     'hyperlink',
     'fillStyleId',
+    'textStyleId',
   ])
   return {
     align: TEXT_ALIGN[node.textAlignHorizontal],
@@ -770,6 +771,8 @@ function text(node: TextNode, warn: Warn): Pick<IRText, 'align' | 'maxLines' | '
       if (color) style.color = color.color
       const colorToken = color?.token ?? (fill.length === 1 ? tokenRef(styleRef(s.fillStyleId)) : undefined)
       if (color && colorToken) style.colorToken = colorToken
+      const textToken = tokenRef(styleRef(s.textStyleId))
+      if (textToken) style.textToken = textToken
       if (fill.some((p) => p.type !== 'solid')) warn('Only solid text colors are supported.')
       if (s.textDecoration === 'UNDERLINE') style.decoration = 'underline'
       if (s.textDecoration === 'STRIKETHROUGH') style.decoration = 'line-through'

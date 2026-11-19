@@ -679,3 +679,41 @@ test('colors from Figma variables and styles: named classes and one @theme entry
   assert.match(all, /bg-\[#9a7bc4\]/)
   assert.ok(!all.includes('bg-[#7d5ba6]'), 'the token color is never written as a value')
 })
+
+test('text styles from Figma: text-<style> classes and @theme size, line height, tracking, weight', () => {
+  const styled = (content: string, size: number, token?: string): IRText => {
+    const t = text(content, size)
+    const style = {
+      ...t.spans[0].style,
+      lineHeight: { unit: 'px' as const, value: size * 1.2 },
+      letterSpacing: { unit: '%' as const, value: 2 },
+    }
+    return { ...t, id: `${content}-${size}`, spans: [{ ...t.spans[0], style: token ? { ...style, textToken: token } : style }] }
+  }
+  const doc: IRDocument = {
+    pages: [
+      page('/', 'desktop', [styled('Big title', 64, 'style:h1'), styled('Subtitle', 32, 'style:h2'), styled('Other', 32, 'style:h2')]),
+    ],
+    warnings: [],
+    tokens: { 'style:h1': 'Heading/H1', 'style:h2': 'Heading/H2' },
+  }
+  const { files } = generateProject(doc, {}, 'shop')
+  const css = files['app/assets/css/main.css']
+  assert.match(
+    css,
+    /--text-heading-h1: 64px;\n {2}--text-heading-h1--line-height: 76\.8px;\n {2}--text-heading-h1--letter-spacing: 0\.02em;\n {2}--text-heading-h1--font-weight: 700;/,
+  )
+  const index = files['app/pages/index.vue']
+  assert.match(index, /<h1 class="[^"]*font-manrope text-heading-h1">Big title<\/h1>/)
+  assert.ok(!/text-\[64px\]|leading-\[76\.8px\]/.test(index), index)
+
+  // Mobile with the style, desktop without: plain values, so the desktop line height stays exact.
+  const mobile = page('/', 'mobile', [styled('Big title', 32, 'style:h1')])
+  mobile.root.width = 390
+  const desktop = page('/', 'desktop', [styled('Big title', 64)])
+  const mixed = generateProject({ pages: [mobile, desktop], warnings: [], tokens: { 'style:h1': 'Heading/H1' } }, {}, 'shop').files[
+    'app/pages/index.vue'
+  ]
+  assert.match(mixed, /text-\[32px\][^"]*lg:text-\[64px\]/)
+  assert.ok(!mixed.includes('text-heading-h1'), mixed)
+})

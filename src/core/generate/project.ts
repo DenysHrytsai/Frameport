@@ -1,7 +1,22 @@
 // Static files of the generated Nuxt 4 + Tailwind v4 project. Pure.
 
 import { fontFile, fontSource } from '../fonts.ts'
-import { fontToken } from './tailwind.ts'
+import { fontToken, num } from './tailwind.ts'
+import type { TextToken } from './tokens.ts'
+
+// A text style as Tailwind v4 theme variables: text-<name> sets size, line height, tracking, weight.
+function textTheme(name: string, t: TextToken): string[] {
+  const v = `--text-${name}`
+  const lh =
+    t.lineHeight === 'auto' ? 'normal' : t.lineHeight.unit === 'px' ? `${num(t.lineHeight.value)}px` : num(t.lineHeight.value / 100)
+  const ls = t.letterSpacing.unit === 'px' ? `${num(t.letterSpacing.value)}px` : `${num(t.letterSpacing.value / 100)}em`
+  return [
+    `  ${v}: ${num(t.size)}px;`,
+    `  ${v}--line-height: ${lh};`,
+    ...(t.letterSpacing.value ? [`  ${v}--letter-spacing: ${ls};`] : []),
+    `  ${v}--font-weight: ${t.weight};`,
+  ]
+}
 
 // Versions verified on npm (2026-11-17). Bump deliberately, then re-run the smoke build.
 const VERSIONS = {
@@ -74,7 +89,13 @@ function fontsReadme(fonts: FontUsage[]): string {
 
 // stickyTop: height of a header that stays on screen; anchor links stop below it.
 // colors: named colors from Figma variables/styles, as [name, value] (--color-<name>).
-export function projectFiles(name: string, fonts: FontUsage[], stickyTop = 0, colors: [string, string][] = []): Record<string, string> {
+export function projectFiles(
+  name: string,
+  fonts: FontUsage[],
+  stickyTop = 0,
+  colors: [string, string][] = [],
+  textStyles: [string, TextToken][] = [],
+): Record<string, string> {
   const google = fonts.filter((f) => fontSource(f.family) === 'google')
   const local = fonts.filter((f) => fontSource(f.family) === 'files')
   const fontLinks = google.map((f) => ({ rel: 'stylesheet', href: googleFontUrl(f) }))
@@ -133,6 +154,7 @@ export function projectFiles(name: string, fonts: FontUsage[], stickyTop = 0, co
       '@theme {',
       ...fonts.map((f) => `  --font-${fontToken(f.family)}: "${f.family}", sans-serif;`),
       ...colors.map(([n, v]) => `  --color-${n}: ${v};`),
+      ...textStyles.flatMap(([n, t]) => textTheme(n, t)),
       '}',
       '',
       ...(local.length ? ['/* Fonts not on Google Fonts: files in public/fonts/ */', ...local.flatMap(fontFaceCss)] : []),

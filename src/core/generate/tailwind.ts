@@ -27,7 +27,7 @@ export interface Classes {
   cls: string[]
 }
 
-const num = (v: number) => String(Math.round(v * 100) / 100)
+export const num = (v: number) => String(Math.round(v * 100) / 100)
 
 // Spacing scale (4px steps) when exact, else an arbitrary px value: sp('w', 32) -> "w-8".
 export function sp(prefix: string, v: number): string {
@@ -415,16 +415,24 @@ const WEIGHTS: Record<number, string> = {
   900: 'black',
 }
 
-export function textClasses(t: IRTextStyle): string[] {
-  const out = [`font-${fontToken(t.family)}`, WEIGHTS[t.weight] ? `font-${WEIGHTS[t.weight]}` : `font-[${t.weight}]`]
-  if (t.italic) out.push('italic')
-  out.push(`text-[${num(t.size)}px]`)
-  if (t.lineHeight === 'auto') out.push('leading-normal')
-  else out.push(t.lineHeight.unit === 'px' ? `leading-[${num(t.lineHeight.value)}px]` : `leading-[${num(t.lineHeight.value / 100)}]`)
-  if (t.letterSpacing.value) {
-    out.push(
-      t.letterSpacing.unit === 'px' ? `tracking-[${num(t.letterSpacing.value)}px]` : `tracking-[${num(t.letterSpacing.value / 100)}em]`,
-    )
+// named: a text style token stands for size, line height, tracking and weight (text-heading-h2);
+// false gives the values themselves, for comparing or merging with a design that has no token.
+export function textClasses(t: IRTextStyle, named = true): string[] {
+  const out = [`font-${fontToken(t.family)}`]
+  if (named && t.textName) {
+    if (t.italic) out.push('italic')
+    out.push(`text-${t.textName}`)
+  } else {
+    out.push(WEIGHTS[t.weight] ? `font-${WEIGHTS[t.weight]}` : `font-[${t.weight}]`)
+    if (t.italic) out.push('italic')
+    out.push(`text-[${num(t.size)}px]`)
+    if (t.lineHeight === 'auto') out.push('leading-normal')
+    else out.push(t.lineHeight.unit === 'px' ? `leading-[${num(t.lineHeight.value)}px]` : `leading-[${num(t.lineHeight.value / 100)}]`)
+    if (t.letterSpacing.value) {
+      out.push(
+        t.letterSpacing.unit === 'px' ? `tracking-[${num(t.letterSpacing.value)}px]` : `tracking-[${num(t.letterSpacing.value / 100)}em]`,
+      )
+    }
   }
   if (t.color) out.push(`text-${colorValue(t.color, t.colorName)}`)
   if (t.decoration) out.push(t.decoration === 'underline' ? 'underline' : 'line-through')

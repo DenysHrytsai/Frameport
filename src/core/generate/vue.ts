@@ -517,7 +517,7 @@ export function renderNode(
 function stateClasses(node: IRBox, parent: IRBox | null, ctx: RenderContext, parentBleed: boolean) {
   const own = (n: IRNode, p: IRBox | null, bleed: boolean) => [
     ...nodeClasses(n, p, ctx, bleed).cls,
-    ...(n.kind === 'text' && n.spans.length ? textClasses(n.spans[0].style) : []),
+    ...(n.kind === 'text' && n.spans.length ? textClasses(n.spans[0].style, false) : []),
   ]
   const add = (id: string, cls: string[]) => ctx.extra.set(id, [...new Set([...(ctx.extra.get(id) ?? []), ...cls])])
   let inner = false
@@ -587,9 +587,13 @@ function renderText(
   const spanCls = (i: number) => {
     const wider = (opts.alts ?? []).flatMap((a) => {
       const span = a.node.kind === 'text' ? a.node.spans[i] : undefined
-      return span ? [{ cls: textClasses(span.style), bp: ctx.bps[a.i] }] : []
+      return span ? [{ style: span.style, bp: ctx.bps[a.i] }] : []
     })
-    return mergeChain([{ cls: textClasses(node.spans[i].style), bp: '' }, ...wider])
+    const all = [{ style: node.spans[i].style, bp: '' }, ...wider]
+    // A text style token only when every design uses one: a token's line height can't be undone by
+    // a later leading-* class, so mixed designs keep the plain values (the look stays exact).
+    const named = all.every((d) => d.style.textName)
+    return mergeChain(all.map((d) => ({ cls: textClasses(d.style, named), bp: d.bp })))
   }
 
   if (node.spans.length === 1 || binding) {

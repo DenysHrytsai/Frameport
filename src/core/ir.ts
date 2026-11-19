@@ -200,6 +200,8 @@ export interface IRTextStyle {
   color?: string
   colorToken?: string // as IRPaint.token / name
   colorName?: string
+  textToken?: string // the Figma text style ("style:<id>"); textName: its CSS name (text-heading-h2)
+  textName?: string
   decoration?: 'underline' | 'line-through'
   case?: 'upper' | 'lower' | 'title'
   link?: IRLink // text hyperlink
