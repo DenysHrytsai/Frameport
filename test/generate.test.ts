@@ -616,3 +616,28 @@ test('a cropped background on the mobile design is dropped where the desktop des
   assert.ok(section && !section.includes('style='), section)
   assert.match(section, /bg-\[url\(\/images\/p\.png\)\][^"]*lg:bg-none/)
 })
+
+test('an overlay opens with the prototype animation: always mounted, its own v-if inside a Transition', () => {
+  const open = { ...text('Menu', 16), id: 'open', link: { type: 'overlay' as const, overlay: 'Menu' } }
+  const menu = {
+    id: 'Menu',
+    name: 'Menu',
+    position: 'top-right' as const,
+    closeOnOutside: true,
+    animation: { kind: 'move' as const, from: 'right' as const, duration: 300, easing: 'ease-out' },
+    root: { ...root([text('Features', 16), text('Pricing', 16)]), id: 'menu', width: 320 },
+  }
+  const { files } = generateProject(
+    { pages: [page('/', 'desktop', [text('Title', 64), open])], overlays: [menu], warnings: [] },
+    {},
+    'shop',
+  )
+  assert.match(files['app/app.vue'], /<OverlaysMenu \/>/)
+  const overlay = files['app/components/overlays/Menu.vue']
+  assert.match(
+    overlay,
+    /<Transition :duration="300" enter-active-class="[^"]*\*:last:transition-transform \*:last:duration-\[300ms\] \*:last:ease-out"/,
+  )
+  assert.match(overlay, /enter-from-class="\*:first:opacity-0 \*:last:translate-x-full"/)
+  assert.match(overlay, /<div v-if="overlay === 'Menu'" role="dialog"/)
+})

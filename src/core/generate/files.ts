@@ -4,7 +4,7 @@ import { childNodes, type IRBox, type IRLink, type IRNode, type IROverlay, type 
 import { nameSegments } from '../pages.ts'
 import { pascal } from '../slug.ts'
 import { type DataSpec, SLIDE_HELPER } from './lists.ts'
-import { attrs, INDENT } from './markup.ts'
+import { type Attrs, attrs, escapeJs, INDENT } from './markup.ts'
 import { alignAll, hiddenClasses, mergeChain, type ResponsivePage, widest } from './responsive.ts'
 import { nodeClasses, sp } from './tailwind.ts'
 import {
@@ -356,7 +356,8 @@ export function renderOverlay(o: IROverlay, base: Base): string {
   const at = o.offset
     ? [...(o.offset.y > 0 ? [sp('mt', o.offset.y)] : []), ...(!o.offset.full && o.offset.x > 0 ? [sp('ml', o.offset.x)] : [])]
     : []
-  const content = renderNode(o.root, null, 3, ctx, false, false, { fileRoot: true, cls: at.length ? at : undefined })
+  const depth = o.animation ? 4 : 3 // inside <Transition> one level deeper
+  const content = renderNode(o.root, null, depth, ctx, false, false, { fileRoot: true, cls: at.length ? at : undefined })
   const backdrop = ['absolute', 'inset-0', ...(o.backdrop ? [`bg-[${o.backdrop}]`] : [])]
   const script = [
     OVERLAY_STATE,
@@ -365,15 +366,52 @@ export function renderOverlay(o: IROverlay, base: Base): string {
     "onMounted(() => window.addEventListener('keydown', onKey))",
     "onBeforeUnmount(() => window.removeEventListener('keydown', onKey))",
   ]
-  const template = [
-    `${INDENT}<Teleport to="body">`,
-    `${INDENT.repeat(2)}<div${attrs({ cls: ['fixed', 'inset-0', 'z-50', 'flex', ...POSITION[o.position], ...(base.links.overlayHidden.get(o.name) ?? [])] }, { role: 'dialog', 'aria-modal': 'true' })}>`,
-    `${INDENT.repeat(3)}<div${attrs({ cls: backdrop }, { 'aria-hidden': 'true', ...(o.closeOnOutside ? { '@click': 'close()' } : {}) })} />`,
+  const dialog: Attrs = { role: 'dialog', 'aria-modal': 'true' }
+  const cls = ['fixed', 'inset-0', 'z-50', 'flex', ...POSITION[o.position], ...(base.links.overlayHidden.get(o.name) ?? [])]
+  const inner = [
+    `${INDENT.repeat(depth)}<div${attrs({ cls: backdrop }, { 'aria-hidden': 'true', ...(o.closeOnOutside ? { '@click': 'close()' } : {}) })} />`,
     content,
-    `${INDENT.repeat(2)}</div>`,
-    `${INDENT}</Teleport>`,
-  ].join('\n')
+  ]
+  // Animated: always mounted (app.vue), shown by its own v-if inside a <Transition>, so closing
+  // can play too. Instant: app.vue mounts it only while open.
+  const body = o.animation
+    ? [
+        `${INDENT.repeat(2)}<Transition${attrs({ cls: [] }, transitionAttrs(o.animation))}>`,
+        `${INDENT.repeat(3)}<div v-if="overlay === ${escapeJs(o.name)}"${attrs({ cls }, dialog)}>`,
+        ...inner,
+        `${INDENT.repeat(3)}</div>`,
+        `${INDENT.repeat(2)}</Transition>`,
+      ]
+    : [`${INDENT.repeat(2)}<div${attrs({ cls }, dialog)}>`, ...inner, `${INDENT.repeat(2)}</div>`]
+  const template = [`${INDENT}<Teleport to="body">`, ...body, `${INDENT}</Teleport>`].join('\n')
   return sfc(scriptLines(ctx, script, true), template)
+}
+
+const EASE: Record<string, string> = { 'ease-in': 'ease-in', 'ease-out': 'ease-out', 'ease-in-out': 'ease-in-out', linear: 'ease-linear' }
+
+// The prototype's overlay transition as Vue <Transition> classes. The backdrop (first child) fades;
+// a "Move in" overlay slides its panel (last child) in from that side. Closing plays it backwards.
+function transitionAttrs(a: NonNullable<IROverlay['animation']>): Attrs {
+  const timing = [`duration-[${a.duration}ms]`, EASE[a.easing] ?? `ease-[${a.easing}]`]
+  // *:first: / *:last: (direct children): no characters a class attribute would escape.
+  const backdrop = (c: string) => `*:first:${c}`
+  const panel = (c: string) => `*:last:${c}`
+  const shift = { left: '-translate-x-full', right: 'translate-x-full', top: '-translate-y-full', bottom: 'translate-y-full' }[
+    a.from ?? 'bottom'
+  ]
+  const active =
+    a.kind === 'fade'
+      ? ['transition-opacity', ...timing]
+      : [...['transition-opacity', ...timing].map(backdrop), ...['transition-transform', ...timing].map(panel)]
+  const hidden = a.kind === 'fade' ? ['opacity-0'] : [backdrop('opacity-0'), panel(shift)]
+  return {
+    // The panel animates, not the element itself: Vue needs the length to know when closing ends.
+    ':duration': String(a.duration),
+    'enter-active-class': active.join(' '),
+    'leave-active-class': active.join(' '),
+    'enter-from-class': hidden.join(' '),
+    'leave-to-class': hidden.join(' '),
+  }
 }
 
 // app.vue: layouts + pages, and every overlay mounted once, driven by shared state.
@@ -389,7 +427,8 @@ export function renderApp(overlays: IROverlay[]): string {
     `${INDENT}<NuxtLayout>`,
     `${INDENT.repeat(2)}<NuxtPage />`,
     `${INDENT}</NuxtLayout>`,
-    ...overlays.map((o) => `${INDENT}<${componentTag('Overlays', o.name)} v-if="overlay === '${o.name}'" />`),
+    // Animated overlays stay mounted and show themselves (so closing can animate too).
+    ...overlays.map((o) => `${INDENT}<${componentTag('Overlays', o.name)}${o.animation ? '' : ` v-if="overlay === '${o.name}'"`} />`),
   ].join('\n')
   return sfc(script, template)
 }

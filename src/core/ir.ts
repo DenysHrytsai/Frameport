@@ -26,6 +26,8 @@ export interface IROverlay {
   position: OverlayPosition
   // "Manual" position: where it was placed over the frame of the button opening it; full: as wide as that frame.
   offset?: { x: number; y: number; full: boolean }
+  // How it appears (the prototype's transition); none: instantly. Closing plays it backwards.
+  animation?: { kind: 'fade' | 'move'; from?: 'left' | 'right' | 'top' | 'bottom'; duration: number; easing: string }
   backdrop?: string // color behind the overlay
   closeOnOutside: boolean
   root: IRBox

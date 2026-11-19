@@ -91,26 +91,54 @@ async function collectOverlays(frames: FrameNode[]): Promise<FrameNode[]> {
 
 // Where "Manual" overlays were placed, relative to the frame of the button that opens them
 // (the first such button wins), and whether they span that frame's width.
-function overlayOffsets(frames: FrameNode[], overlays: FrameNode[]): Map<string, IROverlay['offset']> {
+// How each overlay opens, from the first button that opens it: its "Manual" position and its animation.
+function overlayOpenings(frames: FrameNode[], overlays: FrameNode[]): Map<string, Pick<IROverlay, 'offset' | 'animation'>> {
   const width = new Map(overlays.map((o) => [o.id, o.width]))
-  const out = new Map<string, IROverlay['offset']>()
+  const out = new Map<string, Pick<IROverlay, 'offset' | 'animation'>>()
   for (const frame of frames) {
     const nodes: SceneNode[] = [frame, ...frame.findAll((n) => 'reactions' in n && n.reactions.length > 0)]
     for (const n of nodes) {
       for (const a of clickActions(n)) {
-        if (a.type !== 'NODE' || !a.destinationId || navigationOf(a) !== 'OVERLAY' || !a.overlayRelativePosition) continue
+        if (a.type !== 'NODE' || !a.destinationId || navigationOf(a) !== 'OVERLAY') continue
         if (out.has(a.destinationId) || !width.has(a.destinationId)) continue
-        // Figma stores it relative to the button that opens it; the page needs it relative to the frame.
+        const opening: Pick<IROverlay, 'offset' | 'animation'> = {}
+        const animation = overlayAnimation(a.transition)
+        if (animation) opening.animation = animation
+        // Figma stores the position relative to the button that opens it; the page needs it relative to the frame.
         const button = n.absoluteBoundingBox
         const page = frame.absoluteBoundingBox
-        if (!button || !page) continue
-        const x = a.overlayRelativePosition.x + button.x - page.x
-        const y = a.overlayRelativePosition.y + button.y - page.y
-        out.set(a.destinationId, { x: r(x), y: r(y), full: Math.abs(x) <= 1 && Math.abs(width.get(a.destinationId)! - frame.width) <= 1 })
+        if (a.overlayRelativePosition && button && page) {
+          const x = a.overlayRelativePosition.x + button.x - page.x
+          const y = a.overlayRelativePosition.y + button.y - page.y
+          opening.offset = { x: r(x), y: r(y), full: Math.abs(x) <= 1 && Math.abs(width.get(a.destinationId)! - frame.width) <= 1 }
+        }
+        out.set(a.destinationId, opening)
       }
     }
   }
   return out
+}
+
+// Figma's direction is where the overlay moves: "Move in ←" (LEFT) comes in from the right.
+const FROM = { LEFT: 'right', RIGHT: 'left', TOP: 'bottom', BOTTOM: 'top' } as const
+const EASING: Record<string, string> = {
+  EASE_IN: 'ease-in',
+  EASE_OUT: 'ease-out',
+  EASE_IN_AND_OUT: 'ease-in-out',
+  LINEAR: 'linear',
+  EASE_IN_BACK: 'cubic-bezier(0.3,-0.05,0.7,-0.5)',
+  EASE_OUT_BACK: 'cubic-bezier(0.45,1.45,0.8,1)',
+  EASE_IN_AND_OUT_BACK: 'cubic-bezier(0.7,-0.4,0.4,1.4)',
+}
+
+function overlayAnimation(t: Transition | null): IROverlay['animation'] {
+  if (!t?.duration) return undefined
+  const b = t.easing.easingFunctionCubicBezier
+  // ponytail: spring easings (Gentle, Quick, Bouncy…) become ease-out; CSS has no springs.
+  const easing =
+    t.easing.type === 'CUSTOM_CUBIC_BEZIER' && b ? `cubic-bezier(${b.x1},${b.y1},${b.x2},${b.y2})` : (EASING[t.easing.type] ?? 'ease-out')
+  const duration = Math.round(t.duration * 1000)
+  return 'direction' in t ? { kind: 'move', from: FROM[t.direction], duration, easing } : { kind: 'fade', duration, easing }
 }
 
 const OVERLAY_POSITION = {
@@ -175,10 +203,11 @@ export async function extractDocument(useSelection = true): Promise<IRDocument> 
   }
 
   const overlays: IROverlay[] = []
-  const offsets = overlayOffsets(frames, overlayFrames)
+  const openings = overlayOpenings(frames, overlayFrames)
   for (const f of overlayFrames) {
     const position = OVERLAY_POSITION[f.overlayPositionType]
-    const offset = position === 'manual' ? offsets.get(f.id) : undefined
+    const { offset: placed, animation } = openings.get(f.id) ?? {}
+    const offset = position === 'manual' ? placed : undefined
     if (position === 'manual' && !offset) {
       warnings.push({ nodeId: f.id, nodeName: f.name, message: 'Manual overlay position is approximated as top-left.' })
     }
@@ -187,6 +216,7 @@ export async function extractDocument(useSelection = true): Promise<IRDocument> 
       name: overlayNames.get(f.id)!,
       position,
       ...(offset ? { offset } : {}),
+      ...(animation ? { animation } : {}),
       ...(f.overlayBackground.type === 'SOLID_COLOR' ? { backdrop: toHex(f.overlayBackground.color, f.overlayBackground.color.a) } : {}),
       closeOnOutside: f.overlayBackgroundInteraction === 'CLOSE_ON_CLICK_OUTSIDE',
       root: (await extractNode(f, null, warnings)) as IRBox,
