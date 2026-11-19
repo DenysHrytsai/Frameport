@@ -1,7 +1,7 @@
 // IR -> files of a Nuxt project. Pure: assets arrive as ready URLs.
 
 import { fontSource, fontWarning } from '../fonts.ts'
-import { childNodes, type IRDocument, type IRNode, type IROverlay, type IRWarning } from '../ir.ts'
+import { childNodes, type IRBox, type IRDocument, type IRNode, type IROverlay, type IRPage, type IRWarning } from '../ir.ts'
 import { collectData, dataFiles, notationWarnings } from './data.ts'
 import {
   attachNarrowShell,
@@ -20,6 +20,47 @@ import { pairPages, type ResponsivePage, widest } from './responsive.ts'
 import type { Registry } from './vue.ts'
 
 export { usedPages } from './responsive.ts'
+
+// A page frame without auto layout whose blocks span its width and sit one under another
+// (header, content, footer placed by hand) is a column. Kept absolute, the blocks would keep
+// their designed heights and overlap as soon as text wraps differently in the browser.
+// Gaps between the blocks become spacers, so the page looks as designed.
+export function stackPage(root: IRBox): IRBox {
+  if (root.layout || root.children.length < 2) return root
+  const near = (a: number, b: number) => Math.abs(a - b) <= 1
+  const blocks = [...root.children].sort((a, b) => a.y - b.y)
+  if (!blocks.every((b) => near(b.x, 0) && near(b.width, root.width))) return root
+  if (blocks.some((b, i) => i > 0 && b.y < blocks[i - 1].y + blocks[i - 1].height - 1)) return root
+
+  const children: IRNode[] = []
+  let bottom = 0
+  for (const b of blocks) {
+    if (b.y - bottom > 1) {
+      const gap = Math.round((b.y - bottom) * 100) / 100
+      const spacer: IRBox = {
+        kind: 'box',
+        id: `${b.id}:gap`,
+        name: 'Spacer',
+        x: 0,
+        y: bottom,
+        width: root.width,
+        height: gap,
+        sizing: { h: 'fixed', v: 'fixed' },
+        absolute: false,
+        style: {},
+        children: [],
+      }
+      children.push(spacer)
+    }
+    children.push({ ...b, x: 0, absolute: false })
+    bottom = b.y + b.height
+  }
+  return { ...root, children, layout: { direction: 'col', gap: 0, wrap: false, padding: [0, 0, 0, 0], justify: 'start', align: 'start' } }
+}
+
+// Page frames as pages render them: full width whatever their Figma sizing (a frame that hugs
+// its content must not pass "hug" on to its sections), stacked when placed by hand.
+const asPage = (p: IRPage): IRPage => ({ ...p, root: stackPage({ ...p.root, sizing: { ...p.root.sizing, h: 'fixed' } }) })
 
 export function pageFile(route: string): string {
   return `app/pages/${route === '/' ? 'index' : route.slice(1)}.vue`
@@ -59,9 +100,7 @@ export function generateProject(
   name: string,
 ): { files: Record<string, string>; warnings: IRWarning[] } {
   // One page per route; with several designs (mobile, tablet, desktop) it's responsive.
-  // A page spans the screen whatever the frame's own sizing: a page frame that hugs its
-  // content in Figma must not pass "hug" on to its sections (they'd keep the design width).
-  const pages = pairPages(doc.pages.map((p) => ({ ...p, root: { ...p.root, sizing: { ...p.root.sizing, h: 'fixed' as const } } })))
+  const pages = pairPages(doc.pages.map(asPage))
   const overlays = doc.overlays ?? []
   const warnings: IRWarning[] = [...doc.warnings]
   // Header/footer are looked for in the wide designs; the narrow ones are matched to them.

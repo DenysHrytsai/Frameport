@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { generateProject } from '../src/core/generate/index.ts'
+import { generateProject, stackPage } from '../src/core/generate/index.ts'
 import { googleFontUrl } from '../src/core/generate/project.ts'
 import { escapeText } from '../src/core/generate/vue.ts'
 import type { IRBox, IRDocument, IRPage, IRText } from '../src/core/ir.ts'
@@ -391,4 +391,38 @@ test('fonts: Google ones are linked, system ones used as is, others get @font-fa
 
 test('escapeText', () => {
   assert.equal(escapeText('a & b < {c}'), 'a &amp; b &lt; &#123;c&#125;')
+})
+
+test('a page frame without auto layout, blocks stacked by hand, becomes a column with spacers', () => {
+  const block = (id: string, y: number, height: number): IRBox => ({
+    ...root([text(`${id} text`, 16), text(`${id} more`, 16)]),
+    id,
+    name: id,
+    y,
+    height,
+    absolute: true,
+  })
+  const p = page('/', 'desktop', [block('Content', 189, 5406), block('Header', 0, 189), block('Footer', 5606, 1120)])
+  p.root.layout = undefined
+  const stacked = stackPage(p.root)
+  assert.deepEqual(
+    stacked.children.map((c) => [c.name, c.absolute]),
+    [
+      ['Header', false],
+      ['Content', false],
+      ['Spacer', false],
+      ['Footer', false],
+    ],
+  )
+  assert.equal(stacked.children[2].height, 11)
+  assert.equal(stacked.layout?.direction, 'col')
+
+  const index = generateProject({ pages: [p], warnings: [] }, {}, 'shop').files['app/pages/index.vue']
+  assert.ok(!/h-\[6726px\]|absolute/.test(index), index)
+  assert.match(index, /<div class="w-full h-\[11px\]" \/>/)
+
+  // Overlapping layers are a real composition: left as designed.
+  const overlap = page('/', 'desktop', [block('A', 0, 300), block('B', 200, 300)])
+  overlap.root.layout = undefined
+  assert.equal(stackPage(overlap.root), overlap.root)
 })

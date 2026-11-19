@@ -122,7 +122,8 @@ export interface IRStyle {
 export type IRPaint =
   | { type: 'solid'; color: string }
   | { type: 'linear-gradient'; angle: number; stops: { color: string; position: number }[] }
-  | { type: 'image'; asset: string; fit: 'cover' | 'contain' }
+  // crop: the part of the image the layer shows (Figma "Crop"), as fractions of the image.
+  | { type: 'image'; asset: string; fit: 'cover' | 'contain'; crop?: { x: number; y: number; w: number; h: number } }
 
 export interface IRBorder {
   color: string

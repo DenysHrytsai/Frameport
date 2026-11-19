@@ -198,3 +198,18 @@ test('auto-width text does not wrap', () => {
   const row = box({ layout: { direction: 'row', gap: 0, wrap: false, padding: [0, 0, 0, 0], justify: 'start', align: 'start' } })
   has(t, row, 'whitespace-nowrap')
 })
+
+test('a cropped background image shows the same part of the image as in Figma', () => {
+  // The layer shows the middle half of the image horizontally, the top third vertically.
+  const b = box({ style: { fills: [{ type: 'image', asset: 'image:abc', fit: 'cover', crop: { x: 0.25, y: 0, w: 0.5, h: 1 / 3 } }] } })
+  const { style } = nodeClasses(b, null, ctx)
+  assert.match(style ?? '', /background-size: 200% 300%/)
+  assert.match(style ?? '', /background-position: 50% 0%/)
+})
+
+test('half a pixel off the edge is still the edge', () => {
+  const page = box({ width: 375, height: 800 })
+  // Header at x = 0.5 in a 375 frame: full width, not a centered 374px block.
+  const header = nodeClasses(box({ absolute: true, x: 0.5, width: 375, height: 120 }), page, ctx, true).cls
+  assert.ok(header.includes('left-0') && header.includes('right-0'), header.join(' '))
+})

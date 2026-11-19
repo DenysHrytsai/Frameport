@@ -52,11 +52,13 @@ export function fontToken(family: string): string {
 // ---------- node ----------
 
 const same = (a: number, b: number) => Math.abs(a - b) < 0.5
+// Edges: designs often sit half a pixel off (x = 0.5 in a 375 frame); that is still the edge.
+const near = (a: number, b: number) => Math.abs(a - b) <= 1
 
 // An overlay root keeps its designed size, so it (and its subtree) is never full-bleed.
 export function isBleed(node: IRNode, parent: IRBox | null, parentBleed: boolean, pageRoot = true): boolean {
   if (!parent) return pageRoot
-  return parentBleed && same(node.width, parent.width) && (!node.absolute || same(node.x, 0))
+  return parentBleed && near(node.width, parent.width) && (!node.absolute || near(node.x, 0))
 }
 
 export function nodeClasses(node: IRNode, parent: IRBox | null, ctx: ClassContext, parentBleed = false): Classes {
@@ -69,8 +71,11 @@ export function nodeClasses(node: IRNode, parent: IRBox | null, ctx: ClassContex
 export function placementClasses(node: IRNode, parent: IRBox | null, ctx: ClassContext, parentBleed = false): string[] {
   if (!parent) {
     if (ctx.root === 'overlay') return ['relative', sp('w', node.width), 'max-w-full', 'max-h-screen', 'overflow-y-auto']
-    if (ctx.root === 'content') return ['relative', 'w-full', 'flex-1'] // page content inside a layout's <main>
-    return ['relative', 'w-full', 'min-h-screen']
+    // A screen narrower than the design squeezes some blocks past its edge; clip them rather than
+    // let the whole page scroll sideways (clip, not hidden: sticky elements keep working).
+    const clip = node.style.clip ? [] : ['overflow-x-clip'] // a clipping frame is overflow-hidden already
+    if (ctx.root === 'content') return ['relative', 'w-full', 'flex-1', ...clip] // page content inside a layout's <main>
+    return ['relative', 'w-full', 'min-h-screen', ...clip]
   }
   if (node.absolute) return absolute(node, parent, parentBleed)
   // In-flow siblings of absolute nodes must be positioned too, or they'd paint underneath.
@@ -130,8 +135,8 @@ const stretchSize = (dim: string, insets: number) => (same(insets, 0) ? `${dim}-
 // design-width frame centered in the viewport, anchored on their nearer side, so on a screen
 // narrower than the design they stay at least their designed distance from that edge.
 function bleedAxis(node: IRNode, parent: IRBox, con: string, hasSize: boolean, replaced: boolean): string[] {
-  const atLeft = same(node.x, 0)
-  const atRight = same(node.x + node.width, parent.width)
+  const atLeft = near(node.x, 0)
+  const atRight = near(node.x + node.width, parent.width)
   if (atLeft && atRight) return ['left-0', 'right-0', ...(replaced ? ['w-full'] : [])]
   // A box touching one design edge (an overlay, a color panel) extends to the viewport edge.
   // Images don't: growing them would shift or crop the picture.
@@ -338,36 +343,44 @@ function style(s: IRStyle, node: IRNode, ctx: ClassContext): Classes {
 function background(fills: IRPaint[], ctx: ClassContext): Classes {
   if (!fills.length) return { cls: [] }
   const cls: string[] = []
-  const layers: { image: string; size: string }[] = []
+  const layers: { image: string; size: string; position: string }[] = []
 
   fills.forEach((p, i) => {
     if (p.type === 'solid' && i === 0) cls.push(`bg-[${p.color}]`)
-    else if (p.type === 'solid') layers.unshift({ image: `linear-gradient(${p.color},${p.color})`, size: 'auto' })
+    else if (p.type === 'solid') layers.unshift({ image: `linear-gradient(${p.color},${p.color})`, size: 'auto', position: 'center' })
     else if (p.type === 'linear-gradient') {
       const stops = p.stops.map((s) => `${s.color} ${pct(s.position)}`).join(',')
-      layers.unshift({ image: `linear-gradient(${p.angle}deg,${stops})`, size: 'auto' })
+      layers.unshift({ image: `linear-gradient(${p.angle}deg,${stops})`, size: 'auto', position: 'center' })
     } else {
       const url = ctx.assets[p.asset]
-      if (url) layers.unshift({ image: `url(${url})`, size: p.fit })
+      if (url) layers.unshift({ image: `url(${url})`, ...(p.crop ? cropped(p.crop) : { size: p.fit, position: 'center' }) })
     }
   })
 
-  if (layers.length === 1) {
+  if (layers.length === 1 && layers[0].position === 'center') {
     const [layer] = layers
     cls.push(arb('bg', layer.image))
     if (layer.size !== 'auto') cls.push(`bg-${layer.size}`, 'bg-center', 'bg-no-repeat')
     return { cls }
   }
-  if (layers.length > 1) {
+  if (layers.length) {
     const style = [
       `background-image: ${layers.map((l) => l.image).join(', ')}`,
       `background-size: ${layers.map((l) => l.size).join(', ')}`,
-      'background-position: center',
+      `background-position: ${layers.map((l) => l.position).join(', ')}`,
       'background-repeat: no-repeat',
     ].join('; ')
     return { cls, style }
   }
   return { cls }
+}
+
+// Figma "Crop": the layer shows the part (x, y, w, h) of the image, in fractions of it. In CSS the
+// image is scaled so that part fills the box (1/w), then shifted onto it (a background-position
+// percentage p puts the image's point p over the box's point p, hence x / (1 - w)).
+function cropped(c: { x: number; y: number; w: number; h: number }): { size: string; position: string } {
+  const at = (from: number, part: number) => (part >= 0.9999 ? '0%' : pct(from / (1 - part)))
+  return { size: `${pct(1 / c.w)} ${pct(1 / c.h)}`, position: `${at(c.x, c.w)} ${at(c.y, c.h)}` }
 }
 
 // ---------- text ----------

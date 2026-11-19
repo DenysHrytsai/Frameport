@@ -537,7 +537,12 @@ function paints(list: readonly Paint[] | PluginAPI['mixed'], node: SceneNode, wa
       const leaf = !('children' in node) || node.children.length === 0
       if (p.scaleMode === 'FIT') out.push({ type: 'image', asset: `image:${p.imageHash}`, fit: 'contain' })
       else if (p.scaleMode === 'CROP' && leaf) out.push({ type: 'image', asset: `node:${node.id}`, fit: 'cover' })
-      else {
+      else if (p.scaleMode === 'CROP' && p.imageTransform && !p.imageTransform[0][1] && !p.imageTransform[1][0]) {
+        // A background behind children: the transform maps the layer onto the part of the image it shows.
+        const [[w, , x], [, h, y]] = p.imageTransform
+        const f = (n: number) => Math.round(n * 10000) / 10000 // fractions of the image: 2 decimals would be a 1% shift
+        out.push({ type: 'image', asset: `image:${p.imageHash}`, fit: 'cover', crop: { x: f(x), y: f(y), w: f(w), h: f(h) } })
+      } else {
         if (p.scaleMode !== 'FILL') warn(`Image ${p.scaleMode} mode is approximated with "cover".`)
         out.push({ type: 'image', asset: `image:${p.imageHash}`, fit: 'cover' })
       }
