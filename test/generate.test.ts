@@ -597,3 +597,22 @@ test('hover and press variants become hover:/active: classes, inner layers group
   )
   assert.match(index, /<p class="[^"]*group-hover:text-\[#7d5ba6\][^"]*text-\[#ffffff\][^"]*">Sign Up<\/p>/)
 })
+
+test('a cropped background on the mobile design is dropped where the desktop design has none', () => {
+  const photo = { type: 'image' as const, asset: 'image:p', fit: 'cover' as const, crop: { x: 0.1, y: 0, w: 0.9, h: 1 } }
+  const campaign = (fills: IRBox['style']['fills'], id: string): IRBox => ({
+    ...root([text('Wear what you feel', 48), text('Music lives further', 13)]),
+    id,
+    name: '04 / Campaign',
+    height: 480,
+    style: { fills },
+  })
+  const mobile = page('/', 'mobile', [campaign([photo], 'm')])
+  mobile.root.width = 390
+  const desktop = page('/', 'desktop', [campaign([{ type: 'solid', color: '#080808' }], 'd')])
+  const section = generateProject({ pages: [mobile, desktop], warnings: [] }, { 'image:p': '/images/p.png' }, 'shop').files[
+    'app/components/sections/HomeCampaign.vue'
+  ]
+  assert.ok(section && !section.includes('style='), section)
+  assert.match(section, /bg-\[url\(\/images\/p\.png\)\][^"]*lg:bg-none/)
+})

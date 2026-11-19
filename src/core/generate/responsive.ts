@@ -277,6 +277,8 @@ const PREFIXES: [RegExp, string, string?][] = [
   [/^tracking-/, 'tracking', 'tracking-normal'],
   [/^text-\[#/, 'text-color'],
   [/^text-/, 'font-size'],
+  [/^bg-size-/, 'bg-size', 'bg-auto'],
+  [/^bg-position-/, 'bg-position'],
   [/^bg-\[#/, 'bg-color', 'bg-transparent'],
   [/^bg-\[/, 'bg-image', 'bg-none'],
   [/^border-\[#/, 'border-color'],

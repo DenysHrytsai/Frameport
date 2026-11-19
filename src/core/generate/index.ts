@@ -171,8 +171,10 @@ const asPage = (p: IRPage): IRPage => ({
 function stickyHeader(pages: ResponsivePage[]): number {
   const heights = pages.flatMap((p) =>
     p.designs.flatMap((d) => {
+      // The first block in the flow, or a layer pinned at the very top (Figma's Fixed in auto layout).
       const first = d.root.children.find((c) => !c.absolute)
-      return first?.fixed ? [Math.round(first.height)] : []
+      const pinned = d.root.children.filter((c) => c.fixed && (c === first || (c.absolute && Math.abs(c.y) <= 1)))
+      return pinned.map((c) => Math.round(c.height))
     }),
   )
   return heights.length ? Math.max(...heights) : 0

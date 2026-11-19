@@ -368,10 +368,13 @@ function background(fills: IRPaint[], ctx: ClassContext): Classes {
     }
   })
 
-  if (layers.length === 1 && layers[0].position === 'center') {
+  // One layer: classes, so another design's width can override or drop it (lg:bg-none); an inline
+  // style would apply at every width. ponytail: several layers still go to a style attribute.
+  if (layers.length === 1) {
     const [layer] = layers
     cls.push(arb('bg', layer.image))
-    if (layer.size !== 'auto') cls.push(`bg-${layer.size}`, 'bg-center', 'bg-no-repeat')
+    if (layer.position !== 'center') cls.push(arb('bg-size', layer.size), arb('bg-position', layer.position), 'bg-no-repeat')
+    else if (layer.size !== 'auto') cls.push(`bg-${layer.size}`, 'bg-center', 'bg-no-repeat')
     return { cls }
   }
   if (layers.length) {

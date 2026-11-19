@@ -202,9 +202,10 @@ test('auto-width text does not wrap', () => {
 test('a cropped background image shows the same part of the image as in Figma', () => {
   // The layer shows the middle half of the image horizontally, the top third vertically.
   const b = box({ style: { fills: [{ type: 'image', asset: 'image:abc', fit: 'cover', crop: { x: 0.25, y: 0, w: 0.5, h: 1 / 3 } }] } })
-  const { style } = nodeClasses(b, null, ctx)
-  assert.match(style ?? '', /background-size: 200% 300%/)
-  assert.match(style ?? '', /background-position: 50% 0%/)
+  const { cls, style } = nodeClasses(b, null, ctx)
+  // Classes, not an inline style: another design's width can drop the picture (lg:bg-none).
+  assert.equal(style, undefined)
+  assert.ok(cls.includes('bg-size-[200%_300%]') && cls.includes('bg-position-[50%_0%]'), cls.join(' '))
 })
 
 test('half a pixel off the edge is still the edge', () => {
