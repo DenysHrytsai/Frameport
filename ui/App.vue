@@ -20,12 +20,14 @@ const summary = ref<Summary | null>(null)
 const issues = ref<Issue[]>([])
 const layer = ref<SelectedLayer | null>(null)
 const count = ref(0)
+// Developer option: Figma screenshots of the frames in the zip, for scripts/bench.ts.
+const bench = ref(false)
 
 function exportProject() {
   exporting.value = true
   status.value = ''
   progress.value = 'Reading the design…'
-  send({ type: 'export' })
+  send({ type: 'export', bench: bench.value })
 }
 
 function check() {
@@ -106,7 +108,11 @@ function startResize(e: PointerEvent) {
         <BookOpen class="size-3.5" :stroke-width="1.5" aria-hidden="true" />
         Layer notation
       </a>
-      <button type="button" class="ml-auto cursor-pointer hover:text-fg" @click="dump">Dump selection</button>
+      <label class="ml-auto flex cursor-pointer items-center gap-1 hover:text-fg" title="Add Figma screenshots of the frames to the zip, for comparing with the site">
+        <input v-model="bench" type="checkbox" class="accent-brand" />
+        Bench
+      </label>
+      <button type="button" class="cursor-pointer hover:text-fg" @click="dump">Dump selection</button>
       <span
         class="-mr-3 flex size-4 cursor-nwse-resize items-end justify-end text-fg-tertiary"
         title="Resize"

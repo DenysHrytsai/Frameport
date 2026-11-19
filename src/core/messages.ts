@@ -4,7 +4,7 @@ import type { LayerInfo } from './inspect.ts'
 import type { Issue } from './lint.ts'
 
 export type UiToCode =
-  | { type: 'export' }
+  | { type: 'export'; bench?: boolean } // bench: also PNGs of the frames, for scripts/bench.ts
   | { type: 'dump' }
   | { type: 'check' } // re-run the page checks
   | { type: 'focus'; nodeId: string } // select a layer and zoom to it

@@ -25,7 +25,8 @@
     "lint": "biome check .",
     "format": "biome check --write .",
     "test": "node --test \"test/*.test.ts\"",
-    "generate": "node scripts/generate.ts"
+    "generate": "node scripts/generate.ts",
+    "bench": "node scripts/bench.ts"
   },
   "dependencies": {
     "jszip": "^3.10.2"
@@ -35,9 +36,13 @@
     "@figma/plugin-typings": "^1.142.0",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^24.19.2",
+    "@types/pngjs": "^6.0.5",
     "@vitejs/plugin-vue": "^6.0.11",
     "esbuild": "^0.28.2",
     "lucide-vue-next": "^1.0.0",
+    "pixelmatch": "^8.0.0",
+    "playwright": "^1.65.1",
+    "pngjs": "^7.0.0",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2",
     "vite": "^8.3.8",

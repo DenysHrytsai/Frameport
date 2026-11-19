@@ -1,5 +1,6 @@
 import { generateProject, usedPages } from '../core/generate/index.ts'
 import { describeLayer, indexLayers, type LayerIndex } from '../core/inspect.ts'
+import type { IRPage } from '../core/ir.ts'
 import { type Issue, lint } from '../core/lint.ts'
 import type { CodeToUi, UiToCode } from '../core/messages.ts'
 import { slugify } from '../core/slug.ts'
@@ -18,7 +19,7 @@ const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
 // ---------- export ----------
 
-async function exportProject() {
+async function exportProject(bench = false) {
   send({ type: 'progress', message: 'Reading the design…' })
   const doc = await extractDocument()
   doc.pages = usedPages(doc.pages) // both designs of responsive pages
@@ -31,7 +32,26 @@ async function exportProject() {
   send({ type: 'progress', message: 'Generating code…' })
   const name = slugify(figma.root.name) || 'frameport-site'
   const { files, warnings } = generateProject(doc, assets.paths, name)
-  send({ type: 'files', name, files: { ...files, ...assets.files }, warnings: warnings.length })
+  const shots = bench ? await benchShots(doc.pages) : {}
+  send({ type: 'files', name, files: { ...files, ...assets.files, ...shots }, warnings: warnings.length })
+}
+
+// The frames as Figma draws them, for scripts/bench.ts to compare the site with:
+// bench/<route>-<width>.png plus bench/manifest.json.
+async function benchShots(pages: IRPage[]): Promise<Record<string, Uint8Array | string>> {
+  const files: Record<string, Uint8Array | string> = {}
+  const manifest: { file: string; route: string; width: number }[] = []
+  for (const [i, p] of pages.entries()) {
+    send({ type: 'progress', message: `Figma screenshots ${i}/${pages.length}…` })
+    const frame = await figma.getNodeByIdAsync(p.id)
+    if (!frame || !('exportAsync' in frame)) continue
+    const width = Math.round(p.root.width)
+    const file = `${slugify(p.route) || 'index'}-${width}.png`
+    files[`bench/${file}`] = await frame.exportAsync({ format: 'PNG', constraint: { type: 'SCALE', value: 1 } })
+    manifest.push({ file, route: p.route, width })
+  }
+  files['bench/manifest.json'] = JSON.stringify(manifest, null, 2)
+  return files
 }
 
 // ---------- panel: page checks and the selected layer ----------
@@ -90,7 +110,7 @@ async function start() {
 
   figma.ui.onmessage = async (msg: UiToCode) => {
     try {
-      if (msg.type === 'export') await exportProject()
+      if (msg.type === 'export') await exportProject(msg.bench)
       else if (msg.type === 'dump') send({ type: 'dump', json: await dumpSelection() })
       else if (msg.type === 'check') await check()
       else if (msg.type === 'focus') await focus(msg.nodeId)

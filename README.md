@@ -31,6 +31,7 @@ npm run ui:dev     # plugin UI in the browser, with hot reload
 npm run lint       # Biome: lint + formatting check (npm run format to fix)
 npm run typecheck
 npm test
+npm run bench -- <exported-project>   # site vs Figma, page by page (export with "Bench" ticked)
 ```
 
 In Figma: **Plugins → Development → Import plugin from manifest…** and pick `manifest.json`.
