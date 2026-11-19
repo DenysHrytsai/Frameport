@@ -641,3 +641,41 @@ test('an overlay opens with the prototype animation: always mounted, its own v-i
   assert.match(overlay, /enter-from-class="\*:first:opacity-0 \*:last:translate-x-full"/)
   assert.match(overlay, /<div v-if="overlay === 'Menu'" role="dialog"/)
 })
+
+test('colors from Figma variables and styles: named classes and one @theme entry each', () => {
+  const t = text('Buy now', 16)
+  const label: IRText = {
+    ...t,
+    id: 'label',
+    spans: [{ ...t.spans[0], style: { ...t.spans[0].style, color: '#ffffff', colorToken: 'style:t' } }],
+  }
+  const button: IRBox = {
+    ...root([label]),
+    id: 'btn',
+    name: 'Button',
+    width: 160,
+    height: 48,
+    style: {
+      fills: [{ type: 'solid', color: '#7d5ba6', token: 'var:p' }],
+      border: { color: '#312442', token: 'var:b', width: 1, align: 'inside', dashed: false },
+    },
+  }
+  // The same variable in another mode (another value): stays a plain value, nothing looks different.
+  const other: IRBox = { ...button, id: 'btn2', style: { fills: [{ type: 'solid', color: '#9a7bc4', token: 'var:p' }] }, children: [] }
+  const doc: IRDocument = {
+    pages: [page('/', 'desktop', [text('Title', 64), button, { ...button, id: 'btn3' }, other])],
+    warnings: [],
+    tokens: { 'var:p': 'Colors/Primary', 'var:b': 'Colors/Brand/Dark', 'style:t': 'Text/On primary' },
+  }
+  const { files } = generateProject(doc, {}, 'shop')
+  const css = files['app/assets/css/main.css']
+  assert.match(css, /--color-primary: #7d5ba6;/)
+  assert.match(css, /--color-brand-dark: #312442;/)
+  assert.match(css, /--color-text-on-primary: #ffffff;/)
+  const all = Object.values(files).join('\n')
+  assert.match(all, /bg-primary/)
+  assert.match(all, /border-brand-dark/)
+  assert.match(all, /text-text-on-primary/)
+  assert.match(all, /bg-\[#9a7bc4\]/)
+  assert.ok(!all.includes('bg-[#7d5ba6]'), 'the token color is never written as a value')
+})

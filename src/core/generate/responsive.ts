@@ -276,14 +276,19 @@ const PREFIXES: [RegExp, string, string?][] = [
   [/^leading-/, 'leading', 'leading-normal'],
   [/^tracking-/, 'tracking', 'tracking-normal'],
   [/^text-\[#/, 'text-color'],
+  // Named colors from tokens (text-primary, bg-primary, border-primary): sizes are always [..].
+  [/^text-(?!\[)/, 'text-color'],
   [/^text-/, 'font-size'],
   [/^bg-size-/, 'bg-size', 'bg-auto'],
   [/^bg-position-/, 'bg-position'],
   [/^bg-\[#/, 'bg-color', 'bg-transparent'],
   [/^bg-\[/, 'bg-image', 'bg-none'],
+  [/^bg-(?!none$|auto$)/, 'bg-color', 'bg-transparent'],
   [/^border-\[#/, 'border-color'],
+  [/^border-(?!\[|[trblxy](-|$)|solid$)/, 'border-color'],
   [/^border/, 'border-width', 'border-0'],
   [/^outline-\[#/, 'outline-color'],
+  [/^outline-(?!\[|none$|offset-)/, 'outline-color'],
   [/^outline/, 'outline-width', 'outline-0'],
 ]
 

@@ -6,7 +6,7 @@ import { pascal } from '../slug.ts'
 import { type DataSpec, SLIDE_HELPER } from './lists.ts'
 import { type Attrs, attrs, escapeJs, INDENT } from './markup.ts'
 import { alignAll, hiddenClasses, mergeChain, type ResponsivePage, widest } from './responsive.ts'
-import { nodeClasses, sp } from './tailwind.ts'
+import { colorValue, nodeClasses, sp } from './tailwind.ts'
 import {
   anchorsFor,
   componentTag,
@@ -299,7 +299,13 @@ export function renderLayout(shell: Shell, base: Base): string {
   const ctx = context(base, 'page', shell.root, shell.bps)
   ctx.h1 = null // headings belong to pages
   const bg = shell.root.style.fills?.[0]
-  const wrapper = ['flex', 'min-h-screen', 'flex-col', 'overflow-x-clip', ...(bg?.type === 'solid' ? [`bg-[${bg.color}]`] : [])]
+  const wrapper = [
+    'flex',
+    'min-h-screen',
+    'flex-col',
+    'overflow-x-clip',
+    ...(bg?.type === 'solid' ? [`bg-${colorValue(bg.color, bg.name)}`] : []),
+  ]
   // The shell comes from the wide designs; its counterparts in the narrower designs are merged
   // in. Without a counterpart it's hidden at that width (those pages keep their own version).
   const part = (which: 'header' | 'footer') => {

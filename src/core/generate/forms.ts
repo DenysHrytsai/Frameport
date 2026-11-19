@@ -4,7 +4,7 @@
 import { childNodes, type FieldRules, type IRBox, type IRNode, type IRRole, type IRText } from '../ir.ts'
 import { pascal } from '../slug.ts'
 import { type Attrs, attrs, escapeText, INDENT } from './markup.ts'
-import { nodeClasses, placementClasses, textClasses } from './tailwind.ts'
+import { colorValue, nodeClasses, placementClasses, textClasses } from './tailwind.ts'
 import type { RenderAt, RenderContext } from './vue.ts'
 
 export interface FormInfo {
@@ -173,14 +173,18 @@ function renderField(
   }
 }
 
-const textColor = (t: IRText) => t.spans[0]?.style.color
+// The placeholder text's color as a utility value (a token name or [#hex]).
+const textColor = (t: IRText) => {
+  const style = t.spans[0]?.style
+  return style?.color ? colorValue(style.color, style.colorName) : undefined
+}
 
 // The placeholder's typography, but its color only for the placeholder (typed text uses the default).
 function controlStyle(t: IRText): string[] {
   const color = textColor(t)
   return [
-    ...textClasses(t.spans[0].style).filter((c) => !c.startsWith('text-[#')),
-    ...(color ? [`placeholder:text-[${color}]`] : []),
+    ...textClasses(t.spans[0].style).filter((c) => c !== `text-${color}`),
+    ...(color ? [`placeholder:text-${color}`] : []),
     'bg-transparent',
     'outline-none',
   ]
@@ -193,7 +197,7 @@ function controlClasses(t: IRText, parent: IRBox | null, role: FieldRole, ctx: R
     role.control === 'textarea'
       ? [dir === 'row' ? 'self-stretch' : 'flex-1', 'resize-none']
       : role.control === 'select'
-        ? ['appearance-none', 'cursor-pointer', ...(role.rules.required && textColor(t) ? [`invalid:text-[${textColor(t)}]`] : [])]
+        ? ['appearance-none', 'cursor-pointer', ...(role.rules.required && textColor(t) ? [`invalid:text-${textColor(t)}`] : [])]
         : []
   return [...size, ...controlStyle(t), ...extra]
 }

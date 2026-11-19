@@ -73,7 +73,8 @@ function fontsReadme(fonts: FontUsage[]): string {
 }
 
 // stickyTop: height of a header that stays on screen; anchor links stop below it.
-export function projectFiles(name: string, fonts: FontUsage[], stickyTop = 0): Record<string, string> {
+// colors: named colors from Figma variables/styles, as [name, value] (--color-<name>).
+export function projectFiles(name: string, fonts: FontUsage[], stickyTop = 0, colors: [string, string][] = []): Record<string, string> {
   const google = fonts.filter((f) => fontSource(f.family) === 'google')
   const local = fonts.filter((f) => fontSource(f.family) === 'files')
   const fontLinks = google.map((f) => ({ rel: 'stylesheet', href: googleFontUrl(f) }))
@@ -131,6 +132,7 @@ export function projectFiles(name: string, fonts: FontUsage[], stickyTop = 0): R
       '',
       '@theme {',
       ...fonts.map((f) => `  --font-${fontToken(f.family)}: "${f.family}", sans-serif;`),
+      ...colors.map(([n, v]) => `  --color-${n}: ${v};`),
       '}',
       '',
       ...(local.length ? ['/* Fonts not on Google Fonts: files in public/fonts/ */', ...local.flatMap(fontFaceCss)] : []),

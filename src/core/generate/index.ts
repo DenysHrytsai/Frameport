@@ -18,6 +18,7 @@ import {
 } from './files.ts'
 import { type FontUsage, projectFiles } from './project.ts'
 import { pairPages, type ResponsivePage, widest } from './responsive.ts'
+import { nameColors } from './tokens.ts'
 import type { Registry } from './vue.ts'
 
 export { usedPages } from './responsive.ts'
@@ -219,7 +220,9 @@ export function generateProject(
 ): { files: Record<string, string>; warnings: IRWarning[] } {
   // One page per route; with several designs (mobile, tablet, desktop) it's responsive.
   const warnings: IRWarning[] = [...doc.warnings]
-  const linked = linkScrollNotation(doc.pages.map(asPage), doc.overlays ?? [], warnings)
+  // Colors from Figma variables and styles get their names (bg-primary), defined once in @theme.
+  const { doc: named, theme } = nameColors(doc)
+  const linked = linkScrollNotation(named.pages.map(asPage), named.overlays ?? [], warnings)
   const pages = pairPages(linked.pages)
   const overlays = linked.overlays
   // Header/footer are looked for in the wide designs; the narrow ones are matched to them.
@@ -244,7 +247,7 @@ export function generateProject(
       warnings.push({ nodeId: f.layer.id, nodeName: f.layer.name, message: fontWarning(f.family) })
   }
   const files: Record<string, string> = {
-    ...projectFiles(name, fonts, stickyHeader(pages)),
+    ...projectFiles(name, fonts, stickyHeader(pages), theme),
     ...dataFiles(roots, data),
     ...(links.targets.size ? { 'app/utils/scrollToSection.ts': SCROLL_HELPER } : {}),
     ...renderFiles(pages, overlays, shell, { assets, warnings, registry, data, links }),

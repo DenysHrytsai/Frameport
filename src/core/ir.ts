@@ -8,6 +8,7 @@ export interface IRDocument {
   pages: IRPage[]
   overlays?: IROverlay[] // frames opened by "Open overlay"; not pages
   warnings: IRWarning[]
+  tokens?: Record<string, string> // color variable/style reference ("var:<id>", "style:<id>") -> its Figma name
 }
 
 export type OverlayPosition =
@@ -126,13 +127,17 @@ export interface IRStyle {
 }
 
 export type IRPaint =
-  | { type: 'solid'; color: string }
+  // token: the Figma color variable or style it comes from ("var:<id>" / "style:<id>", named in
+  // IRDocument.tokens); name: the CSS color name the generator gives it (bg-primary).
+  | { type: 'solid'; color: string; token?: string; name?: string }
   | { type: 'linear-gradient'; angle: number; stops: { color: string; position: number }[] }
   // crop: the part of the image the layer shows (Figma "Crop"), as fractions of the image.
   | { type: 'image'; asset: string; fit: 'cover' | 'contain'; crop?: { x: number; y: number; w: number; h: number } }
 
 export interface IRBorder {
   color: string
+  token?: string // as on IRPaint
+  name?: string
   width: number | [number, number, number, number] // [t, r, b, l]
   align: 'inside' | 'center' | 'outside'
   dashed: boolean
@@ -193,6 +198,8 @@ export interface IRTextStyle {
   lineHeight: 'auto' | { unit: 'px' | '%'; value: number }
   letterSpacing: { unit: 'px' | '%'; value: number }
   color?: string
+  colorToken?: string // as IRPaint.token / name
+  colorName?: string
   decoration?: 'underline' | 'line-through'
   case?: 'upper' | 'lower' | 'title'
   link?: IRLink // text hyperlink

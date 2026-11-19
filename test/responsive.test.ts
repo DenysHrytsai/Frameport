@@ -171,3 +171,18 @@ test('mergeClasses: changes go behind the prefix, missing utilities are undone',
   ])
   assert.deepEqual(mergeClasses(['w-full', 'bg-[#fff]'], ['w-full', 'bg-[#fff]'], 'lg'), ['w-full', 'bg-[#fff]'])
 })
+
+test('mergeClasses: named token colors change or reset like values', () => {
+  assert.deepEqual(mergeClasses(['bg-primary', 'text-ink'], ['bg-secondary', 'text-paper'], 'lg'), [
+    'bg-primary',
+    'text-ink',
+    'lg:bg-secondary',
+    'lg:text-paper',
+  ])
+  assert.deepEqual(mergeClasses(['bg-primary', 'text-[16px]'], ['text-[24px]'], 'lg'), [
+    'bg-primary',
+    'text-[16px]',
+    'lg:text-[24px]',
+    'lg:bg-transparent',
+  ])
+})

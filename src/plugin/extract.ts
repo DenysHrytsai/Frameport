@@ -44,6 +44,15 @@ const BOX_TYPES = new Set(['FRAME', 'GROUP', 'COMPONENT', 'INSTANCE', 'RECTANGLE
 let routes = new Map<string, string>() // page frame id -> route
 let overlayNames = new Map<string, string>() // overlay frame id -> component name
 // Variant switches being extracted, innermost last: variant component id -> state index.
+// Color variables and styles met while extracting ("var:<id>", "style:<id>"); named at the end.
+let tokenRefs = new Set<string>()
+const tokenRef = (ref: string | undefined) => {
+  if (ref) tokenRefs.add(ref)
+  return ref
+}
+// A paint bound to a color variable, or a layer's color style when it has a single solid paint.
+const styleRef = (id: string | typeof figma.mixed | undefined) => (typeof id === 'string' && id ? `style:${id}` : undefined)
+
 let switches: { setId: string; key: string; states: Map<string, number> }[] = []
 let switchCount = 0
 
@@ -195,6 +204,7 @@ export async function extractDocument(useSelection = true): Promise<IRDocument> 
     }),
   )
   switches = []
+  tokenRefs = new Set()
   switchCount = 0
 
   const pages: IRPage[] = []
@@ -223,7 +233,23 @@ export async function extractDocument(useSelection = true): Promise<IRDocument> 
     })
   }
 
-  return { pages, overlays, warnings }
+  return { pages, overlays, warnings, tokens: await tokenNames() }
+}
+
+// Figma names of the color variables and styles used ("Colors/Primary"); the generator turns them
+// into @theme colors. Library ones the file can't read are left out (their colors stay as values).
+async function tokenNames(): Promise<Record<string, string>> {
+  const out: Record<string, string> = {}
+  for (const ref of tokenRefs) {
+    const id = ref.slice(ref.indexOf(':') + 1)
+    try {
+      const named = ref.startsWith('var:') ? await figma.variables.getVariableByIdAsync(id) : await figma.getStyleByIdAsync(id)
+      if (named?.name) out[ref] = named.name
+    } catch {
+      // not readable from this file
+    }
+  }
+  return out
 }
 
 // ---------- nodes ----------
@@ -592,6 +618,11 @@ function style(node: SceneNode, warn: Warn): IRStyle {
   // Text fills are the text color, handled in text().
   if ('fills' in node && node.type !== 'TEXT') {
     const fills = paints(node.fills, node, warn)
+    const only = fills.length === 1 && fills[0].type === 'solid' ? fills[0] : undefined
+    if (only && !only.token && 'fillStyleId' in node) {
+      const token = tokenRef(styleRef(node.fillStyleId))
+      if (token) only.token = token
+    }
     if (fills.length) s.fills = fills
   }
 
@@ -648,7 +679,8 @@ function paints(list: readonly Paint[] | PluginAPI['mixed'], node: SceneNode, wa
     if (p.type === 'SOLID') {
       if (isNoopMultiply(p.blendMode, toHex(p.color, opacity))) continue
 
-      out.push({ type: 'solid', color: toHex(p.color, opacity) })
+      const token = tokenRef(p.boundVariables?.color ? `var:${p.boundVariables.color.id}` : undefined)
+      out.push({ type: 'solid', color: toHex(p.color, opacity), ...(token ? { token } : {}) })
     } else if (p.type === 'GRADIENT_LINEAR') {
       out.push({
         type: 'linear-gradient',
@@ -693,8 +725,10 @@ function stroke(node: SceneNode, warn: Warn): IRBorder | undefined {
     width = r(node.strokeWeight)
   } else return undefined
 
+  const token = color.token ?? ('strokeStyleId' in node ? tokenRef(styleRef(node.strokeStyleId)) : undefined)
   return {
     color: color.color,
+    ...(token ? { token } : {}),
     width,
     align: node.strokeAlign.toLowerCase() as IRBorder['align'],
     dashed: 'dashPattern' in node && node.dashPattern.length > 0,
@@ -716,6 +750,7 @@ function text(node: TextNode, warn: Warn): Pick<IRText, 'align' | 'maxLines' | '
     'textDecoration',
     'textCase',
     'hyperlink',
+    'fillStyleId',
   ])
   return {
     align: TEXT_ALIGN[node.textAlignHorizontal],
@@ -733,6 +768,8 @@ function text(node: TextNode, warn: Warn): Pick<IRText, 'align' | 'maxLines' | '
       const fill = paints(s.fills, node, warn)
       const color = lastSolid(fill)
       if (color) style.color = color.color
+      const colorToken = color?.token ?? (fill.length === 1 ? tokenRef(styleRef(s.fillStyleId)) : undefined)
+      if (color && colorToken) style.colorToken = colorToken
       if (fill.some((p) => p.type !== 'solid')) warn('Only solid text colors are supported.')
       if (s.textDecoration === 'UNDERLINE') style.decoration = 'underline'
       if (s.textDecoration === 'STRIKETHROUGH') style.decoration = 'line-through'

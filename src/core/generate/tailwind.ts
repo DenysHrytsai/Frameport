@@ -39,6 +39,8 @@ export function sp(prefix: string, v: number): string {
 // Arbitrary value; spaces become underscores as Tailwind requires.
 const arb = (prefix: string, value: string) => `${prefix}-[${value.replace(/ /g, '_')}]`
 const pct = (v: number) => `${num(v * 100)}%`
+// A color as a utility value: its token name ("primary" -> bg-primary) or the value itself (bg-[#7d5ba6]).
+export const colorValue = (hex: string, name?: string) => name ?? `[${hex}]`
 
 export function fontToken(family: string): string {
   return (
@@ -296,7 +298,7 @@ function style(s: IRStyle, node: IRNode, ctx: ClassContext): Classes {
   if (b) {
     if (b.align === 'outside' && typeof b.width === 'number') {
       // An outline is drawn outside the box and doesn't change layout, like Figma's outside stroke.
-      out.push(`outline-[${num(b.width)}px]`, `outline-[${b.color}]`)
+      out.push(`outline-[${num(b.width)}px]`, `outline-${colorValue(b.color, b.name)}`)
       if (b.dashed) out.push('outline-dashed')
     } else {
       if (typeof b.width === 'number') out.push(b.width === 1 ? 'border' : `border-[${num(b.width)}px]`)
@@ -313,7 +315,7 @@ function style(s: IRStyle, node: IRNode, ctx: ClassContext): Classes {
           if (w) out.push(w === 1 ? `border-${side}` : `border-${side}-[${num(w)}px]`)
         })
       }
-      out.push(`border-[${b.color}]`)
+      out.push(`border-${colorValue(b.color, b.name)}`)
       if (b.dashed) out.push('border-dashed')
     }
   }
@@ -356,7 +358,7 @@ function background(fills: IRPaint[], ctx: ClassContext): Classes {
   const layers: { image: string; size: string; position: string }[] = []
 
   fills.forEach((p, i) => {
-    if (p.type === 'solid' && i === 0) cls.push(`bg-[${p.color}]`)
+    if (p.type === 'solid' && i === 0) cls.push(`bg-${colorValue(p.color, p.name)}`)
     else if (p.type === 'solid') layers.unshift({ image: `linear-gradient(${p.color},${p.color})`, size: 'auto', position: 'center' })
     else if (p.type === 'linear-gradient') {
       const stops = p.stops.map((s) => `${s.color} ${pct(s.position)}`).join(',')
@@ -424,7 +426,7 @@ export function textClasses(t: IRTextStyle): string[] {
       t.letterSpacing.unit === 'px' ? `tracking-[${num(t.letterSpacing.value)}px]` : `tracking-[${num(t.letterSpacing.value / 100)}em]`,
     )
   }
-  if (t.color) out.push(`text-[${t.color}]`)
+  if (t.color) out.push(`text-${colorValue(t.color, t.colorName)}`)
   if (t.decoration) out.push(t.decoration === 'underline' ? 'underline' : 'line-through')
   if (t.case) out.push(t.case === 'upper' ? 'uppercase' : t.case === 'lower' ? 'lowercase' : 'capitalize')
   return out
