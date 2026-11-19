@@ -31,8 +31,11 @@ const hasText = (n: IRNode): boolean => n.kind === 'text' || childNodes(n).some(
 // Gaps between the blocks become spacers, so the page looks as designed.
 export function stackPage(root: IRBox): IRBox {
   if (root.layout || !root.children.length) return root
-  const spans = (n: IRNode) => n.x <= 1 && n.x + n.width >= root.width - 1
-  const isBlock = (n: IRNode) => hasText(n) && spans(n)
+  const spans = (n: IRNode) => n.x <= 2 && n.x + n.width >= root.width - 2
+  const overlaps = (a: IRNode, b: IRNode) => a.y < b.y + b.height - 1 && b.y < a.y + a.height - 1
+  const withText = root.children.filter((n) => hasText(n) && spans(n))
+  // A full-width layer without text (a row of logos) is a block too, unless it lies under the text blocks.
+  const isBlock = (n: IRNode) => spans(n) && (hasText(n) || !withText.some((t) => overlaps(n, t)))
   // Text outside full-width blocks: a real composition (a hero drawn freely), left as designed.
   if (root.children.some((n) => hasText(n) && !spans(n))) return root
   const blocks = root.children.filter(isBlock).sort((a, b) => a.y - b.y)
@@ -141,6 +144,21 @@ function fullWidthSections(root: IRBox): IRBox {
   return { ...root, children: root.children.map((n) => (full(n) ? { ...n, sizing: { ...n.sizing, h: 'fixed' } } : n)) }
 }
 
+// app/utils/scrollToSection.ts of a project with "Scroll to" links (Nuxt auto-imports it).
+const SCROLL_HELPER = [
+  "import type { Router } from 'vue-router'",
+  '',
+  '// Scrolls smoothly to a section, as the prototype does, leaving the address as it is.',
+  '// A section on another page: that page opens first.',
+  'export async function scrollToSection(router: Router, id: string, page?: string) {',
+  '  if (page && router.currentRoute.value.path !== page) await router.push(page)',
+  '  // The page may still be rendering: wait a few frames for the section to appear.',
+  '  for (let i = 0; i < 30 && !document.getElementById(id); i++) await new Promise((r) => requestAnimationFrame(r))',
+  "  document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' })",
+  '}',
+  '',
+].join('\n')
+
 // Page frames as pages render them: full width whatever their Figma sizing (a frame that hugs
 // its content must not pass "hug" on to its sections), stacked when placed by hand, without a
 // plain wrapper around the sections.
@@ -148,6 +166,17 @@ const asPage = (p: IRPage): IRPage => ({
   ...p,
   root: fullWidthSections(unwrapBody(stackPage({ ...p.root, sizing: { ...p.root.sizing, h: 'fixed' } }))),
 })
+
+// The tallest header that stays on screen ("Fix position when scrolling", first block of a page).
+function stickyHeader(pages: ResponsivePage[]): number {
+  const heights = pages.flatMap((p) =>
+    p.designs.flatMap((d) => {
+      const first = d.root.children.find((c) => !c.absolute)
+      return first?.fixed ? [Math.round(first.height)] : []
+    }),
+  )
+  return heights.length ? Math.max(...heights) : 0
+}
 
 export function pageFile(route: string): string {
   return `app/pages/${route === '/' ? 'index' : route.slice(1)}.vue`
@@ -212,9 +241,10 @@ export function generateProject(
     if (fontSource(f.family) === 'files' && f.layer)
       warnings.push({ nodeId: f.layer.id, nodeName: f.layer.name, message: fontWarning(f.family) })
   }
-  const files = {
-    ...projectFiles(name, fonts),
+  const files: Record<string, string> = {
+    ...projectFiles(name, fonts, stickyHeader(pages)),
     ...dataFiles(roots, data),
+    ...(links.targets.size ? { 'app/utils/scrollToSection.ts': SCROLL_HELPER } : {}),
     ...renderFiles(pages, overlays, shell, { assets, warnings, registry, data, links }),
   }
   for (const g of registry.groups.values()) {

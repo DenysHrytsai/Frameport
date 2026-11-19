@@ -12,6 +12,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
   Page frames placed by hand (no Auto Layout) become a column; a plain "Body" wrapper is dropped;
   cropped images keep their crop.
 - `scroll:<layer>` notation: links to a section from overlays and other pages; menus hide where nothing opens them.
+- "Scroll to" links scroll smoothly and leave the address as it is, like the prototype.
+- "Fix position when scrolling" headers stick to the top (anchors stop below them); "Manual" overlays open where they were placed.
 - Images, SVG icons and Google Fonts in the exported project. Other fonts get `@font-face` rules
   and a `public/fonts/README.md` listing the files to add, with a warning in the panel.
 - Prototype: page links, back, external links, overlays, variant switches ("Change to"), scroll links.

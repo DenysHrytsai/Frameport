@@ -20,6 +20,7 @@ import type { IRBox, IRNode, IRPaint, IRStyle, IRText, IRTextStyle } from '../ir
 export interface ClassContext {
   assets: Record<string, string> // asset key -> public URL
   root?: 'page' | 'overlay' | 'content' // what the root node is; default page
+  overlayFull?: boolean // an overlay as wide as the screen it opens over (a dropdown menu)
 }
 
 export interface Classes {
@@ -70,16 +71,23 @@ export function nodeClasses(node: IRNode, parent: IRBox | null, ctx: ClassContex
 // these to the place it's used (they arrive through the `class` attribute).
 export function placementClasses(node: IRNode, parent: IRBox | null, ctx: ClassContext, parentBleed = false): string[] {
   if (!parent) {
-    if (ctx.root === 'overlay') return ['relative', sp('w', node.width), 'max-w-full', 'max-h-screen', 'overflow-y-auto']
+    if (ctx.root === 'overlay')
+      return ['relative', ...(ctx.overlayFull ? ['w-full'] : [sp('w', node.width), 'max-w-full']), 'max-h-screen', 'overflow-y-auto']
     // A screen narrower than the design squeezes some blocks past its edge; clip them rather than
     // let the whole page scroll sideways (clip, not hidden: sticky elements keep working).
-    const clip = node.style.clip ? [] : ['overflow-x-clip'] // a clipping frame is overflow-hidden already
+    const clip = node.style.clip ? [] : ['overflow-x-clip'] // a clipping frame is overflow-clip already
     if (ctx.root === 'content') return ['relative', 'w-full', 'flex-1', ...clip] // page content inside a layout's <main>
     return ['relative', 'w-full', 'min-h-screen', ...clip]
   }
-  if (node.absolute) return absolute(node, parent, parentBleed)
+  if (node.absolute) {
+    const placed = absolute(node, parent, parentBleed)
+    // "Fix position when scrolling": pinned to the screen where it was drawn on it.
+    return node.fixed ? [...placed.map((c) => (c === 'absolute' ? 'fixed' : c)), 'z-40'] : placed
+  }
   // In-flow siblings of absolute nodes must be positioned too, or they'd paint underneath.
-  return [...(parent.children.some((c) => c.absolute) ? ['relative'] : []), ...flow(node, parent)]
+  const inFlow = [...(parent.children.some((c) => c.absolute) ? ['relative'] : []), ...flow(node, parent)]
+  // A fixed block in the flow (a header) sticks to the top of the screen as the page scrolls.
+  return node.fixed ? [...inFlow.filter((c) => c !== 'relative'), 'sticky', 'top-0', 'z-40'] : inFlow
 }
 
 // What the node looks like: layout, style, text.
@@ -88,7 +96,8 @@ export function ownClasses(node: IRNode, parent: IRBox | null, ctx: ClassContext
   const bleed = isBleed(node, parent, parentBleed, ctx.root !== 'overlay')
 
   if (node.kind === 'box') {
-    if (node.children.some((c) => c.absolute) && !node.absolute) cls.push('relative')
+    // (Absolute and sticky/fixed boxes are positioned already.)
+    if (node.children.some((c) => c.absolute) && !node.absolute && !node.fixed) cls.push('relative')
     if (!parent && !node.layout) cls.push(sp('h', node.height))
     if (node.layout) cls.push(...layout(node, bleed))
   }
@@ -97,7 +106,9 @@ export function ownClasses(node: IRNode, parent: IRBox | null, ctx: ClassContext
   if (node.kind === 'image') cls.push(node.fit === 'contain' ? 'object-contain' : 'object-cover')
 
   const s = style(node.style, node, ctx)
-  cls.push(...s.cls)
+  // A page clips with overflow: clip, not hidden: a hidden one would hold its sticky header in place
+  // and could be scrolled by anchor links.
+  cls.push(...(parent || ctx.root === 'overlay' ? s.cls : s.cls.map((c) => (c === 'overflow-hidden' ? 'overflow-clip' : c))))
   if (node.opacity !== undefined)
     cls.push(Number.isInteger(node.opacity * 100) ? `opacity-${node.opacity * 100}` : `opacity-[${node.opacity}]`)
   if (node.minWidth !== undefined) cls.push(sp('min-w', node.minWidth))

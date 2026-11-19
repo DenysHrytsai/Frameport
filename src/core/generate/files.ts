@@ -6,7 +6,7 @@ import { pascal } from '../slug.ts'
 import { type DataSpec, SLIDE_HELPER } from './lists.ts'
 import { attrs, INDENT } from './markup.ts'
 import { alignAll, hiddenClasses, mergeChain, type ResponsivePage, widest } from './responsive.ts'
-import { nodeClasses } from './tailwind.ts'
+import { nodeClasses, sp } from './tailwind.ts'
 import {
   anchorsFor,
   componentTag,
@@ -348,7 +348,12 @@ const POSITION: Record<IROverlay['position'], string[]> = {
 // An overlay: teleported to <body>, fixed over the page, closes on Esc (and on backdrop click if set).
 export function renderOverlay(o: IROverlay, base: Base): string {
   const ctx = context(base, 'overlay', null)
-  const content = renderNode(o.root, null, 3, ctx, false, false, { fileRoot: true })
+  // "Manual": placed where the designer put it over the frame (a dropdown under the header).
+  ctx.overlayFull = o.offset?.full
+  const at = o.offset
+    ? [...(o.offset.y > 0 ? [sp('mt', o.offset.y)] : []), ...(!o.offset.full && o.offset.x > 0 ? [sp('ml', o.offset.x)] : [])]
+    : []
+  const content = renderNode(o.root, null, 3, ctx, false, false, { fileRoot: true, cls: at.length ? at : undefined })
   const backdrop = ['absolute', 'inset-0', ...(o.backdrop ? [`bg-[${o.backdrop}]`] : [])]
   const script = [
     OVERLAY_STATE,

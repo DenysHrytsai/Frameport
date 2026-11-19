@@ -24,6 +24,8 @@ export interface IROverlay {
   id: string
   name: string // PascalCase component name, e.g. "MenuOpen"
   position: OverlayPosition
+  // "Manual" position: where it was placed over the frame of the button opening it; full: as wide as that frame.
+  offset?: { x: number; y: number; full: boolean }
   backdrop?: string // color behind the overlay
   closeOnOutside: boolean
   root: IRBox
@@ -79,6 +81,7 @@ export interface IRBase {
   style: IRStyle
   link?: IRLink // from the prototype: what a click does
   role?: IRRole // from the layer-name notation (docs/notation.md)
+  fixed?: boolean // "Fix position when scrolling": stays in place while the page scrolls
 }
 
 export interface FieldRules {

@@ -349,7 +349,8 @@ test('scroll to: anchor link and an id on the target', () => {
     'app/pages/index.vue'
   ]
 
-  assert.match(index, /<a href="#music" class="[^"]*cursor-pointer[^"]*">Listen<\/a>/)
+  // Scrolls like the prototype, without changing the address.
+  assert.match(index, /<a href="#music" @click.prevent="scrollToSection\(\$router, 'music'\)" class="[^"]*cursor-pointer[^"]*">Listen<\/a>/)
   assert.match(index, /<div id="music" class=/)
 })
 
@@ -486,7 +487,11 @@ test('scroll: notation links a menu overlay to a section of the page; the menu h
   }
   const { files } = generateProject({ pages: [mobile, desktop], overlays: [menu], warnings: [] }, {}, 'shop')
 
-  assert.match(files['app/components/overlays/Menu.vue'], /<NuxtLink to="\/#features" @click="overlay = null"[^>]*>Features<\/NuxtLink>/)
+  assert.match(
+    files['app/components/overlays/Menu.vue'],
+    /<a href="\/#features" @click.prevent="overlay = null; scrollToSection\(\$router, 'features', '\/'\)"[^>]*>Features<\/a>/,
+  )
+  assert.match(files['app/utils/scrollToSection.ts'], /scrollIntoView\(\{ behavior: 'smooth' \}\)/)
   assert.match(files['app/components/overlays/Menu.vue'], /role="dialog"[^>]*class="[^"]*lg:hidden/)
   assert.match(Object.values(files).join('\n'), /id="features"/)
 })
@@ -499,4 +504,49 @@ test('a section hugging a page-wide block is full width, and so is the block', (
   assert.ok(section, Object.keys(files).join(', '))
   assert.match(section, /<section class="w-full /)
   assert.ok(!/w-360/.test(section), section)
+})
+
+test('a fixed header sticks to the top; a "Manual" overlay opens where it was placed', () => {
+  const header: IRBox = { ...root([text('Logo', 20), text('Menu', 16)]), id: 'nav', name: 'Navbar', height: 72, fixed: true }
+  const hero: IRBox = { ...root([text('Big title', 64), text('Lead', 16)]), id: 'hero', name: 'Hero', height: 600 }
+  const burger = { ...text('☰', 16), id: 'burger', link: { type: 'overlay' as const, overlay: 'Menu' } }
+  const menu = {
+    id: 'Menu',
+    name: 'Menu',
+    position: 'manual' as const,
+    offset: { x: 0, y: 72, full: true },
+    closeOnOutside: true,
+    root: { ...root([text('Features', 16), text('Pricing', 16)]), id: 'menu', width: 390 },
+  }
+  const p = page('/', 'mobile', [header, burger, hero])
+  p.root.width = 390
+  const { files } = generateProject({ pages: [p], overlays: [menu], warnings: [] }, {}, 'shop')
+  assert.match(files['app/components/sections/HomeNavbar.vue'], /<section class="[^"]*sticky top-0 z-40/)
+  assert.match(files['app/assets/css/main.css'], /scroll-padding-top: 72px;/)
+  const overlay = files['app/components/overlays/Menu.vue']
+  assert.match(overlay, /items-start justify-start/)
+  assert.match(overlay, /class="relative w-full max-h-screen overflow-y-auto[^"]*mt-18/)
+})
+
+test('a full-width row without text (logos) is a block when it is not under other blocks', () => {
+  const block = (id: string, y: number, height: number, withText = true): IRBox => ({
+    ...root(withText ? [text(`${id} a`, 16), text(`${id} b`, 16)] : [{ ...root([]), id: `${id}-logo`, name: 'Logo', width: 100 }]),
+    id,
+    name: id,
+    x: id === 'Logos' ? 1.5 : 0,
+    width: id === 'Logos' ? 1438 : 1440,
+    y,
+    height,
+    absolute: true,
+  })
+  const p = page('/', 'desktop', [block('Hero', 0, 600), block('Logos', 600, 40, false), block('Features', 640, 500)])
+  p.root.layout = undefined
+  assert.deepEqual(
+    stackPage(p.root).children.map((c) => [c.name, c.absolute]),
+    [
+      ['Hero', false],
+      ['Logos', false],
+      ['Features', false],
+    ],
+  )
 })

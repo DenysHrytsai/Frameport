@@ -72,7 +72,8 @@ function fontsReadme(fonts: FontUsage[]): string {
   ].join('\n')
 }
 
-export function projectFiles(name: string, fonts: FontUsage[]): Record<string, string> {
+// stickyTop: height of a header that stays on screen; anchor links stop below it.
+export function projectFiles(name: string, fonts: FontUsage[], stickyTop = 0): Record<string, string> {
   const google = fonts.filter((f) => fontSource(f.family) === 'google')
   const local = fonts.filter((f) => fontSource(f.family) === 'files')
   const fontLinks = google.map((f) => ({ rel: 'stylesheet', href: googleFontUrl(f) }))
@@ -136,6 +137,7 @@ export function projectFiles(name: string, fonts: FontUsage[]): Record<string, s
       '/* "Scroll to" links from the prototype */',
       'html {',
       '  scroll-behavior: smooth;',
+      ...(stickyTop ? [`  scroll-padding-top: ${stickyTop}px;`] : []),
       '}',
       '',
     ].join('\n'),

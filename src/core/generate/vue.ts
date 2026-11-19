@@ -211,8 +211,14 @@ function action(link: IRLink, ctx: RenderContext, bound?: string): string {
     case 'state':
       return `${link.key} = ${link.value}`
     case 'scroll':
-      return `navigateTo('${link.target}')`
+      return scrollCall(link.target)
   }
+}
+
+// "#features" or "/catalog#features" -> scrollToSection($router, 'features', '/catalog') (app/utils).
+function scrollCall(href: string): string {
+  const [page, id] = href.split('#')
+  return `scrollToSection($router, ${escapeJs(id)}${page ? `, ${escapeJs(page)}` : ''})`
 }
 
 // How a clicked element is rendered:
@@ -246,12 +252,13 @@ function clickable(
     const t = bound ?? token(ctx, 'attr', 'to', link.route)
     return { tag: 'NuxtLink', attrs: { ...(t ? { ':to': t } : { to: link.route }), ...stopAttr } }
   }
+  // Like the prototype: the page scrolls, the address stays as it is. The href keeps it a real
+  // link (open in a new tab, screen readers); a menu overlay closes on the way.
   if (link.type === 'scroll') {
-    if (link.target.startsWith('#')) return { tag: 'a', attrs: { href: link.target, ...stopAttr } }
-    // From an overlay the menu closes too (navigating to the anchor it's already on does nothing).
-    if (ctx.root === 'overlay') ctx.usesOverlay = true
-    const close: Attrs = ctx.root === 'overlay' ? { [click]: 'overlay = null' } : stopAttr
-    return { tag: 'NuxtLink', attrs: { to: link.target, ...close } }
+    const inOverlay = ctx.root === 'overlay'
+    if (inOverlay) ctx.usesOverlay = true
+    const run = `${inOverlay ? 'overlay = null; ' : ''}${scrollCall(link.target)}`
+    return { tag: 'a', attrs: { href: link.target, [`${click}.prevent`]: run } }
   }
   if (link.type === 'url') {
     const t = bound ?? token(ctx, 'attr', 'href', link.url)

@@ -86,6 +86,25 @@ async function collectOverlays(frames: FrameNode[]): Promise<FrameNode[]> {
   return [...found.values()]
 }
 
+// Where "Manual" overlays were placed, relative to the frame of the button that opens them
+// (the first such button wins), and whether they span that frame's width.
+function overlayOffsets(frames: FrameNode[], overlays: FrameNode[]): Map<string, IROverlay['offset']> {
+  const width = new Map(overlays.map((o) => [o.id, o.width]))
+  const out = new Map<string, IROverlay['offset']>()
+  for (const frame of frames) {
+    const nodes: SceneNode[] = [frame, ...frame.findAll((n) => 'reactions' in n && n.reactions.length > 0)]
+    for (const n of nodes) {
+      for (const a of clickActions(n)) {
+        if (a.type !== 'NODE' || !a.destinationId || navigationOf(a) !== 'OVERLAY' || !a.overlayRelativePosition) continue
+        if (out.has(a.destinationId) || !width.has(a.destinationId)) continue
+        const { x, y } = a.overlayRelativePosition
+        out.set(a.destinationId, { x: r(x), y: r(y), full: Math.abs(x) <= 1 && Math.abs(width.get(a.destinationId)! - frame.width) <= 1 })
+      }
+    }
+  }
+  return out
+}
+
 const OVERLAY_POSITION = {
   CENTER: 'center',
   TOP_LEFT: 'top-left',
@@ -148,15 +167,18 @@ export async function extractDocument(useSelection = true): Promise<IRDocument> 
   }
 
   const overlays: IROverlay[] = []
+  const offsets = overlayOffsets(frames, overlayFrames)
   for (const f of overlayFrames) {
     const position = OVERLAY_POSITION[f.overlayPositionType]
-    if (position === 'manual') {
+    const offset = position === 'manual' ? offsets.get(f.id) : undefined
+    if (position === 'manual' && !offset) {
       warnings.push({ nodeId: f.id, nodeName: f.name, message: 'Manual overlay position is approximated as top-left.' })
     }
     overlays.push({
       id: f.id,
       name: overlayNames.get(f.id)!,
       position,
+      ...(offset ? { offset } : {}),
       ...(f.overlayBackground.type === 'SOLID_COLOR' ? { backdrop: toHex(f.overlayBackground.color, f.overlayBackground.color.a) } : {}),
       closeOnOutside: f.overlayBackgroundInteraction === 'CLOSE_ON_CLICK_OUTSIDE',
       root: (await extractNode(f, null, warnings)) as IRBox,
@@ -181,7 +203,7 @@ async function extractNode(node: SceneNode, parent: SceneNode | null, warnings: 
 
   if (node.type === 'TEXT') return { kind: 'text', ...base(node, parent, warn), ...text(node, warn) }
 
-  if (isSvg(node)) return { kind: 'svg', ...base(node, parent, warn, true), asset: `svg:${node.id}` }
+  if (isSvg(node)) return { kind: 'svg', ...visiblePart(node, base(node, parent, warn, true)), asset: `svg:${node.id}` }
 
   if (node.type === 'LINE') return line(node, parent, warn)
 
@@ -201,10 +223,14 @@ async function extractNode(node: SceneNode, parent: SceneNode | null, warnings: 
     return { kind: 'image', ...b, style: { ...b.style, fills: rest.length ? rest : undefined }, asset: top.asset, fit: top.fit }
   }
 
+  // "Fix position when scrolling": the frame's last children (the top of the layer list) stay put.
+  const all = 'children' in node ? node.children : []
+  const fixedFrom = 'numberOfFixedChildren' in node && node.numberOfFixedChildren ? all.length - node.numberOfFixedChildren : all.length
   // Sequential on purpose: the switch stack is shared state.
   const kids: IRNode[] = []
   for (const c of children) {
     const n = await extractNode(c, node, warnings)
+    if (n && all.indexOf(c) >= fixedFrom) n.fixed = true
     if (n) kids.push(n)
   }
   const box: IRBox = { kind: 'box', ...b, layout: layout(node, warn), children: kids }
@@ -387,6 +413,23 @@ function limits(node: SceneNode) {
   if (node.minHeight != null) out.minHeight = node.minHeight
   if (node.maxHeight != null) out.maxHeight = node.maxHeight
   return out
+}
+
+// Figma exports only the part of a layer inside its top-level frame (a background drawn past the
+// page's bottom comes out shorter). The layer's box must match the exported picture, or the
+// browser fits the shorter picture into the taller box and shifts it.
+function visiblePart<T extends { x: number; y: number; width: number; height: number }>(node: SceneNode, b: T): T {
+  let frame: BaseNode | null = node
+  while (frame?.parent && frame.parent.type !== 'PAGE' && frame.parent.type !== 'SECTION') frame = frame.parent
+  const box = node.absoluteBoundingBox
+  const clip = frame && frame !== node && 'clipsContent' in frame && frame.clipsContent ? frame.absoluteBoundingBox : null
+  if (!box || !clip) return b
+  const left = Math.max(box.x, clip.x)
+  const top = Math.max(box.y, clip.y)
+  const right = Math.min(box.x + box.width, clip.x + clip.width)
+  const bottom = Math.min(box.y + box.height, clip.y + clip.height)
+  if (right <= left || bottom <= top) return b
+  return { ...b, x: r(b.x + left - box.x), y: r(b.y + top - box.y), width: r(right - left), height: r(bottom - top) }
 }
 
 // A line is a thin box filled with the stroke color; a diagonal one becomes an SVG.

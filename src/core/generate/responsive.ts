@@ -233,6 +233,7 @@ const EXACT: Record<string, [string, string?]> = {
   'whitespace-pre-line': ['whitespace', 'whitespace-normal'],
   'whitespace-pre': ['whitespace', 'whitespace-normal'],
   'overflow-hidden': ['overflow', 'overflow-visible'],
+  'overflow-clip': ['overflow', 'overflow-visible'],
   'overflow-y-auto': ['overflow', 'overflow-visible'],
   'object-cover': ['object'],
   'object-contain': ['object'],
