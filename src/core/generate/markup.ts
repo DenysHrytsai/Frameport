@@ -18,7 +18,6 @@ export const escapeAttr = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, 
 export function attrs(c: Classes, extra: Attrs = {}): string {
   const list = Object.entries(extra).map(([k, v]) => (v === null ? k : `${k}="${escapeAttr(v)}"`))
   if (c.cls.length) list.push(`class="${c.cls.join(' ')}"`)
-  if (c.style) list.push(`style="${escapeAttr(c.style)}"`)
   return list.length ? ` ${list.join(' ')}` : ''
 }
 

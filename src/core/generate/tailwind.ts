@@ -25,7 +25,6 @@ export interface ClassContext {
 
 export interface Classes {
   cls: string[]
-  style?: string // only for what Tailwind can't express in one class (multi-layer backgrounds)
 }
 
 const num = (v: number) => String(Math.round(v * 100) / 100)
@@ -64,7 +63,7 @@ export function isBleed(node: IRNode, parent: IRBox | null, parentBleed: boolean
 
 export function nodeClasses(node: IRNode, parent: IRBox | null, ctx: ClassContext, parentBleed = false): Classes {
   const own = ownClasses(node, parent, ctx, parentBleed)
-  return { cls: [...new Set([...placementClasses(node, parent, ctx, parentBleed), ...own.cls])], style: own.style }
+  return { cls: [...new Set([...placementClasses(node, parent, ctx, parentBleed), ...own.cls])] }
 }
 
 // Where the node sits in its parent: position and size. A reusable component leaves
@@ -116,7 +115,7 @@ export function ownClasses(node: IRNode, parent: IRBox | null, ctx: ClassContext
   if (node.minHeight !== undefined) cls.push(sp('min-h', node.minHeight))
   if (node.maxHeight !== undefined) cls.push(sp('max-h', node.maxHeight))
 
-  return { cls, style: s.style }
+  return { cls }
 }
 
 // Which axes get an explicit size: text never gets a height, hug never gets a size.
@@ -347,7 +346,7 @@ function style(s: IRStyle, node: IRNode, ctx: ClassContext): Classes {
   if (s.backdropBlur) out.push(`backdrop-blur-[${num(s.backdropBlur / 2)}px]`)
   if (s.clip) out.push('overflow-hidden')
 
-  return { cls: out, style: bg.style }
+  return { cls: out }
 }
 
 // Figma lists paints bottom -> top; CSS lists background layers top -> bottom.
@@ -368,23 +367,18 @@ function background(fills: IRPaint[], ctx: ClassContext): Classes {
     }
   })
 
-  // One layer: classes, so another design's width can override or drop it (lg:bg-none); an inline
-  // style would apply at every width. ponytail: several layers still go to a style attribute.
-  if (layers.length === 1) {
-    const [layer] = layers
-    cls.push(arb('bg', layer.image))
-    if (layer.position !== 'center') cls.push(arb('bg-size', layer.size), arb('bg-position', layer.position), 'bg-no-repeat')
-    else if (layer.size !== 'auto') cls.push(`bg-${layer.size}`, 'bg-center', 'bg-no-repeat')
-    return { cls }
-  }
-  if (layers.length) {
-    const style = [
-      `background-image: ${layers.map((l) => l.image).join(', ')}`,
-      `background-size: ${layers.map((l) => l.size).join(', ')}`,
-      `background-position: ${layers.map((l) => l.position).join(', ')}`,
-      'background-repeat: no-repeat',
-    ].join('; ')
-    return { cls, style }
+  // Classes, not an inline style: another design's width can then override or drop the background
+  // (lg:bg-none); a style attribute would apply at every width. Several layers: comma lists.
+  if (!layers.length) return { cls }
+  cls.push(arb('bg', layers.map((l) => l.image).join(',')))
+  if (layers.length === 1 && layers[0].position === 'center') {
+    if (layers[0].size !== 'auto') cls.push(`bg-${layers[0].size}`, 'bg-center', 'bg-no-repeat')
+  } else {
+    cls.push(
+      arb('bg-size', layers.map((l) => l.size).join(',')),
+      arb('bg-position', layers.map((l) => l.position).join(',')),
+      'bg-no-repeat',
+    )
   }
   return { cls }
 }

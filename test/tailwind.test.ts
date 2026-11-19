@@ -202,9 +202,8 @@ test('auto-width text does not wrap', () => {
 test('a cropped background image shows the same part of the image as in Figma', () => {
   // The layer shows the middle half of the image horizontally, the top third vertically.
   const b = box({ style: { fills: [{ type: 'image', asset: 'image:abc', fit: 'cover', crop: { x: 0.25, y: 0, w: 0.5, h: 1 / 3 } }] } })
-  const { cls, style } = nodeClasses(b, null, ctx)
+  const { cls } = nodeClasses(b, null, ctx)
   // Classes, not an inline style: another design's width can drop the picture (lg:bg-none).
-  assert.equal(style, undefined)
   assert.ok(cls.includes('bg-size-[200%_300%]') && cls.includes('bg-position-[50%_0%]'), cls.join(' '))
 })
 
@@ -213,4 +212,18 @@ test('half a pixel off the edge is still the edge', () => {
   // Header at x = 0.5 in a 375 frame: full width, not a centered 374px block.
   const header = nodeClasses(box({ absolute: true, x: 0.5, width: 375, height: 120 }), page, ctx, true).cls
   assert.ok(header.includes('left-0') && header.includes('right-0'), header.join(' '))
+})
+
+test('a layered background (photo under a dark tint) is classes too', () => {
+  const b = box({
+    style: {
+      fills: [
+        { type: 'image', asset: 'image:abc', fit: 'cover' },
+        { type: 'solid', color: '#0000007d' },
+      ],
+    },
+  })
+  const { cls } = nodeClasses(b, null, ctx)
+  assert.ok(cls.includes('bg-[linear-gradient(#0000007d,#0000007d),url(/images/hero.png)]'), cls.join(' '))
+  assert.ok(cls.includes('bg-size-[auto,cover]') && cls.includes('bg-no-repeat'), cls.join(' '))
 })
