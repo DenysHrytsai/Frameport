@@ -1,5 +1,7 @@
 # Frameport layer notation
 
+For how to set up frames, the prototype and components, see [Preparing a design](preparing-designs.md).
+
 Figma describes how a design **looks** and, through the prototype, where clicks **lead**.
 It has no way to say "this is an email field" or "this list comes from data".
 Frameport fills that gap with a small convention for **layer names**.
