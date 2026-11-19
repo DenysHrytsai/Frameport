@@ -15,6 +15,7 @@ export interface RenderContext extends ClassContext {
   h1: IRText | null // the single <h1> of the page
   anchors: Map<string, string> // node id -> element id, for "Scroll to" targets on this page
   pageAnchors: Map<string, { id: string; route: string }> // the same for every page (links from overlays, other pages)
+  merged: Map<string, string[]> // node id -> ids of the layers merged with it across designs (filled while rendering)
   states: Set<string> // variant switch keys used in this file
   usesOverlay: boolean // this file opens or closes overlays
   forms: Map<string, FormInfo> // forms rendered in this file (their script lines)
@@ -215,6 +216,16 @@ function action(link: IRLink, ctx: RenderContext, bound?: string): string {
   }
 }
 
+// A merged layer is one element with one id: its versions in the designs share it, whichever
+// version a link points at (a desktop link to "Marquee", a mobile one to "Marquee Mobile").
+function mergedAnchor<T>(anchors: Map<string, T>, merged: Map<string, string[]>, id: string): T | undefined {
+  for (const i of merged.get(id) ?? [id]) {
+    const a = anchors.get(i)
+    if (a) return a
+  }
+  return undefined
+}
+
 // "#features" or "/catalog#features" -> scrollToSection($router, 'features', '/catalog') (app/utils).
 function scrollCall(href: string): string {
   const [page, id] = href.split('#')
@@ -236,8 +247,8 @@ function clickable(
   // Scroll targets become hrefs: "#features" on this page; from an overlay or another page, the
   // target's page with the anchor ("/#features": the router goes there and scrolls).
   if (link.type === 'scroll') {
-    const here = ctx.anchors.get(link.target)
-    const there = ctx.pageAnchors.get(link.target)
+    const here = mergedAnchor(ctx.anchors, ctx.merged, link.target)
+    const there = mergedAnchor(ctx.pageAnchors, ctx.merged, link.target)
     link = { type: 'scroll', target: here ? `#${here}` : there ? `${there.route}#${there.id}` : `#${link.target}` }
   }
 
@@ -436,7 +447,11 @@ export function renderNode(
   }
   const c: Classes = opts.cls ? { ...base, cls: [...base.cls, ...opts.cls] } : base
   // A merged layer: the link may point at its version in another design.
-  const anchor = [node, ...alts.map((a) => a.node)].map((n) => ctx.anchors.get(n.id)).find(Boolean)
+  if (alts.length) {
+    const group = [node.id, ...alts.map((a) => a.node.id)]
+    for (const id of group) ctx.merged.set(id, group)
+  }
+  const anchor = mergedAnchor(ctx.anchors, ctx.merged, node.id)
   const idAttr: Attrs = { ...(anchor ? { id: anchor } : {}), ...opts.attrs }
   const boundLink = ctx.bind.get(`link:${node.id}`)?.expr
 

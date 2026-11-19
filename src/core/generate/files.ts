@@ -34,6 +34,7 @@ export interface Links {
   targets: Set<string> // node ids something scrolls to
   anchors: Map<string, { id: string; route: string }> // node id -> its element id and page
   overlayHidden: Map<string, string[]> // overlay name -> classes hiding it where nothing opens it
+  merged: Map<string, string[]> // layers merged across designs (filled by the first rendering pass)
 }
 
 const STANDARD_BPS = ['', 'sm', 'md', 'lg', 'xl', '2xl']
@@ -83,7 +84,7 @@ export function crossLinks(pages: ResponsivePage[], overlays: IROverlay[]): Link
       ),
     )
   }
-  return { targets, anchors, overlayHidden }
+  return { targets, anchors, overlayHidden, merged: new Map() }
 }
 
 // Header/footer shared by pages: moved into app/layouts/default.vue.
@@ -163,6 +164,7 @@ function context(base: Base, root: RenderContext['root'], page: IRNode | null, b
     h1: page ? largestText(page) : null,
     anchors: page ? anchorsFor(page, base.links.targets) : new Map(),
     pageAnchors: base.links.anchors,
+    merged: base.links.merged,
     states: new Set(),
     usesOverlay: false,
     forms: new Map(),

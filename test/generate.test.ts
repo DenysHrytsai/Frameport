@@ -550,3 +550,22 @@ test('a full-width row without text (logos) is a block when it is not under othe
     ],
   )
 })
+
+test('links from two designs to one merged section share its single anchor', () => {
+  const section = (id: string, name: string): IRBox => ({
+    ...root([text('Ready to decide?', 32), text('Start now', 16)]),
+    id,
+    name,
+    height: 400,
+  })
+  const go = (id: string, target: string) => ({ ...text('Log In', 16), id, link: { type: 'scroll' as const, target } })
+  const mobile = page('/', 'mobile', [go('m-link', 'm-login'), section('m-login', 'Log in')])
+  mobile.root.width = 390
+  const desktop = page('/', 'desktop', [go('d-link', 'd-frame'), section('d-frame', 'Frame')])
+  const { files } = generateProject({ pages: [mobile, desktop], warnings: [] }, {}, 'shop')
+  const all = Object.values(files).join('\n')
+  const ids = [...all.matchAll(/ id="([^"]+)"/g)].map((m) => m[1])
+  const hrefs = [...all.matchAll(/href="#([^"]+)"/g)].map((m) => m[1])
+  assert.equal(ids.length, 1, all)
+  assert.ok(hrefs.length >= 1 && hrefs.every((h) => h === ids[0]), `${hrefs} -> ${ids}`)
+})

@@ -97,7 +97,12 @@ function overlayOffsets(frames: FrameNode[], overlays: FrameNode[]): Map<string,
       for (const a of clickActions(n)) {
         if (a.type !== 'NODE' || !a.destinationId || navigationOf(a) !== 'OVERLAY' || !a.overlayRelativePosition) continue
         if (out.has(a.destinationId) || !width.has(a.destinationId)) continue
-        const { x, y } = a.overlayRelativePosition
+        // Figma stores it relative to the button that opens it; the page needs it relative to the frame.
+        const button = n.absoluteBoundingBox
+        const page = frame.absoluteBoundingBox
+        if (!button || !page) continue
+        const x = a.overlayRelativePosition.x + button.x - page.x
+        const y = a.overlayRelativePosition.y + button.y - page.y
         out.set(a.destinationId, { x: r(x), y: r(y), full: Math.abs(x) <= 1 && Math.abs(width.get(a.destinationId)! - frame.width) <= 1 })
       }
     }
