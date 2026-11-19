@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { align, breakpointFor, mergeClasses, pairPages } from '../src/core/generate/responsive.ts'
+import { align, alignAll, breakpointFor, hiddenClasses, mergeChain, mergeClasses, pairPages } from '../src/core/generate/responsive.ts'
 import type { IRBox, IRNode, IRPage, IRText } from '../src/core/ir.ts'
 
 let ids = 0
@@ -52,12 +52,63 @@ test('breakpoint: first standard one past the midpoint of the two widths', () =>
   assert.equal(breakpointFor(360, 768), 'sm') // mid 564
 })
 
-test('pages pair by route: narrowest is the base, widest the alt', () => {
+test('pages pair by route: designs narrow to wide, tablet from md, desktop from lg', () => {
   const pairs = pairPages([page('/', 'desktop', 1440), page('/', 'mobile', 440), page('/menu', 'mobile', 440)])
-  assert.equal(pairs[0].base.breakpoint, 'mobile')
-  assert.equal(pairs[0].alt?.breakpoint, 'desktop')
-  assert.equal(pairs[0].bp, 'lg')
-  assert.equal(pairs[1].alt, undefined)
+  assert.deepEqual(
+    pairs[0].designs.map((d) => d.breakpoint),
+    ['mobile', 'desktop'],
+  )
+  assert.deepEqual(pairs[0].bps, ['', 'lg'])
+  assert.equal(pairs[1].designs.length, 1)
+
+  const three = pairPages([page('/', 'desktop', 1440), page('/', 'tablet', 768), page('/', 'mobile', 390)])[0]
+  assert.deepEqual(
+    three.designs.map((d) => d.breakpoint),
+    ['mobile', 'tablet', 'desktop'],
+  )
+  assert.deepEqual(three.bps, ['', 'md', 'lg'])
+})
+
+test('hidden classes: an element is hidden at the widths of the designs it is not in', () => {
+  const bps = ['', 'md', 'lg']
+  assert.deepEqual(hiddenClasses([true, true, true], bps), [])
+  assert.deepEqual(hiddenClasses([true, false, false], bps), ['md:hidden'])
+  assert.deepEqual(hiddenClasses([false, true, false], bps), ['max-md:hidden', 'lg:hidden'])
+  assert.deepEqual(hiddenClasses([false, false, true], bps), ['max-lg:hidden'])
+  assert.deepEqual(hiddenClasses([true, false, true], bps), ['md:max-lg:hidden'])
+  // Two designs: the same classes as before tablets.
+  assert.deepEqual(hiddenClasses([true, false], ['', 'lg']), ['lg:hidden'])
+  assert.deepEqual(hiddenClasses([false, true], ['', 'lg']), ['max-lg:hidden'])
+})
+
+test('mergeChain: each design changes only what differs from the previous one', () => {
+  assert.deepEqual(
+    mergeChain([
+      { cls: ['text-[16px]', 'flex-col'], bp: '' },
+      { cls: ['text-[24px]', 'flex-col'], bp: 'md' },
+      { cls: ['text-[24px]'], bp: 'lg' },
+    ]),
+    ['text-[16px]', 'flex-col', 'md:text-[24px]', 'lg:flex-row'],
+  )
+})
+
+test('alignAll: a layer missing from the narrowest design still pairs across the wider ones', () => {
+  const t = (s: string) => text(s)
+  const [hero, menu, nav] = [t('Hero'), t('Burger menu'), t('Nav links')]
+  const rows = alignAll(
+    [
+      [hero, menu],
+      [t('Hero'), t('Burger menu'), t('Nav links')],
+      [t('Hero'), nav],
+    ],
+    {},
+  )
+  const names = rows.map((r) => r.map((n) => (n?.kind === 'text' ? n.spans[0].text : null)))
+  assert.deepEqual(names, [
+    ['Hero', 'Hero', 'Hero'],
+    ['Burger menu', 'Burger menu', null],
+    [null, 'Nav links', 'Nav links'],
+  ])
 })
 
 test('align: sections matched by content, despite different layer names and extra blocks', () => {

@@ -1,9 +1,9 @@
-// Responsive merge of a page's breakpoints (Figma frames "X / Mobile / Page" + "X / Desktop / Page").
+// Responsive merge of a page's designs for several widths ("Mobile / Page", "Tablet / Page", "Desktop / Page").
 //
-// The narrow design is the base; the wide one comes in through a breakpoint prefix (lg:).
-// Matching layers are rendered once with merged classes ("text-[32px] lg:text-[88px]");
-// layers found in one design only are rendered for that width only. Matching goes by
-// content (texts, images), because the two designs rarely share layer names. Pure.
+// The narrowest design is the base; each wider one comes in through a breakpoint prefix (md:, lg:).
+// Matching layers are rendered once with merged classes ("text-[32px] md:text-[48px] lg:text-[88px]");
+// layers found in some designs only are hidden at the other widths. Matching goes by
+// content (texts, images), because the designs rarely share layer names. Pure.
 
 import { type Breakpoint, childNodes, type IRNode, type IRPage } from '../ir.ts'
 
@@ -11,10 +11,11 @@ import { type Breakpoint, childNodes, type IRNode, type IRPage } from '../ir.ts'
 
 export interface ResponsivePage {
   route: string
-  base: IRPage // the narrowest design (mobile first)
-  alt?: IRPage // the widest design, applied from the breakpoint up
-  bp: string // Tailwind breakpoint name, e.g. "lg"
+  designs: IRPage[] // narrow to wide; designs[0] is the base (mobile first)
+  bps: string[] // bps[i]: Tailwind breakpoint where designs[i] takes over ("" for the base)
 }
+
+export const widest = (rp: ResponsivePage) => rp.designs[rp.designs.length - 1]
 
 const ORDER: Breakpoint[] = ['mobile', 'tablet', 'desktop']
 
@@ -33,22 +34,53 @@ export function breakpointFor(narrow: number, wide: number): string {
   return (BREAKPOINTS.find(([, px]) => px >= mid) ?? BREAKPOINTS[BREAKPOINTS.length - 1])[0]
 }
 
-// One page per route: the narrowest design as base, the widest as alt.
-// ponytail: a third (tablet) design in between is dropped; supporting it means a second prefix.
+const TAKES_OVER: Record<Breakpoint, string> = { mobile: 'sm', tablet: 'md', desktop: 'lg' }
+
+const bpIndex = (bp: string) => BREAKPOINTS.findIndex(([name]) => name === bp)
+
+// One page per route, its designs ordered by width. Each design takes over at the breakpoint
+// between it and the previous one. A design that would take over at the same breakpoint as
+// the previous one (1280 and 1440 frames) has no room of its own: the wider one is kept.
 export function pairPages(pages: IRPage[]): ResponsivePage[] {
   const byRoute = new Map<string, IRPage[]>()
   for (const p of pages) byRoute.set(p.route, [...(byRoute.get(p.route) ?? []), p])
   return [...byRoute.entries()].map(([route, list]) => {
     const sorted = [...list].sort((a, b) => ORDER.indexOf(a.breakpoint) - ORDER.indexOf(b.breakpoint) || a.root.width - b.root.width)
-    const base = sorted[0]
-    const alt = sorted.length > 1 ? sorted[sorted.length - 1] : undefined
-    return { route, base, alt, bp: alt ? breakpointFor(base.root.width, alt.root.width) : 'lg' }
+    const designs = [...sorted]
+    for (;;) {
+      // Tailwind's own split, which is also how designers size their frames: tablet from md (768px),
+      // desktop from lg (1024px). Two designs of one kind split at the midpoint of their widths.
+      const bps = designs.map((d, i) =>
+        !i
+          ? ''
+          : d.breakpoint !== designs[i - 1].breakpoint
+            ? TAKES_OVER[d.breakpoint]
+            : breakpointFor(designs[i - 1].root.width, d.root.width),
+      )
+      const clash = bps.findIndex((bp, i) => i > 1 && bpIndex(bp) <= bpIndex(bps[i - 1]))
+      if (clash < 0) return { route, designs, bps }
+      designs.splice(clash - 1, 1)
+    }
   })
 }
 
-// Every page a generated project uses (both designs of responsive pages).
+// Every page a generated project uses (all designs of responsive pages).
 export function usedPages(pages: IRPage[]): IRPage[] {
-  return pairPages(pages).flatMap((p) => (p.alt ? [p.base, p.alt] : [p.base]))
+  return pairPages(pages).flatMap((p) => p.designs)
+}
+
+// Hides an element at the widths of the designs it isn't in: absent[i] for designs[i].
+// Runs of absent designs share one class ("md:hidden" rather than "md:max-lg:hidden lg:hidden").
+export function hiddenClasses(present: boolean[], bps: string[]): string[] {
+  const out: string[] = []
+  for (let i = 0; i < present.length; i++) {
+    if (present[i]) continue
+    let j = i
+    while (j + 1 < present.length && !present[j + 1]) j++
+    out.push(`${i > 0 ? `${bps[i]}:` : ''}${j + 1 < present.length ? `max-${bps[j + 1]}:` : ''}hidden`)
+    i = j
+  }
+  return out
 }
 
 // ---------- matching ----------
@@ -131,6 +163,28 @@ export function align(base: IRNode[], alt: IRNode[], assets: Record<string, stri
   while (i < n) out.push({ base: base[i++] })
   while (j < m) out.push({ alt: alt[j++] })
   return out
+}
+
+const lastOf = (row: (IRNode | undefined)[]) => {
+  for (let i = row.length - 1; i >= 0; i--) if (row[i]) return row[i]!
+  throw new Error('empty row')
+}
+
+// The same layers across several designs (narrow to wide), one row per layer: row[i] is its
+// version in design i, undefined where it isn't drawn (or the design itself is absent: no list).
+// Each design is paired with the rows so far through their widest layer, the closest in width.
+export function alignAll(lists: (IRNode[] | undefined)[], assets: Record<string, string>): (IRNode | undefined)[][] {
+  let rows: (IRNode | undefined)[][] = []
+  lists.forEach((list, i) => {
+    if (!list) return
+    const byRep = new Map(rows.map((row) => [lastOf(row), row]))
+    rows = align([...byRep.keys()], list, assets).map((e) => {
+      const row = e.base ? byRep.get(e.base)! : Array<IRNode | undefined>(lists.length).fill(undefined)
+      if (e.alt) row[i] = e.alt
+      return row
+    })
+  })
+  return rows
 }
 
 // Can two paired layers be one element? Content, links and behavior must be the same;
@@ -309,6 +363,17 @@ export function mergeClasses(base: string[], alt: string[], bp: string): string[
       undone.add(group)
       out.push(`${bp}:${reset}`)
     }
+  }
+  return out
+}
+
+// Classes of one element drawn in several designs: the first design's, then what each wider
+// design changes compared with the previous one, behind its own prefix.
+export function mergeChain(designs: { cls: string[]; bp: string }[]): string[] {
+  const out = [...designs[0].cls]
+  for (let k = 1; k < designs.length; k++) {
+    const prev = designs[k - 1].cls
+    out.push(...mergeClasses(prev, designs[k].cls, designs[k].bp).slice(prev.length))
   }
   return out
 }

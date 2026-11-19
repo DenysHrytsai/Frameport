@@ -5,7 +5,7 @@ import { slugify } from '../slug.ts'
 import { type FormInfo, renderRole } from './forms.ts'
 import { type DataSpec, renderDataRole } from './lists.ts'
 import { type Attrs, attrs, escapeAttr, escapeJs, INDENT, textBody } from './markup.ts'
-import { align, mergeable, mergeClasses } from './responsive.ts'
+import { alignAll, hiddenClasses, mergeable, mergeChain } from './responsive.ts'
 import { type ClassContext, type Classes, isBleed, nodeClasses, ownClasses, placementClasses, textClasses } from './tailwind.ts'
 
 export { escapeText } from './markup.ts'
@@ -29,14 +29,15 @@ export interface RenderContext extends ClassContext {
   itemRecord?: { expr: string; keyExpr: string } // inside an item:… block
   registry?: Registry // reusable components (absent while rendering a component's own template)
   props?: PropCollector // set while rendering a component template: content becomes props
-  bp: string // breakpoint prefix where the wide design takes over (responsive pages)
+  bps: string[] // responsive: breakpoint prefix where each design of the page takes over ("" for the base)
 }
 
-// The same layer in the wide design, rendered together with the base one (responsive.ts).
+// A layer as drawn in one design of a responsive page (design i of ctx.bps), with its place there.
 export interface Alt {
   node: IRNode
   parent: IRBox | null
   parentBleed: boolean
+  i: number
 }
 
 // number: replace only the first number in the text ("CART (0)" -> "CART ({{ cart.count }})").
@@ -311,7 +312,41 @@ export interface NodeOptions {
   cls?: string[] // extra classes
   prepend?: string // markup placed first inside the element
   skipRole?: boolean // the notation role is already being handled
-  alt?: Alt // responsive: the wide design's version of this layer
+  at?: number // responsive: the design this node comes from (default 0, the base)
+  alts?: Alt[] // responsive: the same layer in wider designs, mergeable with it, narrow to wide
+}
+
+// One layer drawn in several designs (vs[i]: its version in design i, undefined where absent).
+// Consecutive versions that can be one element are merged; each element is hidden at the
+// widths of the designs it doesn't stand for.
+export function renderVariants(
+  vs: (Alt | undefined)[],
+  depth: number,
+  ctx: RenderContext,
+  insideLink: boolean,
+  opts: NodeOptions = {},
+): string {
+  const runs: Alt[][] = []
+  for (const v of vs) {
+    if (!v) continue
+    const run = runs[runs.length - 1]
+    const prev = run?.[run.length - 1]
+    if (prev && mergeable(prev.node, v.node, ctx.assets)) run.push(v)
+    else runs.push([v])
+  }
+  return runs
+    .map((run) => {
+      const present = vs.map((_, i) => run.some((v) => v.i === i))
+      const cls = [...(opts.cls ?? []), ...hiddenClasses(present, ctx.bps)]
+      const [first, ...alts] = run
+      return renderNode(first.node, first.parent, depth, ctx, first.parentBleed, insideLink, {
+        ...opts,
+        cls: cls.length ? cls : undefined,
+        at: first.i,
+        alts: alts.length ? alts : undefined,
+      })
+    })
+    .join('\n')
 }
 
 export function renderNode(
@@ -328,18 +363,8 @@ export function renderNode(
   const replacement = ctx.replace.get(node.id)
   if (replacement) return replacement(node, parent, depth)
 
-  // Responsive: layers that can't be one element are both rendered, each for its own width.
-  const alt = opts.alt
-  if (alt && !mergeable(node, alt.node, ctx.assets)) {
-    const { alt: _, ...rest } = opts
-    return [
-      renderNode(node, parent, depth, ctx, parentBleed, insideLink, { ...rest, cls: [...(rest.cls ?? []), `${ctx.bp}:hidden`] }),
-      renderNode(alt.node, alt.parent, depth, ctx, alt.parentBleed, insideLink, {
-        ...rest,
-        cls: [...(rest.cls ?? []), `max-${ctx.bp}:hidden`],
-      }),
-    ].join('\n')
-  }
+  // Responsive: the same layer in wider designs (already checked to be mergeable, renderVariants).
+  const alts = opts.alts ?? []
 
   // Notation (form, fields, …): handled in forms.ts, which renders back through here.
   if (node.role && !opts.skipRole) {
@@ -364,7 +389,7 @@ export function renderNode(
 
   // Repeated blocks become components: count copies first ("collect"), then use them ("render").
   // (Not for merged responsive layers: their classes depend on two designs.)
-  if (parent && ctx.registry && !opts.componentRoot && !opts.fileRoot && !alt) {
+  if (parent && ctx.registry && !opts.componentRoot && !opts.fileRoot && !alts.length) {
     const t = componentTemplate(node, parent, ctx, parentBleed, insideLink)
     if (t) {
       const reg = ctx.registry
@@ -384,7 +409,10 @@ export function renderNode(
   }
 
   let base = opts.componentRoot ? ownClasses(node, parent, ctx, parentBleed) : nodeClasses(node, parent, ctx, parentBleed)
-  if (alt) base = { ...base, cls: mergeClasses(base.cls, nodeClasses(alt.node, alt.parent, ctx, alt.parentBleed).cls, ctx.bp) }
+  if (alts.length) {
+    const wider = alts.map((a) => ({ cls: nodeClasses(a.node, a.parent, ctx, a.parentBleed).cls, bp: ctx.bps[a.i] }))
+    base = { ...base, cls: mergeChain([{ cls: base.cls, bp: '' }, ...wider]) }
+  }
   const c: Classes = opts.cls ? { ...base, cls: [...base.cls, ...opts.cls] } : base
   const anchor = ctx.anchors.get(node.id)
   const idAttr: Attrs = { ...(anchor ? { id: anchor } : {}), ...opts.attrs }
@@ -401,8 +429,8 @@ export function renderNode(
       const inLink = insideLink || !!node.link
       // Empty strings: children a list replaced by its v-for template.
       const children = (
-        alt
-          ? renderAligned(node, alt, bleed, depth + 1, ctx, inLink)
+        alts.length
+          ? renderAligned({ node, parent, parentBleed, i: opts.at ?? 0 }, alts, depth + 1, ctx, inLink)
           : node.children.map((child) => renderNode(child, node, depth + 1, ctx, bleed, inLink))
       ).filter(Boolean)
       if (opts.prepend) children.unshift(`${pad}${INDENT}${opts.prepend}`)
@@ -442,17 +470,23 @@ export function renderNode(
   }
 }
 
-// Children of a merged box: paired with the wide design's children; the unpaired ones are
-// rendered for their own width only.
-function renderAligned(node: IRBox, alt: Alt, bleed: boolean, depth: number, ctx: RenderContext, insideLink: boolean): string[] {
-  const altBox = alt.node as IRBox
-  const altBleed = isBleed(altBox, alt.parent, alt.parentBleed, ctx.root !== 'overlay')
-  return align(node.children, altBox.children, ctx.assets).map((e) => {
-    if (e.base && e.alt)
-      return renderNode(e.base, node, depth, ctx, bleed, insideLink, { alt: { node: e.alt, parent: altBox, parentBleed: altBleed } })
-    if (e.base) return renderNode(e.base, node, depth, ctx, bleed, insideLink, { cls: [`${ctx.bp}:hidden`] })
-    return renderNode(e.alt!, altBox, depth, ctx, altBleed, insideLink, { cls: [`max-${ctx.bp}:hidden`] })
-  })
+// Children of a box merged across designs: paired across the designs' children; the unpaired
+// ones are rendered for their own widths only.
+function renderAligned(self: Alt, alts: Alt[], depth: number, ctx: RenderContext, insideLink: boolean): string[] {
+  const boxes: (Alt | undefined)[] = ctx.bps.map((_, i) => [self, ...alts].find((v) => v.i === i))
+  const rows = alignAll(
+    boxes.map((b) => (b ? (b.node as IRBox).children : undefined)),
+    ctx.assets,
+  )
+  const inner = boxes.map((b) => b && { box: b.node as IRBox, bleed: isBleed(b.node, b.parent, b.parentBleed, ctx.root !== 'overlay') })
+  return rows.map((row) =>
+    renderVariants(
+      row.map((n, i) => (n ? { node: n, parent: inner[i]!.box, parentBleed: inner[i]!.bleed, i } : undefined)),
+      depth,
+      ctx,
+      insideLink,
+    ),
+  )
 }
 
 // "CART (0)" with a number binding -> "CART ({{ cart.count }})"; without a number, the whole text.
@@ -474,12 +508,13 @@ function renderText(
   const tag = opts.tag ?? textTag(node, ctx)
   const before = opts.prepend ?? ''
   const binding = ctx.bind.get(node.id)
-  // Responsive: the same text in the wide design may have its own size, weight, color…
-  const altSpans = opts.alt?.node.kind === 'text' ? opts.alt.node.spans : null
+  // Responsive: the same text in wider designs may have its own size, weight, color…
   const spanCls = (i: number) => {
-    const own = textClasses(node.spans[i].style)
-    const wide = altSpans?.[i]
-    return wide ? mergeClasses(own, textClasses(wide.style), ctx.bp) : own
+    const wider = (opts.alts ?? []).flatMap((a) => {
+      const span = a.node.kind === 'text' ? a.node.spans[i] : undefined
+      return span ? [{ cls: textClasses(span.style), bp: ctx.bps[a.i] }] : []
+    })
+    return mergeChain([{ cls: textClasses(node.spans[i].style), bp: '' }, ...wider])
   }
 
   if (node.spans.length === 1 || binding) {

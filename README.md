@@ -10,7 +10,7 @@ Export → unzip → `npm install && npm run dev` → a working frontend, ready 
 ## What it generates
 
 - Pages from top-level frames, with file-based routing
-- Responsive pages from mobile and desktop frames of the same page
+- Responsive pages from mobile, tablet and desktop frames of the same page (tablet from `md`, desktop from `lg`)
 - Navigation, overlays, variant switches and scroll links from the prototype
 - Layout, sections and reusable components
 - Forms with validation, lists and a cart-like collection, from [layer naming conventions](docs/notation.md)

@@ -63,6 +63,22 @@ test('responsive page: one element for matching layers, lg: classes, single-widt
   assert.ok(files['app/pages/menu.vue'], 'a mobile-only page stays a page')
 })
 
+test('three designs: tablet classes behind md:, desktop behind lg:, each layer hidden where it is not drawn', () => {
+  const mobile = page('/', 'mobile', [text('Big title', 32), text('Burger', 16)])
+  mobile.root.width = 390
+  const tablet = page('/', 'tablet', [text('Big title', 48), text('Burger', 16), text('Tablet note', 16)])
+  tablet.root.width = 768
+  const desktop = page('/', 'desktop', [text('Big title', 88), text('Tablet note', 16), text('Nav', 16)])
+  const { files } = generateProject({ pages: [desktop, mobile, tablet], warnings: [] }, {}, 'shop')
+  const index = files['app/pages/index.vue']
+
+  assert.match(index, /<h1 class="[^"]*text-\[32px\][^"]*md:text-\[48px\][^"]*lg:text-\[88px\][^"]*">Big title<\/h1>/)
+  assert.equal(index.match(/Big title/g)?.length, 1, 'matching text rendered once')
+  assert.match(index, /<p class="[^"]*lg:hidden[^"]*">Burger<\/p>/)
+  assert.match(index, /<p class="[^"]*max-md:hidden[^"]*">Tablet note<\/p>/)
+  assert.match(index, /<p class="[^"]*max-lg:hidden[^"]*">Nav<\/p>/)
+})
+
 test('generates a Nuxt project with pages, fonts and headings', () => {
   const doc: IRDocument = {
     pages: [page('/', 'desktop', [text('Big title', 64), text('Body {{ x }} <b>', 16)]), page('/catalog', 'desktop')],

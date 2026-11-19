@@ -15,7 +15,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - Shared layout (header/footer), section components and reusable UI components with props.
 - Layer notation ([docs/notation.md](docs/notation.md)): forms with validation, lists from mock data, collections (cart).
 - Generated service layer: types, mock services and a `useApi` composable, ready for a backend.
-- Responsive pages from mobile and desktop frames of the same page.
+- Responsive pages from mobile, tablet and desktop frames of the same page: tablet classes behind `md:`, desktop behind `lg:`.
 - `FRAMEPORT_WARNINGS.md` in the export: everything approximated or skipped, with layer names.
 - Plugin UI on Vue + Tailwind, following Figma's light and dark themes.
 - Plugin panel: what the selected layer becomes in code, design checks for the page (notation, prototype,

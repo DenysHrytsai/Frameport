@@ -16,7 +16,7 @@ import {
   type Shell,
 } from './files.ts'
 import { type FontUsage, projectFiles } from './project.ts'
-import { pairPages, type ResponsivePage } from './responsive.ts'
+import { pairPages, type ResponsivePage, widest } from './responsive.ts'
 import type { Registry } from './vue.ts'
 
 export { usedPages } from './responsive.ts'
@@ -58,20 +58,18 @@ export function generateProject(
   assets: Record<string, string>,
   name: string,
 ): { files: Record<string, string>; warnings: IRWarning[] } {
-  // One page per route; with two designs (mobile + desktop) it's responsive.
+  // One page per route; with several designs (mobile, tablet, desktop) it's responsive.
   // A page spans the screen whatever the frame's own sizing: a page frame that hugs its
   // content in Figma must not pass "hug" on to its sections (they'd keep the design width).
   const pages = pairPages(doc.pages.map((p) => ({ ...p, root: { ...p.root, sizing: { ...p.root.sizing, h: 'fixed' as const } } })))
   const overlays = doc.overlays ?? []
   const warnings: IRWarning[] = [...doc.warnings]
   // Header/footer are looked for in the wide designs; the narrow ones are matched to them.
-  const shell = detectShell(
-    pages.map((p) => p.alt ?? p.base),
-    assets,
-  )
+  const shell = detectShell(pages.map(widest), assets)
   if (shell) attachNarrowShell(shell, pages, assets)
-  // Wide designs first: when both draw a list, the wide one usually shows more of its items.
-  const roots = [...pages.flatMap((p) => (p.alt ? [p.alt.root] : [])), ...pages.map((p) => p.base.root), ...overlays.map((o) => o.root)]
+  // Wide designs first: when several draw a list, the widest usually shows the most of its items.
+  const byWidth = pages.flatMap((p) => p.designs.map((d, i) => ({ root: d.root, rank: p.designs.length - 1 - i })))
+  const roots = [...byWidth.sort((a, b) => a.rank - b.rank).map((d) => d.root), ...overlays.map((o) => o.root)]
   const data = collectData(roots, assets)
 
   // Two passes over the same files: first count repeated blocks, then render with components.
