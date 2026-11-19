@@ -1,6 +1,7 @@
 // What a layer becomes in the generated code, in a few words and one line of code (plugin panel). Pure.
 
 import { childNodes, type FieldRules, type IRDocument, type IRLink, type IRNode, type IROverlay, type IRPage } from './ir.ts'
+import { slugify } from './slug.ts'
 
 export interface LayerInfo {
   becomes: string // "Submit button"
@@ -167,6 +168,8 @@ export function describeLayer(e: Entry): LayerInfo {
         const call = r.action === 'prev' || r.action === 'next' ? `slide('${r.target}')` : `${r.target}.${r.action}(…)`
         return { becomes: 'Button', code: `<button @click="${call}">`, rows: notation }
       }
+      case 'scroll':
+        return { becomes: 'Link to a section', code: `<a href="#${slugify(r.target)}">`, rows: [...notation, ['Scrolls to', r.target]] }
     }
   }
 

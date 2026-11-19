@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { generateProject, stackPage } from '../src/core/generate/index.ts'
+import { generateProject, stackPage, unwrapBody } from '../src/core/generate/index.ts'
 import { googleFontUrl } from '../src/core/generate/project.ts'
 import { escapeText } from '../src/core/generate/vue.ts'
 import type { IRBox, IRDocument, IRPage, IRText } from '../src/core/ir.ts'
@@ -425,4 +425,78 @@ test('a page frame without auto layout, blocks stacked by hand, becomes a column
   const overlap = page('/', 'desktop', [block('A', 0, 300), block('B', 200, 300)])
   overlap.root.layout = undefined
   assert.equal(stackPage(overlap.root), overlap.root)
+})
+
+test('hand-placed page: layers without text stay decoration, full-width blocks with text stack', () => {
+  const block = (id: string, y: number, height: number, x = 0, width = 1440): IRBox => ({
+    ...root([text(`${id} text`, 16), text(`${id} more`, 16)]),
+    id,
+    name: id,
+    x,
+    y,
+    width,
+    height,
+    absolute: true,
+  })
+  const glow: IRBox = { ...root([]), id: 'glow', name: 'Bg Decorations', x: -308, y: -182, width: 1963, height: 6216, absolute: true }
+  const p = page('/', 'desktop', [glow, block('Footer', 4472, 1120), block('Marquee', 4032, 407, -167, 1752), block('Body', 0, 4032)])
+  p.root.layout = undefined
+  const stacked = stackPage(p.root)
+  assert.deepEqual(
+    stacked.children.map((c) => [c.name, c.absolute]),
+    [
+      ['Bg Decorations', true],
+      ['Body', false],
+      ['Marquee', false],
+      ['Spacer', false],
+      ['Footer', false],
+    ],
+  )
+})
+
+test('a plain wrapper around the sections is dropped', () => {
+  const section = (id: string): IRBox => ({ ...root([text(`${id} title`, 32), text(`${id} body`, 16)]), id, name: id, height: 600 })
+  const body: IRBox = { ...root([section('Navbar'), section('Hero'), section('Features')]), id: 'body', name: 'Body' }
+  const unwrapped = unwrapBody({ ...root([body, section('Footer')]), id: 'page' })
+  assert.deepEqual(
+    unwrapped.children.map((c) => c.name),
+    ['Navbar', 'Hero', 'Features', 'Footer'],
+  )
+  // A section with a background is a real block, not a wrapper.
+  const filled: IRBox = { ...body, style: { fills: [{ type: 'solid', color: '#000000' }] } }
+  assert.equal(unwrapBody({ ...root([filled]), id: 'page' }).children[0], filled)
+})
+
+test('scroll: notation links a menu overlay to a section of the page; the menu hides where nothing opens it', () => {
+  const features: IRBox = { ...root([text('Everything you need', 32), text('Lorem', 16)]), id: 'features', name: 'Features' }
+  const burger = { ...text('☰', 16), id: 'burger', link: { type: 'overlay' as const, overlay: 'Menu' } }
+  const mobile = page('/', 'mobile', [burger, features])
+  mobile.root.width = 390
+  const desktop = page('/', 'desktop', [
+    { ...text('Logo', 16), id: 'logo' },
+    { ...features, id: 'features-d' },
+  ])
+  const item = { ...text('Features', 16), id: 'item', name: 'scroll:Features', role: { type: 'scroll' as const, target: 'Features' } }
+  const menu = {
+    id: 'Menu',
+    name: 'Menu',
+    position: 'top-center' as const,
+    closeOnOutside: true,
+    root: { ...root([item]), id: 'menu', width: 390 },
+  }
+  const { files } = generateProject({ pages: [mobile, desktop], overlays: [menu], warnings: [] }, {}, 'shop')
+
+  assert.match(files['app/components/overlays/Menu.vue'], /<NuxtLink to="\/#features" @click="overlay = null"[^>]*>Features<\/NuxtLink>/)
+  assert.match(files['app/components/overlays/Menu.vue'], /role="dialog"[^>]*class="[^"]*lg:hidden/)
+  assert.match(Object.values(files).join('\n'), /id="features"/)
+})
+
+test('a section hugging a page-wide block is full width, and so is the block', () => {
+  const inner: IRBox = { ...root([text('© 2026', 14), text('Contacts', 14)]), id: 'inner', name: 'Inner', height: 300 }
+  const footer: IRBox = { ...root([inner]), id: 'footer', name: 'Footer', sizing: { h: 'hug', v: 'hug' }, height: 300 }
+  const { files } = generateProject({ pages: [page('/', 'desktop', [text('Title', 64), footer])], warnings: [] }, {}, 'shop')
+  const section = files['app/components/sections/HomeFooter.vue']
+  assert.ok(section, Object.keys(files).join(', '))
+  assert.match(section, /<section class="w-full /)
+  assert.ok(!/w-360/.test(section), section)
 })

@@ -6,6 +6,7 @@ import { collectData, dataFiles, notationWarnings } from './data.ts'
 import {
   attachNarrowShell,
   type Base,
+  crossLinks,
   detectShell,
   nameGroups,
   renderApp,
@@ -21,46 +22,132 @@ import type { Registry } from './vue.ts'
 
 export { usedPages } from './responsive.ts'
 
-// A page frame without auto layout whose blocks span its width and sit one under another
+const hasText = (n: IRNode): boolean => n.kind === 'text' || childNodes(n).some(hasText)
+
+// A page frame without auto layout whose content blocks span its width and sit one under another
 // (header, content, footer placed by hand) is a column. Kept absolute, the blocks would keep
 // their designed heights and overlap as soon as text wraps differently in the browser.
+// Layers without text (background glows, shapes) are decoration: they stay where they were drawn.
 // Gaps between the blocks become spacers, so the page looks as designed.
 export function stackPage(root: IRBox): IRBox {
-  if (root.layout || root.children.length < 2) return root
-  const near = (a: number, b: number) => Math.abs(a - b) <= 1
-  const blocks = [...root.children].sort((a, b) => a.y - b.y)
-  if (!blocks.every((b) => near(b.x, 0) && near(b.width, root.width))) return root
-  if (blocks.some((b, i) => i > 0 && b.y < blocks[i - 1].y + blocks[i - 1].height - 1)) return root
+  if (root.layout || !root.children.length) return root
+  const spans = (n: IRNode) => n.x <= 1 && n.x + n.width >= root.width - 1
+  const isBlock = (n: IRNode) => hasText(n) && spans(n)
+  // Text outside full-width blocks: a real composition (a hero drawn freely), left as designed.
+  if (root.children.some((n) => hasText(n) && !spans(n))) return root
+  const blocks = root.children.filter(isBlock).sort((a, b) => a.y - b.y)
+  if (!blocks.length || blocks.some((b, i) => i > 0 && b.y < blocks[i - 1].y + blocks[i - 1].height - 1)) return root
 
-  const children: IRNode[] = []
+  // Each block in flow, with a spacer for the gap above it.
   let bottom = 0
-  for (const b of blocks) {
-    if (b.y - bottom > 1) {
-      const gap = Math.round((b.y - bottom) * 100) / 100
-      const spacer: IRBox = {
-        kind: 'box',
-        id: `${b.id}:gap`,
-        name: 'Spacer',
-        x: 0,
-        y: bottom,
-        width: root.width,
-        height: gap,
-        sizing: { h: 'fixed', v: 'fixed' },
-        absolute: false,
-        style: {},
-        children: [],
-      }
-      children.push(spacer)
-    }
-    children.push({ ...b, x: 0, absolute: false })
+  const flow = blocks.map((b): IRNode[] => {
+    const gap = b.y - bottom > 1 ? [spacer(`${b.id}:gap`, bottom, b.y - bottom, root.width)] : []
     bottom = b.y + b.height
-  }
+    return [...gap, { ...b, x: 0, absolute: false }]
+  })
+  // Layer order is kept (it's the paint order); the blocks' slots take the blocks top to bottom.
+  let next = 0
+  const children = root.children.flatMap((n) => (isBlock(n) ? flow[next++] : [n]))
   return { ...root, children, layout: { direction: 'col', gap: 0, wrap: false, padding: [0, 0, 0, 0], justify: 'start', align: 'start' } }
 }
 
+function spacer(id: string, y: number, height: number, width: number): IRBox {
+  return {
+    kind: 'box',
+    id,
+    name: 'Spacer',
+    x: 0,
+    y,
+    width,
+    height: Math.round(height * 100) / 100,
+    sizing: { h: 'fixed', v: 'fixed' },
+    absolute: false,
+    style: {},
+    children: [],
+  }
+}
+
+// A plain full-width column wrapping the page's sections ("Body", "Main") is dropped: its
+// sections become the page's own. Otherwise one design's "Body" can't be matched with another
+// design that has the same sections directly in the page, and it ends up one huge component.
+export function unwrapBody(root: IRBox): IRBox {
+  const l = root.layout
+  if (l?.direction !== 'col') return root
+  const flow = root.children.filter((c) => !c.absolute)
+  const plain = (n: IRNode): n is IRBox =>
+    n.kind === 'box' &&
+    n.layout?.direction === 'col' &&
+    !n.absolute &&
+    !n.link &&
+    !n.role &&
+    !n.style.fills?.length &&
+    !n.style.border &&
+    !n.style.shadows?.length &&
+    !n.style.clip &&
+    n.layout.padding.every((p) => p === 0) &&
+    Math.abs(n.width - root.width) <= 1 &&
+    // It wraps sections (blocks), not the texts and images of one section.
+    n.children.filter((c) => !c.absolute).length >= 2 &&
+    n.children.every((c) => c.absolute || c.kind === 'box' || c.kind === 'switch') &&
+    (flow.length === 1 || n.layout.gap === l.gap)
+  const wrapper = flow.find(plain)
+  if (!wrapper) return root
+  const children = root.children.flatMap((c) => (c === wrapper ? wrapper.children : [c]))
+  // The only block: the page takes over its spacing too.
+  const layout = flow.length === 1 ? { ...l, gap: wrapper.layout!.gap } : l
+  return unwrapBody({ ...root, children, layout })
+}
+
+// The tree with f applied to every node, children first.
+function mapTree(n: IRNode, f: (n: IRNode) => IRNode): IRNode {
+  if (n.kind === 'box') return f({ ...n, children: n.children.map((c) => mapTree(c, f)) })
+  if (n.kind === 'switch') return f({ ...n, states: n.states.map((s) => mapTree(s, f) as IRBox) })
+  return f(n)
+}
+
+const layerKey = (name: string) => (name.split('/').pop() ?? '').trim().toLowerCase().replace(/\s+/g, ' ')
+
+// "scroll:Features" (notation): a link to the layer named "Features" on a page. Figma's own
+// "Scroll to" only reaches layers of the same frame; this works from overlays and other pages too.
+export function linkScrollNotation(pages: IRPage[], overlays: IROverlay[], warnings: IRWarning[]) {
+  const targets = new Map<string, string>() // layer name -> node id (the first one found)
+  const index = (n: IRNode) => {
+    if (!targets.has(layerKey(n.name))) targets.set(layerKey(n.name), n.id)
+    childNodes(n).forEach(index)
+  }
+  pages.forEach((p) => index(p.root))
+  const link = (n: IRNode): IRNode => {
+    if (n.role?.type !== 'scroll') return n
+    const target = targets.get(layerKey(n.role.target))
+    if (!target)
+      warnings.push({
+        nodeId: n.id,
+        nodeName: n.name,
+        message: `No layer named "${n.role.target}" on the pages to scroll to.`,
+        category: 'notation',
+      })
+    return { ...n, role: undefined, link: target ? { type: 'scroll', target } : n.link }
+  }
+  return {
+    pages: pages.map((p) => ({ ...p, root: mapTree(p.root, link) as IRBox })),
+    overlays: overlays.map((o) => ({ ...o, root: mapTree(o.root, link) as IRBox })),
+  }
+}
+
+// A section drawn across the whole page is full width, even when its frame hugs its content
+// (a footer hugging its 1440px inner block): "hug" would keep it at the design width on wider screens.
+function fullWidthSections(root: IRBox): IRBox {
+  const full = (n: IRNode) => !n.absolute && n.kind === 'box' && n.sizing.h === 'hug' && Math.abs(n.width - root.width) <= 1
+  return { ...root, children: root.children.map((n) => (full(n) ? { ...n, sizing: { ...n.sizing, h: 'fixed' } } : n)) }
+}
+
 // Page frames as pages render them: full width whatever their Figma sizing (a frame that hugs
-// its content must not pass "hug" on to its sections), stacked when placed by hand.
-const asPage = (p: IRPage): IRPage => ({ ...p, root: stackPage({ ...p.root, sizing: { ...p.root.sizing, h: 'fixed' } }) })
+// its content must not pass "hug" on to its sections), stacked when placed by hand, without a
+// plain wrapper around the sections.
+const asPage = (p: IRPage): IRPage => ({
+  ...p,
+  root: fullWidthSections(unwrapBody(stackPage({ ...p.root, sizing: { ...p.root.sizing, h: 'fixed' } }))),
+})
 
 export function pageFile(route: string): string {
   return `app/pages/${route === '/' ? 'index' : route.slice(1)}.vue`
@@ -100,9 +187,10 @@ export function generateProject(
   name: string,
 ): { files: Record<string, string>; warnings: IRWarning[] } {
   // One page per route; with several designs (mobile, tablet, desktop) it's responsive.
-  const pages = pairPages(doc.pages.map(asPage))
-  const overlays = doc.overlays ?? []
   const warnings: IRWarning[] = [...doc.warnings]
+  const linked = linkScrollNotation(doc.pages.map(asPage), doc.overlays ?? [], warnings)
+  const pages = pairPages(linked.pages)
+  const overlays = linked.overlays
   // Header/footer are looked for in the wide designs; the narrow ones are matched to them.
   const shell = detectShell(pages.map(widest), assets)
   if (shell) attachNarrowShell(shell, pages, assets)
@@ -110,10 +198,11 @@ export function generateProject(
   const byWidth = pages.flatMap((p) => p.designs.map((d, i) => ({ root: d.root, rank: p.designs.length - 1 - i })))
   const roots = [...byWidth.sort((a, b) => a.rank - b.rank).map((d) => d.root), ...overlays.map((o) => o.root)]
   const data = collectData(roots, assets)
+  const links = crossLinks(pages, overlays)
 
   // Two passes over the same files: first count repeated blocks, then render with components.
   const registry: Registry = { mode: 'collect', groups: new Map() }
-  renderFiles(pages, overlays, shell, { assets, warnings: [], registry, data })
+  renderFiles(pages, overlays, shell, { assets, warnings: [], registry, data, links })
   nameGroups(registry)
   registry.mode = 'render'
 
@@ -126,7 +215,7 @@ export function generateProject(
   const files = {
     ...projectFiles(name, fonts),
     ...dataFiles(roots, data),
-    ...renderFiles(pages, overlays, shell, { assets, warnings, registry, data }),
+    ...renderFiles(pages, overlays, shell, { assets, warnings, registry, data, links }),
   }
   for (const g of registry.groups.values()) {
     if (g.used) files[`app/components/ui/${g.name}.vue`] = renderComponent(g)

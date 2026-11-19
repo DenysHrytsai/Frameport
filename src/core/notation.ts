@@ -19,6 +19,7 @@ export const TAGS = [
   'item',
   'count',
   'total',
+  'scroll',
 ]
 const TYPES = ['email', 'tel', 'url', 'password', 'number', 'date', 'file']
 const RULES = ['required', 'min', 'max', 'options', ...TYPES]
@@ -79,6 +80,12 @@ export function parseNotation(layerName: string): Parsed {
     const guess = closest(tag, TAGS)
     // Far from every tag: just a name with a colon, not a typo.
     return { problems: guess ? [`"${layerName.trim()}": unknown tag "${tag}", did you mean "${guess}"?`] : [] }
+  }
+
+  // scroll:<layer name>: the target is a layer name as written, spaces included ("scroll:How it Works").
+  if (tag === 'scroll') {
+    const name = layerName.trim()
+    return { role: { type: 'scroll', target: name.slice(name.indexOf(':') + 1).trim() }, problems: [] }
   }
 
   const rules: FieldRules = {}

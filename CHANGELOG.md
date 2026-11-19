@@ -9,7 +9,9 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 - Export of Figma frames into a Nuxt 4 + TypeScript + Tailwind v4 project (zip).
 - Layout from Auto Layout, absolute positioning with constraints, full-bleed sections on wide screens.
-  Page frames placed by hand (no Auto Layout) become a column; cropped images keep their crop.
+  Page frames placed by hand (no Auto Layout) become a column; a plain "Body" wrapper is dropped;
+  cropped images keep their crop.
+- `scroll:<layer>` notation: links to a section from overlays and other pages; menus hide where nothing opens them.
 - Images, SVG icons and Google Fonts in the exported project. Other fonts get `@font-face` rules
   and a `public/fonts/README.md` listing the files to add, with a warning in the panel.
 - Prototype: page links, back, external links, overlays, variant switches ("Change to"), scroll links.

@@ -3,7 +3,8 @@
 
 import { fontSource, fontWarning } from './fonts.ts'
 import { collectData, notationWarnings } from './generate/data.ts'
-import { childNodes, type IRDocument, type IRNode, type IRPaint, type WarningCategory } from './ir.ts'
+import { linkScrollNotation } from './generate/index.ts'
+import { childNodes, type IRDocument, type IRNode, type IRPaint, type IRWarning, type WarningCategory } from './ir.ts'
 
 export type Severity = 'error' | 'warning' | 'hint'
 
@@ -78,7 +79,9 @@ export function lint(doc: IRDocument): Issue[] {
     issues.push(i)
   }
 
-  for (const w of [...doc.warnings, ...notationWarnings(roots, collectData(roots, {}))]) {
+  const scrollProblems: IRWarning[] = []
+  linkScrollNotation(doc.pages, doc.overlays ?? [], scrollProblems)
+  for (const w of [...doc.warnings, ...notationWarnings(roots, collectData(roots, {})), ...scrollProblems]) {
     add({ nodeId: w.nodeId, nodeName: w.nodeName, message: w.message, ...FROM_CATEGORY[w.category ?? 'unsupported'] })
   }
 

@@ -13,7 +13,8 @@ export { escapeText } from './markup.ts'
 export interface RenderContext extends ClassContext {
   warnings: IRWarning[]
   h1: IRText | null // the single <h1> of the page
-  anchors: Map<string, string> // node id -> element id, for "Scroll to" targets
+  anchors: Map<string, string> // node id -> element id, for "Scroll to" targets on this page
+  pageAnchors: Map<string, { id: string; route: string }> // the same for every page (links from overlays, other pages)
   states: Set<string> // variant switch keys used in this file
   usesOverlay: boolean // this file opens or closes overlays
   forms: Map<string, FormInfo> // forms rendered in this file (their script lines)
@@ -210,7 +211,7 @@ function action(link: IRLink, ctx: RenderContext, bound?: string): string {
     case 'state':
       return `${link.key} = ${link.value}`
     case 'scroll':
-      return `navigateTo('#${link.target}')`
+      return `navigateTo('${link.target}')`
   }
 }
 
@@ -226,7 +227,13 @@ function clickable(
 ): Clickable {
   if (link.type === 'overlay' || link.type === 'close') ctx.usesOverlay = true
   if (link.type === 'state') ctx.states.add(link.key)
-  if (link.type === 'scroll') link = { type: 'scroll', target: ctx.anchors.get(link.target) ?? link.target }
+  // Scroll targets become hrefs: "#features" on this page; from an overlay or another page, the
+  // target's page with the anchor ("/#features": the router goes there and scrolls).
+  if (link.type === 'scroll') {
+    const here = ctx.anchors.get(link.target)
+    const there = ctx.pageAnchors.get(link.target)
+    link = { type: 'scroll', target: here ? `#${here}` : there ? `${there.route}#${there.id}` : `#${link.target}` }
+  }
 
   const click = stop ? '@click.stop' : '@click'
   if (asHandler) {
@@ -239,7 +246,13 @@ function clickable(
     const t = bound ?? token(ctx, 'attr', 'to', link.route)
     return { tag: 'NuxtLink', attrs: { ...(t ? { ':to': t } : { to: link.route }), ...stopAttr } }
   }
-  if (link.type === 'scroll') return { tag: 'a', attrs: { href: `#${link.target}`, ...stopAttr } }
+  if (link.type === 'scroll') {
+    if (link.target.startsWith('#')) return { tag: 'a', attrs: { href: link.target, ...stopAttr } }
+    // From an overlay the menu closes too (navigating to the anchor it's already on does nothing).
+    if (ctx.root === 'overlay') ctx.usesOverlay = true
+    const close: Attrs = ctx.root === 'overlay' ? { [click]: 'overlay = null' } : stopAttr
+    return { tag: 'NuxtLink', attrs: { to: link.target, ...close } }
+  }
   if (link.type === 'url') {
     const t = bound ?? token(ctx, 'attr', 'href', link.url)
     const target: Attrs = link.newTab ? { target: '_blank', rel: 'noopener noreferrer' } : {}
@@ -264,9 +277,10 @@ function scrollTargets(n: IRNode, out: Set<string>) {
   childNodes(n).forEach((c) => scrollTargets(c, out))
 }
 
-// Readable, unique element ids for every "Scroll to" target in the tree.
-export function anchorsFor(root: IRNode): Map<string, string> {
-  const targets = new Set<string>()
+// Readable, unique element ids for every "Scroll to" target in the tree; `extra`: targets of
+// links from elsewhere (overlays, other pages).
+export function anchorsFor(root: IRNode, extra: Set<string> = new Set()): Map<string, string> {
+  const targets = new Set(extra)
   scrollTargets(root, targets)
   const anchors = new Map<string, string>()
   const used = new Set<string>()
@@ -414,7 +428,8 @@ export function renderNode(
     base = { ...base, cls: mergeChain([{ cls: base.cls, bp: '' }, ...wider]) }
   }
   const c: Classes = opts.cls ? { ...base, cls: [...base.cls, ...opts.cls] } : base
-  const anchor = ctx.anchors.get(node.id)
+  // A merged layer: the link may point at its version in another design.
+  const anchor = [node, ...alts.map((a) => a.node)].map((n) => ctx.anchors.get(n.id)).find(Boolean)
   const idAttr: Attrs = { ...(anchor ? { id: anchor } : {}), ...opts.attrs }
   const boundLink = ctx.bind.get(`link:${node.id}`)?.expr
 

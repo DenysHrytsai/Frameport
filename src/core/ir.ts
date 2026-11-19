@@ -99,6 +99,7 @@ export type IRRole =
   | { type: 'list' | 'search' | 'carousel' | 'item' | 'count' | 'total'; name: string }
   | { type: 'action'; action: 'add' | 'remove' | 'inc' | 'dec' | 'prev' | 'next'; target: string }
   | { type: 'empty'; collection: string }
+  | { type: 'scroll'; target: string } // scroll:<layer name>: scrolls to that layer of a page (from anywhere, overlays too)
 
 export type IRLink =
   | { type: 'page'; route: string } // navigate to another exported frame

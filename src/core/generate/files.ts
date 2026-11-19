@@ -1,11 +1,11 @@
 // Assembles Vue files: pages, sections, the shared layout, overlays, app.vue, UI components. Pure.
 
-import type { IRBox, IRNode, IROverlay, IRPage, IRWarning } from '../ir.ts'
+import { childNodes, type IRBox, type IRLink, type IRNode, type IROverlay, type IRPage, type IRWarning } from '../ir.ts'
 import { nameSegments } from '../pages.ts'
 import { pascal } from '../slug.ts'
 import { type DataSpec, SLIDE_HELPER } from './lists.ts'
 import { attrs, INDENT } from './markup.ts'
-import { alignAll, mergeChain, type ResponsivePage, widest } from './responsive.ts'
+import { alignAll, hiddenClasses, mergeChain, type ResponsivePage, widest } from './responsive.ts'
 import { nodeClasses } from './tailwind.ts'
 import {
   anchorsFor,
@@ -26,6 +26,64 @@ export interface Base {
   warnings: IRWarning[]
   registry: Registry
   data: DataSpec
+  links: Links
+}
+
+// Links that cross files: scroll targets (from any page or overlay) and where overlays can be opened.
+export interface Links {
+  targets: Set<string> // node ids something scrolls to
+  anchors: Map<string, { id: string; route: string }> // node id -> its element id and page
+  overlayHidden: Map<string, string[]> // overlay name -> classes hiding it where nothing opens it
+}
+
+const STANDARD_BPS = ['', 'sm', 'md', 'lg', 'xl', '2xl']
+
+export function crossLinks(pages: ResponsivePage[], overlays: IROverlay[]): Links {
+  const targets = new Set<string>()
+  const opens = new Map<string, Set<number>>() // overlay -> standard breakpoint slots where a trigger shows
+  const fromOverlays = new Set<string>()
+  const walk = (n: IRNode, onLink: (l: IRLink) => void) => {
+    if (n.link) onLink(n.link)
+    if (n.kind === 'text') for (const s of n.spans) if (s.style.link) onLink(s.style.link)
+    childNodes(n).forEach((c) => walk(c, onLink))
+  }
+  for (const rp of pages) {
+    rp.designs.forEach((d, i) => {
+      // The widths this design is shown at, as slots of the standard breakpoints.
+      const from = STANDARD_BPS.indexOf(rp.bps[i])
+      const to = i + 1 < rp.bps.length ? STANDARD_BPS.indexOf(rp.bps[i + 1]) : STANDARD_BPS.length
+      walk(d.root, (l) => {
+        if (l.type === 'scroll') targets.add(l.target)
+        if (l.type !== 'overlay') return
+        const slots = opens.get(l.overlay) ?? new Set()
+        for (let k = from; k < to; k++) slots.add(k)
+        opens.set(l.overlay, slots)
+      })
+    })
+  }
+  for (const o of overlays)
+    walk(o.root, (l) => {
+      if (l.type === 'scroll') targets.add(l.target)
+      if (l.type === 'overlay') fromOverlays.add(l.overlay)
+    })
+
+  const anchors = new Map<string, { id: string; route: string }>()
+  for (const rp of pages)
+    for (const d of rp.designs) for (const [node, id] of anchorsFor(d.root, targets)) anchors.set(node, { id, route: rp.route })
+
+  // A menu opened by a mobile-only burger stays hidden on desktop, even if left open while resizing.
+  const overlayHidden = new Map<string, string[]>()
+  for (const [name, slots] of opens) {
+    if (fromOverlays.has(name)) continue
+    overlayHidden.set(
+      name,
+      hiddenClasses(
+        STANDARD_BPS.map((_, k) => slots.has(k)),
+        STANDARD_BPS,
+      ),
+    )
+  }
+  return { targets, anchors, overlayHidden }
 }
 
 // Header/footer shared by pages: moved into app/layouts/default.vue.
@@ -103,7 +161,8 @@ function context(base: Base, root: RenderContext['root'], page: IRNode | null, b
     registry: base.registry,
     root,
     h1: page ? largestText(page) : null,
-    anchors: page ? anchorsFor(page) : new Map(),
+    anchors: page ? anchorsFor(page, base.links.targets) : new Map(),
+    pageAnchors: base.links.anchors,
     states: new Set(),
     usesOverlay: false,
     forms: new Map(),
@@ -196,7 +255,8 @@ export function renderPage(rp: ResponsivePage, shell: Shell | null, base: Base, 
   const roots: IRBox[] = rp.designs.map((d, i) => ({ ...d.root, children: rows.flatMap((r) => (r[i] ? [r[i]!] : [])) }))
 
   const ctx = context(base, inLayout ? 'content' : 'page', page.root, rp.bps)
-  for (const d of rp.designs.slice(1)) for (const [id, anchor] of anchorsFor(d.root)) if (!ctx.anchors.has(id)) ctx.anchors.set(id, anchor)
+  for (const d of rp.designs.slice(1))
+    for (const [id, anchor] of anchorsFor(d.root, base.links.targets)) if (!ctx.anchors.has(id)) ctx.anchors.set(id, anchor)
   const pageName = pascal(page.title, 'Page')
 
   const renderRow = (row: (IRNode | undefined)[], depth: number, c: RenderContext, opts: NodeOptions) =>
@@ -299,7 +359,7 @@ export function renderOverlay(o: IROverlay, base: Base): string {
   ]
   const template = [
     `${INDENT}<Teleport to="body">`,
-    `${INDENT.repeat(2)}<div${attrs({ cls: ['fixed', 'inset-0', 'z-50', 'flex', ...POSITION[o.position]] }, { role: 'dialog', 'aria-modal': 'true' })}>`,
+    `${INDENT.repeat(2)}<div${attrs({ cls: ['fixed', 'inset-0', 'z-50', 'flex', ...POSITION[o.position], ...(base.links.overlayHidden.get(o.name) ?? [])] }, { role: 'dialog', 'aria-modal': 'true' })}>`,
     `${INDENT.repeat(3)}<div${attrs({ cls: backdrop }, { 'aria-hidden': 'true', ...(o.closeOnOutside ? { '@click': 'close()' } : {}) })} />`,
     content,
     `${INDENT.repeat(2)}</div>`,

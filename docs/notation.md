@@ -157,6 +157,20 @@ total:cart                          ← "1 800 грн"
 state:empty:cart                    ← "Your cart is empty"
 ```
 
+## Links to a section from anywhere
+
+Figma's *Scroll to* only reaches layers of the same frame, so a menu drawn as an overlay
+can't scroll the page under it. Name the menu item `scroll:` and the layer to scroll to:
+
+```
+scroll:Features
+scroll:How it Works      ← the rest of the name, spaces included
+```
+
+The link goes to the page that has a layer with that name (its last `/` segment, any case),
+scrolls to it and closes the menu. It works from overlays, footers and other pages alike.
+The panel reports a name no page has.
+
 ## Notation and the prototype together
 
 The tag runs first, then the prototype's action:
