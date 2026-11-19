@@ -165,6 +165,7 @@ function context(base: Base, root: RenderContext['root'], page: IRNode | null, b
     anchors: page ? anchorsFor(page, base.links.targets) : new Map(),
     pageAnchors: base.links.anchors,
     merged: base.links.merged,
+    extra: new Map(),
     states: new Set(),
     usesOverlay: false,
     forms: new Map(),

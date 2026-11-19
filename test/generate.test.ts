@@ -569,3 +569,31 @@ test('links from two designs to one merged section share its single anchor', () 
   assert.equal(ids.length, 1, all)
   assert.ok(hrefs.length >= 1 && hrefs.every((h) => h === ids[0]), `${hrefs} -> ${ids}`)
 })
+
+test('hover and press variants become hover:/active: classes, inner layers group-hover:', () => {
+  const label = (color: string): IRText => {
+    const t = text('Sign Up', 16)
+    return { ...t, id: `label-${color}`, spans: [{ ...t.spans[0], style: { ...t.spans[0].style, color } }] }
+  }
+  const button = (fill: string, color: string, id: string): IRBox => ({
+    ...root([label(color)]),
+    id,
+    name: 'Button',
+    width: 120,
+    height: 40,
+    style: { fills: [{ type: 'solid', color: fill }] },
+  })
+  const btn: IRBox = {
+    ...button('#7d5ba6', '#ffffff', 'btn'),
+    hover: { node: button('#ffffff', '#7d5ba6', 'btn-hover'), duration: 200 },
+    press: { node: button('#5e4480', '#ffffff', 'btn-press') },
+  }
+  const index = generateProject({ pages: [page('/', 'desktop', [text('Title', 64), btn])], warnings: [] }, {}, 'shop').files[
+    'app/components/sections/HomeButton.vue'
+  ]
+  assert.match(
+    index,
+    /class="[^"]*bg-\[#7d5ba6\][^"]*hover:bg-\[#ffffff\][^"]*transition duration-\[200ms\][^"]*active:bg-\[#5e4480\][^"]*group"/,
+  )
+  assert.match(index, /<p class="[^"]*group-hover:text-\[#7d5ba6\][^"]*text-\[#ffffff\][^"]*">Sign Up<\/p>/)
+})

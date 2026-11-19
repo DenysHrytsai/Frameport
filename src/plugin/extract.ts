@@ -13,6 +13,7 @@ import {
   type IRPaint,
   type IRRole,
   type IRShadow,
+  type IRState,
   type IRStyle,
   type IRSwitch,
   type IRText,
@@ -51,8 +52,10 @@ const CLICK_TRIGGERS = new Set(['ON_CLICK', 'ON_PRESS'])
 function clickActions(node: SceneNode): Action[] {
   if (!('reactions' in node)) return []
   return node.reactions.flatMap((reaction) => {
-    if (!reaction.trigger || !CLICK_TRIGGERS.has(reaction.trigger.type)) return [] // hover, drag, timers: later
-    return reaction.actions ?? (reaction.action ? [reaction.action] : [])
+    if (!reaction.trigger || !CLICK_TRIGGERS.has(reaction.trigger.type)) return [] // hover: stateVariant; drag, timers: later
+    const actions = reaction.actions ?? (reaction.action ? [reaction.action] : [])
+    // "While pressing → Change to" is a pressed look (stateVariant), not a click.
+    return reaction.trigger.type === 'ON_PRESS' ? actions.filter((a) => navigationOf(a) !== 'CHANGE_TO') : actions
   })
 }
 
@@ -243,7 +246,49 @@ async function extractNode(node: SceneNode, parent: SceneNode | null, warnings: 
     const main = await node.getMainComponentAsync()
     if (main) box.component = main.parent?.type === 'COMPONENT_SET' ? main.parent.name : main.name
   }
+  if ((node.type === 'INSTANCE' || node.type === 'COMPONENT') && !inStateVariant) {
+    const hover = await stateVariant(node, HOVER_TRIGGERS, box, parent, warnings)
+    const press = await stateVariant(node, PRESS_TRIGGERS, box, parent, warnings)
+    if (hover) box.hover = hover
+    if (press) box.press = press
+  }
   return box
+}
+
+// ---------- hover and press states ("While hovering / pressing → Change to") ----------
+
+const HOVER_TRIGGERS = new Set(['ON_HOVER', 'MOUSE_ENTER'])
+const PRESS_TRIGGERS = new Set(['ON_PRESS', 'MOUSE_DOWN'])
+let inStateVariant = false // extracting a hover/press variant: no states of its own
+
+async function stateVariant(
+  node: InstanceNode | ComponentNode,
+  triggers: Set<string>,
+  box: IRBox,
+  parent: SceneNode | null,
+  warnings: IRWarning[],
+): Promise<IRState | undefined> {
+  for (const reaction of node.reactions) {
+    if (!reaction.trigger || !triggers.has(reaction.trigger.type)) continue
+    for (const a of reaction.actions ?? (reaction.action ? [reaction.action] : [])) {
+      if (a.type !== 'NODE' || a.navigation !== 'CHANGE_TO' || !a.destinationId) continue
+      const variant = await figma.getNodeByIdAsync(a.destinationId)
+      if (variant?.type !== 'COMPONENT') continue
+      inStateVariant = true
+      try {
+        const state = await extractNode(variant, parent, warnings, true)
+        if (!state) return undefined
+        // A variant lives in its component set; place it where this layer is, with its texts.
+        Object.assign(state, { x: box.x, y: box.y, sizing: box.sizing, absolute: box.absolute, constraints: box.constraints })
+        if (node.type === 'INSTANCE') applyTextOverrides(state, await textOverrides(node))
+        const ms = a.transition && 'duration' in a.transition ? Math.round(a.transition.duration * 1000) : 0
+        return ms ? { node: state, duration: ms } : { node: state }
+      } finally {
+        inStateVariant = false
+      }
+    }
+  }
+  return undefined
 }
 
 // ---------- variants ("Change to") ----------

@@ -5,7 +5,7 @@ import { slugify } from '../slug.ts'
 import { type FormInfo, renderRole } from './forms.ts'
 import { type DataSpec, renderDataRole } from './lists.ts'
 import { type Attrs, attrs, escapeAttr, escapeJs, INDENT, textBody } from './markup.ts'
-import { alignAll, hiddenClasses, mergeable, mergeChain } from './responsive.ts'
+import { alignAll, hiddenClasses, mergeable, mergeChain, mergeClasses } from './responsive.ts'
 import { type ClassContext, type Classes, isBleed, nodeClasses, ownClasses, placementClasses, textClasses } from './tailwind.ts'
 
 export { escapeText } from './markup.ts'
@@ -16,6 +16,7 @@ export interface RenderContext extends ClassContext {
   anchors: Map<string, string> // node id -> element id, for "Scroll to" targets on this page
   pageAnchors: Map<string, { id: string; route: string }> // the same for every page (links from overlays, other pages)
   merged: Map<string, string[]> // node id -> ids of the layers merged with it across designs (filled while rendering)
+  extra: Map<string, string[]> // node id -> classes added from outside (hover/press states of an ancestor)
   states: Set<string> // variant switch keys used in this file
   usesOverlay: boolean // this file opens or closes overlays
   forms: Map<string, FormInfo> // forms rendered in this file (their script lines)
@@ -445,7 +446,9 @@ export function renderNode(
     const wider = alts.map((a) => ({ cls: nodeClasses(a.node, a.parent, ctx, a.parentBleed).cls, bp: ctx.bps[a.i] }))
     base = { ...base, cls: mergeChain([{ cls: base.cls, bp: '' }, ...wider]) }
   }
-  const c: Classes = opts.cls ? { ...base, cls: [...base.cls, ...opts.cls] } : base
+  if (node.kind === 'box' && (node.hover || node.press)) stateClasses(node, parent, ctx, parentBleed)
+  const extra = [...(opts.cls ?? []), ...(ctx.extra.get(node.id) ?? [])]
+  const c: Classes = extra.length ? { ...base, cls: [...base.cls, ...extra] } : base
   // A merged layer: the link may point at its version in another design.
   if (alts.length) {
     const group = [node.id, ...alts.map((a) => a.node.id)]
@@ -505,6 +508,41 @@ export function renderNode(
     case 'text':
       return pad + renderText(node, c, ctx, insideLink, idAttr, opts, boundLink)
   }
+}
+
+// "While hovering / pressing → Change to": what the variant changes becomes hover:/active: classes
+// on the layer and group-hover:/group-active: on the layers inside it (pure CSS, like the prototype).
+// Layers are paired by position; content the variant adds or swaps (text, icons) isn't carried over.
+// ponytail: an unnamed group; hover components nested in hover components would react to the outer one.
+function stateClasses(node: IRBox, parent: IRBox | null, ctx: RenderContext, parentBleed: boolean) {
+  const own = (n: IRNode, p: IRBox | null, bleed: boolean) => [
+    ...nodeClasses(n, p, ctx, bleed).cls,
+    ...(n.kind === 'text' && n.spans.length ? textClasses(n.spans[0].style) : []),
+  ]
+  const add = (id: string, cls: string[]) => ctx.extra.set(id, [...new Set([...(ctx.extra.get(id) ?? []), ...cls])])
+  let inner = false
+  for (const [state, prefix] of [
+    [node.hover, 'hover'],
+    [node.press, 'active'],
+  ] as const) {
+    if (!state) continue
+    const timing = state.duration ? ['transition', `duration-[${state.duration}ms]`] : []
+    const pair = (a: IRNode, b: IRNode, pa: IRBox | null, pb: IRBox | null, root: boolean) => {
+      const before = own(a, pa, root && parentBleed)
+      const diff = mergeClasses(before, own(b, pb, root && parentBleed), root ? prefix : `group-${prefix}`).slice(before.length)
+      if (diff.length) {
+        add(a.id, [...diff, ...timing])
+        if (!root) inner = true
+      }
+      if (a.kind === 'box' && b.kind === 'box')
+        a.children.forEach((c, i) => {
+          const d = b.children[i]
+          if (d && d.kind === c.kind) pair(c, d, a, b, false)
+        })
+    }
+    pair(node, state.node, parent, parent, true)
+  }
+  if (inner) add(node.id, ['group'])
 }
 
 // Children of a box merged across designs: paired across the designs' children; the unpaired

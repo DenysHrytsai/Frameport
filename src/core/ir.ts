@@ -160,6 +160,15 @@ export interface IRBox extends IRBase {
   component?: string // Figma component (or component set) name, for instances
   layout?: IRLayout // undefined: children are positioned absolutely
   children: IRNode[]
+  // Interactive component variants shown "While hovering" / "While pressing" (Change to), placed
+  // like this box; the generator turns their differences into hover:/active: classes.
+  hover?: IRState
+  press?: IRState
+}
+
+export interface IRState {
+  node: IRNode
+  duration?: number // ms of the prototype's transition; none: instant
 }
 
 export interface IRText extends IRBase {
