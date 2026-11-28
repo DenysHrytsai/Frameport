@@ -8,6 +8,8 @@ export function send(msg: UiToCode) {
 
 export function onMessage(handler: (msg: CodeToUi) => void) {
   window.addEventListener('message', (event: MessageEvent) => {
+    // Outside Figma (ui:dev) our own messages to `parent` land here too: take only the mock's replies.
+    if (import.meta.env.DEV && window.parent === window && !event.data?.fromMock) return
     const msg = event.data?.pluginMessage as CodeToUi | undefined
     if (msg) handler(msg)
   })

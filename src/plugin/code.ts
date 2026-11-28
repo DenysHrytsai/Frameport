@@ -1,14 +1,14 @@
-import { generateProject, usedPages } from '../core/generate/index.ts'
+import { generateProject, pageFile, usedPages } from '../core/generate/index.ts'
 import { describeLayer, indexLayers, type LayerIndex } from '../core/inspect.ts'
-import type { IRPage } from '../core/ir.ts'
+import type { IRDocument, IRPage } from '../core/ir.ts'
 import { type Issue, lint } from '../core/lint.ts'
-import type { CodeToUi, UiToCode } from '../core/messages.ts'
+import type { CodeToUi, PageView, ProjectView, UiToCode } from '../core/messages.ts'
 import { slugify } from '../core/slug.ts'
-import { fetchAssets } from './assets.ts'
+import { fetchAssets, previewPaths } from './assets.ts'
 import { dumpSelection } from './dump.ts'
 import { extractDocument } from './extract.ts'
 
-const DEFAULT_SIZE = { width: 320, height: 560 }
+const DEFAULT_SIZE = { width: 480, height: 640 }
 const MIN_SIZE = { width: 280, height: 360 }
 
 function send(msg: CodeToUi) {
@@ -19,9 +19,12 @@ const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
 // ---------- export ----------
 
-async function exportProject(bench = false) {
+const defaultName = () => slugify(figma.root.name) || 'frameport-site'
+
+// The whole project with its images: for the zip and for the panel's site preview.
+async function build(selection: boolean, name: string) {
   send({ type: 'progress', message: 'Reading the design…' })
-  const doc = await extractDocument()
+  const doc = await extractDocument(selection)
   doc.pages = usedPages(doc.pages) // both designs of responsive pages
 
   const roots = [...doc.pages.map((p) => p.root), ...(doc.overlays ?? []).map((o) => o.root)]
@@ -30,10 +33,19 @@ async function exportProject(bench = false) {
   )
 
   send({ type: 'progress', message: 'Generating code…' })
-  const name = slugify(figma.root.name) || 'frameport-site'
-  const { files, warnings } = generateProject(doc, assets.paths, name)
+  return { doc, assets: assets.files, ...generateProject(doc, assets.paths, name) }
+}
+
+async function exportProject({ name: given, selection = false, bench = false }: Extract<UiToCode, { type: 'export' }>) {
+  const name = slugify(given ?? '') || defaultName()
+  const { doc, files, assets, warnings } = await build(selection, name)
   const shots = bench ? await benchShots(doc.pages) : {}
-  send({ type: 'files', name, files: { ...files, ...assets.files, ...shots }, warnings: warnings.length })
+  send({ type: 'files', name, files: { ...files, ...assets, ...shots }, warnings: warnings.length })
+}
+
+async function preview() {
+  const { files, assets } = await build(false, defaultName())
+  send({ type: 'preview', files, assets })
 }
 
 // The frames as Figma draws them, for scripts/bench.ts to compare the site with:
@@ -60,20 +72,74 @@ async function benchShots(pages: IRPage[]): Promise<Record<string, Uint8Array | 
 let index: LayerIndex = new Map()
 let issues: Issue[] = []
 
+let run = 0 // the latest check; an older one stops sending thumbnails
+
 async function check() {
+  const current = ++run
+  let project: ProjectView | null = null
   try {
     const doc = await extractDocument(false)
     index = indexLayers(doc)
     issues = lint(doc)
-    const routes = new Set(doc.pages.map((p) => p.route))
-    send({ type: 'check', issues, summary: { pages: routes.size, overlays: doc.overlays?.length ?? 0 } })
+    project = projectView(doc)
+    send({ type: 'check', issues, project })
   } catch (e) {
     // E.g. an empty page: nothing to check, which is not a failure of the plugin.
     index = new Map()
     issues = []
-    send({ type: 'check', issues: [], summary: null, error: message(e) })
+    send({ type: 'check', issues: [], project: null, error: message(e) })
   }
   sendSelection()
+  if (project) await sendThumbs(project, current)
+}
+
+// What the export would make of the page, with stand-ins for images (fetching them is the slow part).
+function projectView(doc: IRDocument): ProjectView {
+  const copy = JSON.parse(JSON.stringify(doc)) as IRDocument // the inspector's index keeps the original
+  copy.pages = usedPages(copy.pages)
+  const roots = [...copy.pages.map((p) => p.root), ...(copy.overlays ?? []).map((o) => o.root)]
+  const name = defaultName()
+  const { files } = generateProject(copy, previewPaths(roots), name)
+
+  const issuesOf = new Map<string, number>() // route or overlay name -> issues inside it
+  for (const i of issues) {
+    const e = index.get(i.nodeId)
+    const key = e?.page?.route ?? e?.overlay?.name
+    if (key) issuesOf.set(key, (issuesOf.get(key) ?? 0) + 1)
+  }
+  const pages = new Map<string, PageView>()
+  for (const p of copy.pages) {
+    const page = pages.get(p.route) ?? { route: p.route, file: pageFile(p.route), issues: issuesOf.get(p.route) ?? 0, frames: [] }
+    page.frames.push({ id: p.id, name: p.name, title: p.title, breakpoint: p.breakpoint, width: p.root.width })
+    pages.set(p.route, page)
+  }
+  for (const page of pages.values()) page.frames.sort((a, b) => b.width - a.width)
+  return {
+    name,
+    pages: [...pages.values()],
+    overlays: (copy.overlays ?? []).map((o) => ({
+      id: o.id,
+      name: o.name,
+      frame: o.root.name,
+      file: `app/components/overlays/${o.name}.vue`,
+      issues: issuesOf.get(o.name) ?? 0,
+    })),
+    files,
+  }
+}
+
+// Previews for the gallery: the widest frame of each page and each overlay, one by one.
+async function sendThumbs(project: ProjectView, current: number) {
+  for (const id of [...project.pages.map((p) => p.frames[0].id), ...project.overlays.map((o) => o.id)]) {
+    if (current !== run) return
+    const node = await figma.getNodeByIdAsync(id)
+    if (!node || !('exportAsync' in node)) continue
+    try {
+      send({ type: 'thumb', id, png: await node.exportAsync({ format: 'PNG', constraint: { type: 'WIDTH', value: 440 } }) })
+    } catch {
+      // No preview for this one; the card shows an empty box.
+    }
+  }
 }
 
 function sendSelection() {
@@ -110,7 +176,8 @@ async function start() {
 
   figma.ui.onmessage = async (msg: UiToCode) => {
     try {
-      if (msg.type === 'export') await exportProject(msg.bench)
+      if (msg.type === 'export') await exportProject(msg)
+      else if (msg.type === 'preview') await preview()
       else if (msg.type === 'dump') send({ type: 'dump', json: await dumpSelection() })
       else if (msg.type === 'check') await check()
       else if (msg.type === 'focus') await focus(msg.nodeId)

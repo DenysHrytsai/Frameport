@@ -82,3 +82,13 @@ export async function fetchAssets(
   onProgress(refs.size, refs.size)
   return { paths, files }
 }
+
+// Readable stand-in URLs without fetching anything, for the panel's code view: the real names get a content hash.
+export function previewPaths(roots: IRNode[]): Record<string, string> {
+  const paths: Record<string, string> = {}
+  for (const [key, ref] of collectRefs(roots)) {
+    const svg = key.startsWith('svg:')
+    paths[key] = `/${svg ? 'icons' : 'images'}/${slugify(titleOf(ref.name)) || 'asset'}.${svg ? 'svg' : 'png'}`
+  }
+  return paths
+}

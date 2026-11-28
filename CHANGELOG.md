@@ -32,3 +32,13 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - Plugin UI on Vue + Tailwind, following Figma's light and dark themes.
 - Plugin panel: what the selected layer becomes in code, design checks for the page (notation, prototype,
   pages, layout, naming, colors) with click-to-select, resizable window that remembers its size.
+- Redesigned panel: Pages / Inspect / Issues tabs; a gallery of the routes and overlays with frame previews,
+  merged widths and issue counts; each page opens its generated code (page, sections, components, layout)
+  with copy; settings for the project name, exporting only the selected frames and bench screenshots.
+- Live site preview in the panel: a page's Site view runs the generated project itself (its Vue templates,
+  Tailwind classes, scripts and mock data) at each design width, with working links, overlays and cart.
+  The preview loads Google Fonts, so the plugin now asks for access to fonts.googleapis.com and fonts.gstatic.com.
+
+### Changed
+
+- Selecting frames no longer limits the export by itself: turn on "Only the selected frames" in the settings.

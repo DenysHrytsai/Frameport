@@ -6,6 +6,7 @@
   --color-bg: var(--figma-color-bg);
   --color-bg-secondary: var(--figma-color-bg-secondary);
   --color-bg-hover: var(--figma-color-bg-hover);
+  --color-bg-selected: var(--figma-color-bg-selected);
   --color-brand: var(--figma-color-bg-brand);
   --color-brand-hover: var(--figma-color-bg-brand-hover);
   --color-on-brand: var(--figma-color-text-onbrand);
@@ -16,6 +17,10 @@
   --color-danger: var(--figma-color-text-danger);
   --color-warning: var(--figma-color-text-warning);
   --color-success: var(--figma-color-text-success);
+  /* Code highlighting: tags, attributes, strings. */
+  --color-code-tag: var(--figma-color-text-brand);
+  --color-code-attr: var(--figma-color-text-component);
+  --color-code-string: var(--figma-color-text-success);
   --font-sans: Inter, system-ui, sans-serif;
 }
 
@@ -24,6 +29,7 @@
   --figma-color-bg: #ffffff;
   --figma-color-bg-secondary: #f5f5f5;
   --figma-color-bg-hover: #f5f5f5;
+  --figma-color-bg-selected: #e5f4ff;
   --figma-color-bg-brand: #0d99ff;
   --figma-color-bg-brand-hover: #007be5;
   --figma-color-text-onbrand: #ffffff;
@@ -34,6 +40,8 @@
   --figma-color-text-danger: #dc3412;
   --figma-color-text-warning: #b86200;
   --figma-color-text-success: #009951;
+  --figma-color-text-brand: #007be5;
+  --figma-color-text-component: #8638e5;
 }
 
 html,
