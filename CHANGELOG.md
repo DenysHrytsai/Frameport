@@ -40,4 +40,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Leaner generated classes: "Clip content" only where it cuts something, no `items-start` / `w-full` where
+  the column stretches its children anyway, and equal cards filling a row become `grid grid-cols-N`.
+  Pages look the same at the design widths.
+
 - Selecting frames no longer limits the export by itself: turn on "Only the selected frames" in the settings.

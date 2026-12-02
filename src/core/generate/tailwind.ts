@@ -2,7 +2,7 @@
 //
 // Sizing strategy ("fluid fixed"): designers mostly use fixed sizes, so a literal copy
 // breaks on any other screen width. Fixed widths become fluid where it's safe:
-//  - in a column: w-full + max-w-[W]  (never wider than designed, shrinks when needed)
+//  - in a column: max-w-[W], stretched by the column (w-full where it doesn't stretch)
 //  - in a row:    w-[W] + min-w-0     (siblings shrink proportionally to their widths)
 //  - images keep their aspect ratio when their width is fluid.
 // Exact at the design width; graceful (not perfect) below it.
@@ -13,7 +13,7 @@
 //  - auto layout: horizontal padding grows to max(pad, (100% - W)/2 + pad)
 //  - absolute children: positioned from the center; full-width layers stretch.
 
-import type { IRBox, IRNode, IRPaint, IRStyle, IRText, IRTextStyle } from '../ir.ts'
+import { childNodes, type IRBox, type IRNode, type IRPaint, type IRStyle, type IRText, type IRTextStyle } from '../ir.ts'
 
 // ponytail: a variant switch is rendered as its states (see vue.ts), never as an element itself.
 
@@ -57,6 +57,56 @@ const same = (a: number, b: number) => Math.abs(a - b) < 0.5
 // Edges: designs often sit half a pixel off (x = 0.5 in a 375 frame); that is still the edge.
 const near = (a: number, b: number) => Math.abs(a - b) <= 1
 
+// Figma ticks "Clip content" on new frames, so it's only real when it cuts something: a layer
+// reaching outside the frame, a shadow or blur, rounded corners, or a border (in CSS it takes room
+// from the content; Figma draws it over the content).
+export function clips(box: IRNode): boolean {
+  const s = box.style
+  if (!s.clip) return false
+  if (s.radius || (s.border && s.border.align !== 'outside')) return true
+  const inside = (n: IRNode, x: number, y: number): boolean =>
+    childNodes(n).every((c) => {
+      const cx = x + c.x
+      const cy = y + c.y
+      const within = cx >= -0.5 && cy >= -0.5 && cx + c.width <= box.width + 0.5 && cy + c.height <= box.height + 0.5
+      return within && !c.style.shadows && !c.style.blur && (c.style.clip || inside(c, cx, cy))
+    })
+  return !inside(box, 0, 0)
+}
+
+// Equal fixed-width boxes that fill a row (cards, a gallery, two form fields): a grid of that many
+// columns. 0: not a grid.
+export function gridColumns(box: IRNode): number {
+  const l = box.kind === 'box' ? box.layout : undefined
+  if (box.kind !== 'box' || !l || l.direction !== 'row' || l.justify !== 'start' || l.gap < 0) return 0
+  const kids = box.children.filter((c) => !c.absolute)
+  const w = kids[0]?.width
+  if (kids.length < 2 || !kids.every((c) => c.kind === 'box' && c.sizing.h === 'fixed' && same(c.width, w))) return 0
+  const inner = box.width - l.padding[1] - l.padding[3]
+  const n = Math.round((inner + l.gap) / (w + l.gap))
+  if (n < 2 || Math.abs(n * w + (n - 1) * l.gap - inner) > 1 || (!l.wrap && kids.length !== n)) return 0
+  return n
+}
+
+// A grid hugging its cards has the cards' width; without them sizing it, it keeps that width itself.
+const widthSizing = (n: IRNode) => (n.sizing.h === 'hug' && gridColumns(n) ? 'fixed' : n.sizing.h)
+
+// Auto layout aligned to the start whose children all have their own size across it: CSS's default
+// (stretch) gives the same result, so the box needs no items-* and its children no w-full
+// (media keep theirs: the height of a stretched <img> doesn't follow its width).
+export function stretches(box: IRBox): boolean {
+  const l = box.layout
+  if (l?.align !== 'start') return false
+  const kids = box.children.filter((c) => !c.absolute)
+  if (l.direction === 'col') return kids.every((c) => widthSizing(c) !== 'hug')
+  return kids.every(
+    (c) =>
+      (c.kind === 'text' && !c.style.fills?.length && !c.style.border) ||
+      c.sizing.v === 'fill' ||
+      (c.sizing.v === 'fixed' && !(c.kind === 'box' && c.layout)),
+  )
+}
+
 // An overlay root keeps its designed size, so it (and its subtree) is never full-bleed.
 export function isBleed(node: IRNode, parent: IRBox | null, parentBleed: boolean, pageRoot = true): boolean {
   if (!parent) return pageRoot
@@ -76,7 +126,7 @@ export function placementClasses(node: IRNode, parent: IRBox | null, ctx: ClassC
       return ['relative', ...(ctx.overlayFull ? ['w-full'] : [sp('w', node.width), 'max-w-full']), 'max-h-screen', 'overflow-y-auto']
     // A screen narrower than the design squeezes some blocks past its edge; clip them rather than
     // let the whole page scroll sideways (clip, not hidden: sticky elements keep working).
-    const clip = node.style.clip ? [] : ['overflow-x-clip'] // a clipping frame is overflow-clip already
+    const clip = clips(node) ? [] : ['overflow-x-clip'] // a clipping frame is overflow-clip already
     if (ctx.root === 'content') return ['relative', 'w-full', 'flex-1', ...clip] // page content inside a layout's <main>
     return ['relative', 'w-full', 'min-h-screen', ...clip]
   }
@@ -211,29 +261,31 @@ function flow(node: IRNode, parent: IRBox): string[] {
   const layout = parent.layout!
   const row = layout.direction === 'row'
   const media = node.kind === 'image' || node.kind === 'svg'
+  const stretched = stretches(parent) // the parent stretches this child across its axis
   const out: string[] = []
   let fluidWidth = false
+  const w = gridColumns(parent) ? 'cell' : widthSizing(node) // a grid cell takes its column's width
 
   // width
   // A hugging box in a column takes its content's width, but never more than the column:
   // on a screen narrower than the design its fixed children shrink instead of overflowing.
-  if (node.sizing.h === 'hug' && !row && node.kind === 'box') out.push('max-w-full')
-  if (node.sizing.h === 'fill') out.push(...(row ? ['flex-1', 'min-w-0'] : ['self-stretch']))
-  else if (node.sizing.h === 'fixed') {
+  if (w === 'hug' && !row && node.kind === 'box') out.push('max-w-full')
+  if (w === 'fill') out.push(...(row ? ['flex-1', 'min-w-0'] : stretched ? [] : ['self-stretch']))
+  else if (w === 'fixed') {
     if (row) out.push(sp('w', node.width), media ? 'shrink-0' : 'min-w-0')
     // In a column that hugs its content, w-full would follow the content (often a short text):
     // a fixed child is what gives the column its width, so it stays fixed (but never overflows).
-    else if (parent.sizing.h === 'hug') out.push(sp('w', node.width), 'max-w-full')
+    else if (widthSizing(parent) === 'hug') out.push(sp('w', node.width), 'max-w-full')
     else {
       const inner = parent.width - layout.padding[1] - layout.padding[3]
-      out.push('w-full')
+      if (!stretched || media) out.push('w-full')
       if (node.width < inner - 0.5) out.push(sp('max-w', node.width))
       fluidWidth = true
     }
   }
 
   // height
-  if (node.sizing.v === 'fill') out.push(...(row ? ['self-stretch'] : ['flex-1', 'min-h-0']))
+  if (node.sizing.v === 'fill') out.push(...(!row ? ['flex-1', 'min-h-0'] : stretched ? [] : ['self-stretch']))
   else if (node.sizing.v === 'fixed' && node.kind !== 'text') {
     if (media) out.push(fluidWidth ? `aspect-[${num(node.width)}/${num(node.height)}]` : sp('h', node.height))
     // Content can grow when the width shrinks, so a laid-out box gets a minimum, not a cap.
@@ -249,9 +301,10 @@ function flow(node: IRNode, parent: IRBox): string[] {
 function layout(box: IRBox, bleed: boolean): string[] {
   const l = box.layout!
   const row = l.direction === 'row'
-  const out = ['flex']
+  const cols = gridColumns(box)
+  const out = cols ? ['grid', `grid-cols-${cols}`] : ['flex']
   if (!row) out.push('flex-col')
-  if (l.wrap) out.push('flex-wrap')
+  if (l.wrap && !cols) out.push('flex-wrap')
 
   // ponytail: negative spacing (overlapping items) is dropped; needs negative margins.
   if (l.wrap) {
@@ -261,7 +314,7 @@ function layout(box: IRBox, bleed: boolean): string[] {
 
   out.push(...padding(l.padding, bleed ? box.width : 0))
   if (l.justify !== 'start') out.push(`justify-${l.justify}`)
-  out.push(`items-${l.align}`) // CSS default is stretch, Figma's is start: always explicit
+  if (!stretches(box)) out.push(`items-${l.align}`) // CSS default is stretch, Figma's is start
   return out
 }
 
@@ -346,7 +399,7 @@ function style(s: IRStyle, node: IRNode, ctx: ClassContext): Classes {
   // ponytail: Figma blur radius ~ 2x CSS blur(); halved as an approximation.
   if (s.blur) out.push(`blur-[${num(s.blur / 2)}px]`)
   if (s.backdropBlur) out.push(`backdrop-blur-[${num(s.backdropBlur / 2)}px]`)
-  if (s.clip) out.push('overflow-hidden')
+  if (clips(node)) out.push('overflow-hidden')
 
   return { cls: out }
 }

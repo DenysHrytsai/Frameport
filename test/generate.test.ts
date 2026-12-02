@@ -265,7 +265,7 @@ test('a page frame that hugs its content still has full-width sections', () => {
   const { files } = generateProject({ pages: [p], warnings: [] }, {}, 'shop')
   const hero = files['app/components/sections/HomeHero.vue']
   assert.ok(hero, Object.keys(files).join(', '))
-  assert.match(hero, /<section class="w-full /)
+  assert.match(hero, /<section class="(?![^"]*\bw-)/) // stretched by the page column
   assert.ok(!hero.includes('w-360'), hero)
 })
 
@@ -420,7 +420,7 @@ test('a page frame without auto layout, blocks stacked by hand, becomes a column
 
   const index = generateProject({ pages: [p], warnings: [] }, {}, 'shop').files['app/pages/index.vue']
   assert.ok(!/h-\[6726px\]|absolute/.test(index), index)
-  assert.match(index, /<div class="w-full h-\[11px\]" \/>/)
+  assert.match(index, /<div class="h-\[11px\]" \/>/)
 
   // Overlapping layers are a real composition: left as designed.
   const overlap = page('/', 'desktop', [block('A', 0, 300), block('B', 200, 300)])
@@ -502,7 +502,7 @@ test('a section hugging a page-wide block is full width, and so is the block', (
   const { files } = generateProject({ pages: [page('/', 'desktop', [text('Title', 64), footer])], warnings: [] }, {}, 'shop')
   const section = files['app/components/sections/HomeFooter.vue']
   assert.ok(section, Object.keys(files).join(', '))
-  assert.match(section, /<section class="w-full /)
+  assert.match(section, /<section class="(?![^"]*\bw-)/) // stretched by the page column
   assert.ok(!/w-360/.test(section), section)
 })
 

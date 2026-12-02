@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { nodeClasses, sp, textClasses } from '../src/core/generate/tailwind.ts'
+import { clips, gridColumns, nodeClasses, sp, textClasses } from '../src/core/generate/tailwind.ts'
 import type { IRBox, IRNode, IRText } from '../src/core/ir.ts'
 
 const ctx = { assets: { 'image:abc': '/images/hero.png' } }
@@ -103,9 +103,13 @@ test('fixed width is fluid in a column, shrinkable in a row', () => {
     width: 1440,
     layout: { direction: 'col', gap: 0, wrap: false, padding: [0, 80, 0, 80], justify: 'start', align: 'start' },
   })
-  has(box({ width: 1280 }), col, 'w-full')
-  const narrow = has(box({ width: 300 }), col, 'w-full', 'max-w-75')
+  // The column stretches its children (the CSS default), so a full-width child needs no width class.
+  assert.ok(!has(box({ width: 1280 }), col).some((c) => c.startsWith('w-')))
+  const narrow = has(box({ width: 300 }), col, 'max-w-75')
   assert.ok(!narrow.includes('w-75'))
+  // Centered children don't stretch: the width is set.
+  const centered = box({ ...col, layout: { ...col.layout!, align: 'center' } })
+  has(box({ width: 300 }), centered, 'w-full', 'max-w-75')
 
   const row = box({
     width: 600,
@@ -226,4 +230,36 @@ test('a layered background (photo under a dark tint) is classes too', () => {
   const { cls } = nodeClasses(b, null, ctx)
   assert.ok(cls.includes('bg-[linear-gradient(#0000007d,#0000007d),url(/images/hero.png)]'), cls.join(' '))
   assert.ok(cls.includes('bg-size-[auto,cover]') && cls.includes('bg-no-repeat'), cls.join(' '))
+})
+
+test('"Clip content" only when it cuts something', () => {
+  const child = box({ x: 0, y: 0, width: 100, height: 50 })
+  assert.equal(clips(box({ style: { clip: true }, children: [child] })), false)
+  assert.equal(clips(box({ style: { clip: true }, children: [{ ...child, x: 20 }] })), true) // sticks out
+  assert.equal(clips(box({ style: { clip: true, radius: 8 }, children: [child] })), true)
+  const border = { color: '#000000', width: 1, align: 'inside' as const, dashed: false }
+  assert.equal(clips(box({ style: { clip: true, border }, children: [child] })), true)
+  assert.equal(clips(box({ style: { clip: true }, children: [{ ...child, style: { shadows: [] as never[] } }] })), true)
+})
+
+test('items-start only where it changes something', () => {
+  const col = (children: IRNode[]) =>
+    box({ children, layout: { direction: 'col', gap: 0, wrap: false, padding: [0, 0, 0, 0], justify: 'start', align: 'start' } })
+  assert.ok(!has(col([box()]), null).includes('items-start')) // a fixed child has its own width
+  has(col([box({ sizing: { h: 'hug', v: 'hug' } })]), null, 'items-start') // a hugging one would stretch
+})
+
+test('equal boxes filling a row become a grid', () => {
+  const card = box({ width: 302, height: 400 })
+  const row = box({
+    width: 1280,
+    sizing: { h: 'hug', v: 'hug' },
+    children: [card, card, card, card],
+    layout: { direction: 'row', gap: 24, wrap: false, padding: [0, 0, 0, 0], justify: 'start', align: 'start' },
+  })
+  assert.equal(gridColumns(row), 4)
+  has(row, null, 'grid', 'grid-cols-4', 'gap-6')
+  assert.ok(!has(card, row).some((c) => c.startsWith('w-'))) // a cell takes its column's width
+  assert.equal(gridColumns({ ...row, children: [card, { ...card, width: 200 }] }), 0)
+  assert.equal(gridColumns({ ...row, layout: { ...row.layout!, justify: 'between' } }), 0)
 })
