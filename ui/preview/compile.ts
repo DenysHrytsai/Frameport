@@ -25,7 +25,11 @@ export interface PreviewPayload {
   fonts: string[] // stylesheet URLs from nuxt.config.ts
 }
 
-const toJs = (ts: string) => transform(ts, { transforms: ['typescript', 'imports'] }).code.replace(/^"use strict";/, '')
+// The preview runs in the browser only, as plain functions (no import.meta there).
+const toJs = (ts: string) =>
+  transform(ts.replace(/import\.meta\.server/g, 'false').replace(/import\.meta\.client/g, 'true'), {
+    transforms: ['typescript', 'imports'],
+  }).code.replace(/^"use strict";/, '')
 
 // Top-level names a <script setup> declares (the generator writes one declaration per line).
 function bindingsOf(script: string): string[] {
@@ -85,7 +89,7 @@ export function compileProject(files: Record<string, string>): PreviewPayload {
       }
     } else if (path === 'app/assets/css/main.css') payload.css = source
     else if (path === 'nuxt.config.ts')
-      payload.fonts = [...source.matchAll(/"href": "(https:\/\/fonts\.googleapis\.com\/css2[^"]+)"/g)].map((m) => m[1])
+      payload.fonts = [...source.matchAll(/https:\/\/fonts\.googleapis\.com\/css2[^'"]+/g)].map((m) => m[0])
   }
   return payload
 }
