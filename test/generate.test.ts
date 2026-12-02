@@ -873,3 +873,39 @@ test('"After delay": a timer on the page and per variant state; hover delays bec
   const vue = Object.values(files).join('\n')
   assert.match(vue, /hover:bg-\[#dddddd\] transition duration-\[0ms\] hover:delay-\[200ms\] delay-\[500ms\]/)
 })
+
+test('a hover look with other words or another icon shows them in place', () => {
+  const icon = (asset: string) => ({
+    kind: 'svg' as const,
+    id: `icon-${asset}`,
+    name: 'Icon',
+    x: 0,
+    y: 0,
+    width: 16,
+    height: 16,
+    sizing: { h: 'fixed' as const, v: 'fixed' as const },
+    absolute: false,
+    style: {},
+    asset,
+  })
+  const button = (label: string, asset: string, id: string): IRBox => ({
+    ...root([
+      { ...text(label, 16), id: `${id}-label` },
+      { ...icon(asset), id: `${id}-icon` },
+    ]),
+    id,
+    name: 'Button',
+    width: 160,
+    height: 40,
+    layout: { direction: 'row', gap: 8, wrap: false, padding: [0, 0, 0, 0], justify: 'start', align: 'center' },
+  })
+  const btn: IRBox = { ...button('Buy', 'svg:cart', 'btn'), hover: { node: button('Add to cart', 'svg:plus', 'btn-hover') } }
+  const assets = { 'svg:cart': '/icons/cart.svg', 'svg:plus': '/icons/plus.svg' }
+  const { files } = generateProject({ pages: [page('/', 'desktop', [text('Title', 64), btn])], warnings: [] }, assets, 'shop')
+  const vue = Object.values(files).join('\n')
+
+  assert.match(vue, /<span class="group-hover:hidden">Buy<\/span><span class="hidden group-hover:inline">Add to cart<\/span>/)
+  assert.match(vue, /<img src="\/icons\/cart.svg" alt="" class="[^"]*group-hover:hidden" \/>/)
+  assert.match(vue, /<img src="\/icons\/plus.svg" alt="" class="[^"]*hidden group-hover:block" \/>/)
+  assert.match(vue, /class="[^"]*\bgroup\b/)
+})

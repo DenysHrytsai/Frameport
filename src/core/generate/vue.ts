@@ -31,6 +31,7 @@ export interface RenderContext extends ClassContext {
   states: Set<string> // variant switch keys used in this file
   usesOverlay: boolean // this file opens or closes overlays
   timers?: string[] // script of the prototype's "After delay" timers in this file
+  swaps?: Map<string, { variant: string; node: IRNode }> // layer id -> what a hover/press look shows instead (text, icon)
   replace: Map<string, Replacement> // node id -> renders instead of the node (a field's control)
   shownOn?: Map<string, string[]> // node id -> routes: a layout layer drawn on some pages only
   registry?: Registry // reusable components (absent while rendering a component's own template)
@@ -545,7 +546,22 @@ export function renderNode(
       const altText = node.kind === 'svg' ? '' : lastSegment(node.name)
       const altTok = altText ? token(ctx, 'attr', 'imageAlt', altText) : null
       const alt: Attrs = altTok ? { ':alt': altTok } : { alt: altText }
-      if (!node.link) return `${pad}<img${attrs(c, { ...idAttr, ...src, ...alt })} />`
+      // An icon the hover look swaps: the other one waits, hidden, next to it.
+      const swap = ctx.swaps?.get(node.id)
+      const swapUrl = swap && (swap.node.kind === 'image' || swap.node.kind === 'svg') ? ctx.assets[swap.node.asset] : undefined
+      const swapTok = swapUrl ? token(ctx, 'attr', 'hoverImage', swapUrl) : null
+      const swapSrc: Attrs = swapTok ? { ':src': swapTok } : { src: swapUrl ?? '' }
+      const imgs = (cls: string[], at: Attrs) =>
+        swapUrl
+          ? [
+              `<img${attrs({ cls: [...cls, `${swap!.variant}:hidden`] }, { ...at, ...src, ...alt })} />`,
+              `<img${attrs({ cls: [...cls.filter((k) => k !== 'block'), 'hidden', `${swap!.variant}:block`] }, { ...swapSrc, ...alt })} />`,
+            ]
+          : [`<img${attrs({ cls }, { ...at, ...src, ...alt })} />`]
+      if (!node.link)
+        return imgs(c.cls, idAttr)
+          .map((l) => pad + l)
+          .join('\n')
 
       // Linked image: the link takes the box, the image fills it. Icon links get a name for screen readers.
       const cl = clickable(node.link, ctx, { stop: insideLink })
@@ -555,7 +571,7 @@ export function renderNode(
       const label: Attrs = labelTok ? { ':aria-label': labelTok } : { 'aria-label': lastSegment(node.name) }
       return [
         `${pad}<${cl.tag}${attrs(wrapper, { ...idAttr, ...cl.attrs, ...label })}>`,
-        `${pad}${INDENT}<img${attrs({ cls: ['block', 'size-full', ...fit] }, { ...src, ...alt })} />`,
+        ...imgs(['block', 'size-full', ...fit], {}).map((l) => pad + INDENT + l),
         `${pad}</${cl.tag}>`,
       ].join('\n')
     }
@@ -567,7 +583,7 @@ export function renderNode(
 
 // "While hovering / pressing → Change to": what the variant changes becomes hover:/active: classes
 // on the layer and group-hover:/group-active: on the layers inside it (pure CSS, like the prototype).
-// Layers are paired by position; content the variant adds or swaps (text, icons) isn't carried over.
+// Layers are paired by position; other text or another icon in the variant is shown in its place.
 // ponytail: an unnamed group; hover components nested in hover components would react to the outer one.
 function stateClasses(node: IRBox, parent: IRBox | null, ctx: RenderContext, parentBleed: boolean) {
   const own = (n: IRNode, p: IRBox | null, bleed: boolean) => [
@@ -596,6 +612,13 @@ function stateClasses(node: IRBox, parent: IRBox | null, ctx: RenderContext, par
         add(a.id, [...diff, ...timing, ...delays])
         if (!root) inner = true
       }
+      // Other words or another icon: both are in the page, the variant shows one or the other.
+      // ponytail: one swap per layer (hover wins over press); both would need three-way toggling
+      if (!ctx.swaps?.has(a.id) && swapsContent(a, b)) {
+        ctx.swaps ??= new Map()
+        ctx.swaps.set(a.id, { variant, node: b })
+        if (!root) inner = true
+      }
       if (a.kind === 'box' && b.kind === 'box')
         a.children.forEach((c, i) => {
           const d = b.children[i]
@@ -606,6 +629,11 @@ function stateClasses(node: IRBox, parent: IRBox | null, ctx: RenderContext, par
   }
   if (inner) add(node.id, ['group'])
 }
+
+const plainText = (n: IRText) => n.spans.map((s) => s.text).join('')
+const swapsContent = (a: IRNode, b: IRNode) =>
+  (a.kind === 'text' && b.kind === 'text' && a.spans.length === 1 && plainText(a) !== plainText(b)) ||
+  ((a.kind === 'image' || a.kind === 'svg') && (b.kind === 'image' || b.kind === 'svg') && a.asset !== b.asset)
 
 // Children of a box merged across designs: paired across the designs' children; the unpaired
 // ones are rendered for their own widths only.
@@ -655,7 +683,14 @@ function renderText(node: IRText, c: Classes, ctx: RenderContext, insideLink: bo
       own.cls = own.cls.map((k) => (k.endsWith('whitespace-nowrap') ? k.replace(/whitespace-nowrap$/, 'whitespace-pre') : k))
       if (!nowrap) own.cls.push('whitespace-pre-line')
     }
-    const body = before + (tok ?? textBody(span.text))
+    const shown = tok ?? textBody(span.text)
+    // Other words in the hover look: both are in the element, the variant shows one or the other.
+    const swap = ctx.swaps?.get(node.id)
+    const body =
+      before +
+      (swap?.node.kind === 'text'
+        ? `<span class="${swap.variant}:hidden">${shown}</span><span class="hidden ${swap.variant}:inline">${token(ctx, 'text', 'hoverText', plainText(swap.node)) ?? textBody(plainText(swap.node))}</span>`
+        : shown)
     const link = node.link ?? span.style.link
     if (!link) return `<${tag}${attrs(own, idAttr)}>${body}</${tag}>`
     const cl = clickable(link, ctx, { stop: insideLink })

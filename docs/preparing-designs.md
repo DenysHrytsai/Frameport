@@ -108,7 +108,8 @@ instance of one component is recognized for sure, while copies are only matched 
 **Hover and pressed looks.** On the component's default variant:
 *While hovering → Change to → Hover* (and *While pressing → Change to → Pressed*). Frameport
 compares the variants and turns the differences into `hover:` / `active:` classes, with the
-transition's duration and easing. A layer that should appear on hover (an underline): keep it in both
+transition's duration and easing. Other words or another icon in the hover variant (same
+layer, same place) are shown instead on hover. A layer that should appear on hover (an underline): keep it in both
 variants, **Opacity 0 %** in the default one; a layer hidden with the eye isn't in the design
 Frameport reads.
 
@@ -140,7 +141,6 @@ type scale the design doesn't have. The font most of the text uses is the page f
 - Masks, rotated layers (rendered unrotated), Grid auto layout (placed by hand instead).
 - *Smart animate* (plays as Dissolve), spring easings (ease-out), *After delay* → *Scroll to*, drag, key
   triggers, animations between pages, prototype variables and conditions.
-- A hover variant that changes text or swaps an icon (only the look of the layers changes).
 - Video.
 
 The panel lists what applies to the current page, under **Issues**.
