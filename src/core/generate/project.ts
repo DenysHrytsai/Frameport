@@ -124,6 +124,7 @@ export function projectFiles(
   stickyTop = 0,
   colors: [string, string][] = [],
   textStyles: [string, TextToken][] = [],
+  eases: [string, string][] = [],
 ): Record<string, string> {
   const body = bodyFont(fonts)
   const google = fonts.filter((f) => fontSource(f.family) === 'google')
@@ -207,6 +208,7 @@ export function projectFiles(
       ...fonts.map((f) => `  --font-${fontToken(f.family)}: "${f.family}", sans-serif;`),
       ...colors.map(([n, v]) => `  --color-${n}: ${v};`),
       ...textStyles.flatMap(([n, t]) => textTheme(n, t)),
+      ...eases.map(([n, v]) => `  --ease-${n}: ${v};`),
       '}',
       '',
       '/* Full-width sections: backgrounds reach the screen edges while the content keeps the',

@@ -56,6 +56,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
   `npm run lint`, `npm run typecheck` and `npm run format`. Its code passes the first two as generated;
   attributes are in Vue's usual order (listeners last, props hyphenated) and stay on one line.
   CI lints and typechecks a generated project.
+- Spring easings (Gentle, Quick, Bouncy, Slow, custom springs) are drawn as CSS `linear()` curves in
+  `@theme` (`ease-bouncy`), so a bouncy transition still overshoots; they were `ease-out` before.
 - A hover or pressed variant with other words or another icon in a layer shows them in its place.
 - "After delay": a page or overlay frame runs its action after that time (a splash screen, a toast that
   closes), a variant moves on to the next one by itself (a carousel). "Mouse enter" / "Mouse leave" delays

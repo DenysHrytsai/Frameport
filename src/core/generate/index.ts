@@ -17,6 +17,7 @@ import {
 } from './files.ts'
 import { bodyFont, type FontUsage, projectFiles } from './project.ts'
 import { pairPages, type ResponsivePage, widest } from './responsive.ts'
+import { springTheme } from './spring.ts'
 import { fontToken } from './tailwind.ts'
 import { nameTokens } from './tokens.ts'
 import type { Registry } from './vue.ts'
@@ -248,7 +249,7 @@ export function generateProject(
       warnings.push({ nodeId: f.layer.id, nodeName: f.layer.name, message: fontWarning(f.family) })
   }
   const files: Record<string, string> = {
-    ...projectFiles(name, fonts, stickyHeader(pages), colors, textStyles),
+    ...projectFiles(name, fonts, stickyHeader(pages), colors, textStyles, springTheme(roots, overlays)),
     ...(links.targets.size ? { 'app/utils/scrollToSection.ts': SCROLL_HELPER } : {}),
     ...renderFiles(pages, overlays, shell, { assets, warnings, registry, links, bodyFont: bodyToken }),
   }

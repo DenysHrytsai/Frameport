@@ -1,5 +1,6 @@
 // Figma nodes -> IR. The only module (besides code.ts/dump.ts) that touches figma.*.
 
+import { SPRING_PRESETS, springEasing } from '../core/generate/spring.ts'
 import {
   childNodes,
   type IRBase,
@@ -146,10 +147,13 @@ const EASING: Record<string, string> = {
 // The transition's curve in CSS.
 function easingOf(t: Transition): string {
   const b = t.easing.easingFunctionCubicBezier
-  // ponytail: spring easings (Gentle, Quick, Bouncy…) become ease-out; CSS has no springs.
-  return t.easing.type === 'CUSTOM_CUBIC_BEZIER' && b
-    ? `cubic-bezier(${b.x1},${b.y1},${b.x2},${b.y2})`
-    : (EASING[t.easing.type] ?? 'ease-out')
+  if (t.easing.type === 'CUSTOM_CUBIC_BEZIER' && b) return `cubic-bezier(${b.x1},${b.y1},${b.x2},${b.y2})`
+  // Springs (Gentle, Quick, Bouncy, Slow, custom): their physics; the generator draws the curve.
+  const spring = t.easing.easingFunctionSpring
+  const preset = SPRING_PRESETS[t.easing.type.toLowerCase()]
+  if (spring && (preset || t.easing.type === 'CUSTOM_SPRING')) return springEasing([spring.mass, spring.stiffness, spring.damping])
+  if (preset) return springEasing(preset)
+  return EASING[t.easing.type] ?? 'ease-out'
 }
 
 function overlayAnimation(t: Transition | null): IROverlay['animation'] {

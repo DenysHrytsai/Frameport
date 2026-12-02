@@ -14,6 +14,7 @@
 //  - absolute children: positioned from the center; full-width layers stretch.
 
 import { childNodes, type IRBox, type IRNode, type IRPaint, type IRStyle, type IRText, type IRTextStyle } from '../ir.ts'
+import { springName } from './spring.ts'
 
 // ponytail: a variant switch is rendered as its states (see vue.ts), never as an element itself.
 
@@ -49,7 +50,11 @@ export const colorValue = (hex: string, name?: string) => name ?? `[${hex}]`
 
 const EASE: Record<string, string> = { 'ease-in': 'ease-in', 'ease-out': 'ease-out', 'ease-in-out': 'ease-in-out', linear: 'ease-linear' }
 // A prototype transition curve (CSS) as a class: ease-out, ease-[cubic-bezier(…)].
-export const easeClass = (easing: string) => EASE[easing] ?? `ease-[${easing}]`
+// A spring is a named curve in @theme (generate/spring.ts).
+export const easeClass = (easing: string) => {
+  const spring = springName(easing)
+  return spring ? `ease-${spring}` : (EASE[easing] ?? `ease-[${easing}]`)
+}
 
 export function fontToken(family: string): string {
   return (

@@ -85,7 +85,8 @@ each other by eye; the label won't center and the button won't grow with it.
 *Open overlay*: it becomes a component, not a page. Its position (Center, Top left… or
 *Manual*, placed under the header), background and *Close when clicking outside* are kept.
 An overlay as wide as the page it opens from is full width on the site. The animation
-(*Dissolve*, *Move in*, *Slide in* with a direction, duration, easing) plays when it opens
+(*Dissolve*, *Move in*, *Slide in* with a direction, duration, easing; springs like *Bouncy*
+keep their bounce) plays when it opens
 and backwards when it closes. A frame reached with *Navigate to* instead is a page of its own.
 
 **A header that stays on screen.** In a frame with Auto Layout:
@@ -139,7 +140,7 @@ type scale the design doesn't have. The font most of the text uses is the page f
 ## Not carried over yet
 
 - Masks, rotated layers (rendered unrotated), Grid auto layout (placed by hand instead).
-- *Smart animate* (plays as Dissolve), spring easings (ease-out), *After delay* → *Scroll to*, drag, key
+- *Smart animate* (plays as Dissolve), *After delay* → *Scroll to*, drag, key
   triggers, animations between pages, prototype variables and conditions.
 - Video.
 
