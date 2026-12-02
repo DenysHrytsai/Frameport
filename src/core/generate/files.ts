@@ -91,6 +91,8 @@ export interface Shell {
   header?: IRNode
   footer?: IRNode
   pageIds: Set<string> // pages that use the layout; the rest get `layout: false`
+  shownOn: Map<string, string[]> // node id -> routes: layers drawn on some of those pages only
+  taken: Set<IRNode> // narrow designs' own header/footer blocks, now in the layout (attachNarrowShell)
   // Responsive: the parts in every design of that page, narrow to wide (attachNarrowShell).
   designs?: { root: IRBox; header?: IRNode; footer?: IRNode }[]
   bps?: string[]
@@ -101,52 +103,145 @@ const OVERLAY_STATE = "const overlay = useState<string | null>('overlay', () => 
 // ---------- layout detection ----------
 
 // Same design = same IR, ignoring node ids, the block's own position and where its
-// assets came from (identical logos in two frames are different nodes, same file).
+// assets came from (identical logos in two frames are different nodes, same file; a missing
+// asset is the same placeholder whatever its node).
+const sameDesign = (assets: Record<string, string>) => (k: string, v: unknown) =>
+  k === 'id' ? undefined : k === 'asset' ? (assets[v as string] ?? '') : v
+
 function signature(n: IRNode, assets: Record<string, string>): string {
-  return JSON.stringify({ ...n, x: 0, y: 0 }, (k, v) => (k === 'id' ? undefined : k === 'asset' ? (assets[v] ?? v) : v))
+  return JSON.stringify({ ...n, x: 0, y: 0 }, sameDesign(assets))
 }
 
-function mostCommon(sigs: (string | null)[]): string | null {
-  const counts = new Map<string, number>()
-  for (const s of sigs) if (s) counts.set(s, (counts.get(s) ?? 0) + 1)
-  let best: string | null = null
-  for (const [s, n] of counts) if (n >= 2 && (!best || n > counts.get(best)!)) best = s
-  return best
+// A layer's own design, without its children; at the top of a block without its position.
+function shape(n: IRNode, assets: Record<string, string>, top: boolean): string {
+  const { children: _, ...own } = n as IRBox
+  return JSON.stringify(top ? { ...own, x: 0, y: 0 } : own, sameDesign(assets))
 }
 
-// The first and last blocks of the pages, when at least two pages share them exactly.
+type Mark = { node: IRNode; routes: string[]; changed: boolean }
+
+// The same block on another page (route), where it may have a layer or two more or fewer (an
+// "active" underline under the current menu item): their union, and the layers drawn on some
+// pages only. `before`: the routes already united; `shown`: the layers so far on some only.
+function unite(
+  u: IRNode,
+  h: IRNode,
+  route: string,
+  before: string[],
+  shown: Map<IRNode, string[]>,
+  assets: Record<string, string>,
+  top = false,
+): { node: IRNode; marks: Mark[] } | null {
+  if (shape(u, assets, top) !== shape(h, assets, top)) return null
+  const marks: Mark[] = []
+  let node = u
+  if (u.kind === 'box' && h.kind === 'box') {
+    const kids: IRNode[] = []
+    const [uc, hc] = [u.children, h.children]
+    const pair = (a: IRNode, b: IRNode) => unite(a, b, route, before, shown, assets)
+    let i = 0
+    let j = 0
+    while (i < uc.length || j < hc.length) {
+      const m = i < uc.length && j < hc.length ? pair(uc[i], hc[j]) : null
+      if (m) {
+        kids.push(m.node)
+        marks.push(...m.marks)
+        i++
+        j++
+      } else if (j < hc.length && !uc.slice(i).some((c) => pair(c, hc[j]))) {
+        kids.push(hc[j]) // only this page has it
+        marks.push({ node: hc[j], routes: [route], changed: true })
+        j++
+      } else {
+        kids.push(uc[i]) // this page doesn't have it
+        if (!shown.has(uc[i])) marks.push({ node: uc[i], routes: before, changed: true })
+        i++
+      }
+    }
+    if (kids.some((k, n) => k !== uc[n]) || kids.length !== uc.length) node = { ...u, children: kids }
+  }
+  const was = shown.get(u)
+  if (was) marks.push({ node, routes: [...was, route], changed: false })
+  return { node, marks }
+}
+
+// The block at one end of the pages (header: 0, footer: -1) that most of them share, give or take
+// two layers per page.
+function sharedBlock(pages: IRPage[], at: number, assets: Record<string, string>) {
+  const pick = (p: IRPage) => {
+    const n = p.root.children.at(at)
+    return n && !n.absolute ? n : undefined
+  }
+  // The most common exact version first: the others are compared with it.
+  const sigs = pages.map((p) => {
+    const n = pick(p)
+    return n ? signature(n, assets) : ''
+  })
+  const count = (sig: string) => sigs.filter((s) => s === sig).length
+  const order = pages.map((p, k) => ({ p, sig: sigs[k] })).sort((a, b) => count(b.sig) - count(a.sig))
+
+  let node: IRNode | undefined
+  const shown = new Map<IRNode, string[]>()
+  const using: IRPage[] = []
+  for (const { p } of order) {
+    const h = pick(p)
+    if (!h) continue
+    if (!node) node = h
+    else {
+      const m = unite(
+        node,
+        h,
+        p.route,
+        using.map((q) => q.route),
+        shown,
+        assets,
+        true,
+      )
+      if (!m || m.marks.filter((k) => k.changed).length > 2) continue
+      node = m.node
+      for (const k of m.marks) shown.set(k.node, k.routes)
+    }
+    using.push(p)
+  }
+  return node ? { node, using, shown } : null
+}
+
+// The first and last blocks of the pages, when at least two pages share them.
 export function detectShell(pages: IRPage[], assets: Record<string, string>): Shell | null {
   const stacked = pages.filter((p) => p.root.layout?.direction === 'col' && p.root.children.length >= 2)
-  const edge = (p: IRPage, i: number) => {
-    const n = p.root.children[i < 0 ? p.root.children.length - 1 : i]
-    return n && !n.absolute ? signature(n, assets) : null
-  }
-  const h = mostCommon(stacked.map((p) => edge(p, 0)))
-  const f = mostCommon(stacked.map((p) => edge(p, -1)))
+  const h = sharedBlock(stacked, 0, assets)
+  const f = sharedBlock(stacked, -1, assets)
+  const both = h && f ? stacked.filter((p) => h.using.includes(p) && f.using.includes(p)) : []
 
-  // Header and footer often differ in reach: a header with the active menu item marked
-  // varies per page while the footer doesn't. Take the parts that cover the most pages.
-  // ponytail: an "active item" variant still keeps the header in each page; detecting it
-  // and rendering it from the current route would let it join the layout too.
-  const options: [string | null, string | null][] = [
-    [h, f],
-    [null, f],
-    [h, null],
+  // Header and footer often differ in reach: take the parts that cover the most pages.
+  const options = [
+    { header: true, footer: true, using: both },
+    { header: false, footer: true, using: f?.using ?? [] },
+    { header: true, footer: false, using: h?.using ?? [] },
   ]
-  let best: { headerSig: string | null; footerSig: string | null; using: IRPage[] } | null = null
-  for (const [headerSig, footerSig] of options) {
-    if (!headerSig && !footerSig) continue
-    const using = stacked.filter((p) => (!headerSig || edge(p, 0) === headerSig) && (!footerSig || edge(p, -1) === footerSig))
-    if (using.length >= 2 && (!best || using.length > best.using.length)) best = { headerSig, footerSig, using }
+  const best = options.reduce((a, b) => (b.using.length > a.using.length ? b : a))
+  // (A block on one page only isn't shared.)
+  if (best.using.length < 2) return null
+  // United again over just these pages: layers only the others have don't belong.
+  const header = best.header ? sharedBlock(best.using, 0, assets) : null
+  const footer = best.footer ? sharedBlock(best.using, -1, assets) : null
+  const routes = new Set(best.using.map((p) => p.route))
+  const shownOn = new Map<string, string[]>()
+  for (const part of [header, footer]) {
+    for (const [n, r] of part?.shown ?? [])
+      if (r.length < routes.size)
+        shownOn.set(
+          n.id,
+          r.filter((x) => routes.has(x)),
+        )
   }
-  if (!best) return null
-  const { headerSig, footerSig, using } = best
-  const root = using[0].root
   return {
-    root,
-    header: headerSig ? root.children[0] : undefined,
-    footer: footerSig ? root.children[root.children.length - 1] : undefined,
-    pageIds: new Set(using.map((p) => p.id)),
+    root: (header ?? footer)!.using[0].root,
+    header: header?.node,
+    footer: footer?.node,
+    pageIds: new Set(best.using.map((p) => p.id)),
+    shownOn,
+    taken: new Set(),
   }
 }
 
@@ -215,7 +310,7 @@ export function renderPage(rp: ResponsivePage, shell: Shell | null, base: Base, 
   const rows = alignAll(
     rp.designs.map((d) => d.root.children),
     base.assets,
-  ).filter((row) => !(row[last] && !kept.has(row[last])))
+  ).filter((row) => !(row[last] && !kept.has(row[last])) && !(inLayout && !row[last] && row.some((n) => n && shell!.taken.has(n))))
   const roots: IRBox[] = rp.designs.map((d, i) => ({ ...d.root, children: rows.flatMap((r) => (r[i] ? [r[i]!] : [])) }))
 
   const ctx = context(base, inLayout ? 'content' : 'page', page.root, rp.bps)
@@ -259,6 +354,7 @@ export function renderLayout(shell: Shell, base: Base): string {
   const designs = shell.designs ?? [{ root: shell.root, header: shell.header, footer: shell.footer }]
   const ctx = context(base, 'page', shell.root, shell.bps)
   ctx.h1 = null // headings belong to pages
+  ctx.shownOn = shell.shownOn
   const bg = shell.root.style.fills?.[0]
   const wrapper = [
     'flex',
@@ -289,7 +385,10 @@ export function renderLayout(shell: Shell, base: Base): string {
   return sfc(scriptLines(ctx), template)
 }
 
-// Counterparts of the shell's header and footer in the narrower designs of the page it was taken from.
+// The shell's header and footer in the narrower designs: the layer paired with the wide one, or,
+// where the wide one has none (a burger header instead of a menu bar), the block at the same end
+// that all the layout's pages drawn at that width share.
+// ponytail: a page whose narrow header is paired with another wide block keeps a copy of it.
 export function attachNarrowShell(shell: Shell, pages: ResponsivePage[], assets: Record<string, string>) {
   const rp = pages.find((p) => widest(p).root === shell.root)
   if (!rp || rp.designs.length < 2) return
@@ -298,9 +397,31 @@ export function attachNarrowShell(shell: Shell, pages: ResponsivePage[], assets:
     rp.designs.map((d) => d.root.children),
     assets,
   )
-  const header = rows.find((r) => shell.header && r[last] === shell.header)
-  const footer = rows.find((r) => shell.footer && r[last] === shell.footer)
-  shell.designs = rp.designs.map((d, i) => ({ root: d.root, header: header?.[i], footer: footer?.[i] }))
+  const using = pages.filter((p) => shell.pageIds.has(widest(p).id))
+  const routes = new Set(using.map((p) => p.route))
+  const kids = shell.root.children
+  const part = (which: 'header' | 'footer', at: 0 | -1) => {
+    const row = shell[which] && rows.find((r) => r[last] === kids.at(at))
+    return rp.designs.map((d, i) => {
+      if (!row) return undefined
+      if (i === last) return shell[which]
+      if (row[i]) return row[i]
+      const own = d.root.children.at(at)
+      if (!own || rows.find((r) => r[i] === own)?.[last]) return undefined
+      const designs = using.flatMap((p) => p.designs.filter((x) => x.breakpoint === d.breakpoint))
+      const shared = sharedBlock(designs, at, assets)
+      if (shared?.using.length !== designs.length) return undefined
+      for (const p of designs) shell.taken.add(p.root.children.at(at)!)
+      // Pages with no design at this width show what most of the others do.
+      const drawn = new Set(designs.map((p) => p.route))
+      const rest = [...routes].filter((r) => !drawn.has(r))
+      for (const [n, r] of shared.shown) shell.shownOn.set(n.id, r.length * 2 > designs.length ? [...r, ...rest] : r)
+      return shared.node
+    })
+  }
+  const header = part('header', 0)
+  const footer = part('footer', -1)
+  shell.designs = rp.designs.map((d, i) => ({ root: d.root, header: header[i], footer: footer[i] }))
   shell.bps = rp.bps
 }
 

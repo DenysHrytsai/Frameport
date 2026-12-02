@@ -19,6 +19,7 @@ export interface RenderContext extends ClassContext {
   states: Set<string> // variant switch keys used in this file
   usesOverlay: boolean // this file opens or closes overlays
   replace: Map<string, Replacement> // node id -> renders instead of the node (a field's control)
+  shownOn?: Map<string, string[]> // node id -> routes: a layout layer drawn on some pages only
   registry?: Registry // reusable components (absent while rendering a component's own template)
   props?: PropCollector // set while rendering a component template: content becomes props
   bps: string[] // responsive: breakpoint prefix where each design of the page takes over ("" for the base)
@@ -368,6 +369,18 @@ export function renderNode(
 
   const replacement = ctx.replace.get(node.id)
   if (replacement) return replacement(node, parent, depth)
+
+  // A layout layer drawn on some pages only (the current menu item's underline): shown on their routes.
+  const routes = ctx.shownOn?.get(node.id)
+  if (routes && !opts.attrs?.['v-if']) {
+    const list = routes.map((r) => `'${r}'`)
+    const cond = list.length === 1 ? `$route.path === ${list[0]}` : `[${list.join(', ')}].includes($route.path)`
+    return renderNode(node, parent, depth, ctx, parentBleed, insideLink, {
+      ...opts,
+      fileRoot: true,
+      attrs: { ...opts.attrs, 'v-if': cond },
+    })
+  }
 
   // Responsive: the same layer in wider designs (already checked to be mergeable, renderVariants).
   const alts = opts.alts ?? []

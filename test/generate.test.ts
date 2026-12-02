@@ -224,6 +224,43 @@ test('shared header and footer move into the layout; other pages opt out', () =>
   assert.match(files['app/pages/checkout.vue'], /definePageMeta\(\{ layout: false \}\)/)
 })
 
+test('a header that differs by an "active" mark joins the layout, the mark shown on its pages only', () => {
+  const header = (active: boolean): IRBox => {
+    const id = Math.random().toString()
+    const mark: IRBox = { ...root([]), id: `${id}u`, name: 'Active', y: 50, width: 40, height: 2, absolute: true, layout: undefined }
+    return { ...root([{ ...text('Catalog', 16), id: `${id}c` }, ...(active ? [mark] : [])]), id, name: 'Navigation', height: 64 }
+  }
+  // Narrow designs: a burger bar with nothing to pair it with on the wide side.
+  const burger = (): IRBox => ({
+    ...root([{ ...text('Menu', 16), id: Math.random().toString() }]),
+    id: Math.random().toString(),
+    name: 'Bar',
+    height: 56,
+    width: 390,
+  })
+  const doc: IRDocument = {
+    pages: [
+      page('/', 'desktop', [header(false), text('Welcome', 64)]),
+      page('/', 'mobile', [burger(), text('Welcome', 32)]),
+      page('/catalog', 'desktop', [header(true), text('Shirts', 64)]),
+      page('/catalog', 'mobile', [burger(), text('Shirts', 32)]),
+    ],
+    warnings: [],
+  }
+  const { files } = generateProject(doc, {}, 'shop')
+  const layout = files['app/layouts/default.vue']
+  assert.ok(layout, Object.keys(files).join(', '))
+  assert.match(layout, /v-if="\$route.path === '\/catalog'"/)
+  assert.match(layout, />Menu</) // the narrow bar is in the layout too
+  for (const f of ['app/pages/index.vue', 'app/pages/catalog.vue']) {
+    const all = Object.entries(files)
+      .filter(([k]) => k === f || k.startsWith('app/components/sections/'))
+      .map(([, v]) => v)
+      .join('\n')
+    assert.ok(!/>(Menu|Catalog)</.test(all), all)
+  }
+})
+
 test('repeated blocks become one UI component with props', () => {
   const card = (title: string, price: string, route: string): IRBox => ({
     ...root([

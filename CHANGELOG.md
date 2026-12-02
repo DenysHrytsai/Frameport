@@ -43,5 +43,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - Leaner generated classes: "Clip content" only where it cuts something, no `items-start` / `w-full` where
   the column stretches its children anyway, and equal cards filling a row become `grid grid-cols-N`.
   Pages look the same at the design widths.
+- Shared layout: a header or footer that differs between pages by a layer or two (the current menu item's
+  underline, a cart count) still goes into the layout, with those layers shown on their pages only
+  (`v-if` on the route). Narrow designs' own headers (a burger bar) join the layout too.
 
 - Selecting frames no longer limits the export by itself: turn on "Only the selected frames" in the settings.
