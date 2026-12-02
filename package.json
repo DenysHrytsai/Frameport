@@ -26,7 +26,8 @@
     "format": "biome check --write .",
     "test": "node --test \"test/*.test.ts\"",
     "generate": "node scripts/generate.ts",
-    "bench": "node scripts/bench.ts"
+    "bench": "node scripts/bench.ts",
+    "metrics": "node scripts/metrics.ts"
   },
   "dependencies": {
     "jszip": "^3.10.2"

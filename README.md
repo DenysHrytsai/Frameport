@@ -34,6 +34,7 @@ npm run lint       # Biome: lint + formatting check (npm run format to fix)
 npm run typecheck
 npm test
 npm run bench -- <exported-project>   # site vs Figma, page by page (export with "Bench" ticked)
+npm run metrics -- <project> [<project>…]   # code quality: arbitrary values, class lists, copy-paste
 ```
 
 In Figma: **Plugins → Development → Import plugin from manifest…** and pick `manifest.json`.
