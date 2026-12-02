@@ -83,18 +83,6 @@
         if (head?.title) document.title = head.title
       },
       definePageMeta: () => {},
-      useRuntimeConfig: () => ({ public: { apiBase: '' } }),
-      $fetch: (url, options = {}) => fetch((options.baseURL ?? '') + url, options).then((r) => r.json()),
-      useAsyncData: async (_key, fn, options = {}) => {
-        const data = ref(options.default ? options.default() : null)
-        const error = ref(null)
-        try {
-          data.value = await fn()
-        } catch (e) {
-          error.value = e
-        }
-        return { data, error, pending: ref(false), refresh: async () => (data.value = await fn()) }
-      },
     }
     const vueApi = { ref, reactive, computed, watch, watchEffect, nextTick, h }
     for (const name of ['onMounted', 'onBeforeUnmount', 'onUnmounted', 'shallowRef', 'toRef', 'toRefs', 'unref', 'readonly'])

@@ -1,4 +1,4 @@
-// Dev tool: adds a "/contact" page with a form (layer notation) to the CI sample IR.
+// Dev tool: adds a "/contact" page with text fields (input:/textarea: notation) to the CI sample IR.
 // Usage: node scripts/fixture-contact.ts test/fixtures/sample.ir.json
 // Kept as code so the fixture stays readable; re-run after changing the IR shape.
 
@@ -48,41 +48,21 @@ const box = (name: string, children: IRNode[], over: Partial<IRBox> = {}): IRBox
   ...over,
 })
 
-const marker = () =>
-  box('Box', [], {
-    width: 20,
-    height: 20,
-    sizing: { h: 'fixed', v: 'fixed' },
-    layout: undefined,
-    style: { border: { color: '#080808', width: 1, align: 'inside', dashed: false } },
-  })
-
 const col: IRBox['layout'] & object = { direction: 'col', gap: 16, wrap: false, padding: [0, 0, 0, 0], justify: 'start', align: 'start' }
 
 const form = box(
-  'form:contact',
+  'Contact form',
   [
     text('Name', 'Label', '#080808'),
-    box('input:name [required, min=2]', [text('Your name', 'Placeholder')]),
+    box('input:name', [text('Your name', 'Placeholder')]),
     text('Email', 'Label', '#080808'),
-    box('input:email [required, email]', [text('name@example.com', 'Placeholder')]),
-    text('Enter a valid email', 'error:email', '#dc2626', 14),
-    box('select:topic [required, options=Order|Delivery|Other]', [text('Choose a topic', 'Placeholder')]),
+    box('input:email [email]', [text('name@example.com', 'Placeholder')]),
+    text('Message', 'Label', '#080808'),
     box('textarea:message', [text('Your message', 'Placeholder')], { height: 120 }),
-    box(
-      'radio:reply',
-      [
-        box('By email', [marker(), text('By email', 'Option', '#080808')], { style: {} }),
-        box('By phone', [marker(), text('By phone', 'Option', '#080808')], { style: {} }),
-      ],
-      { style: {}, layout: { ...col, direction: 'row', gap: 24 } },
-    ),
-    box('checkbox:agree [required]', [marker(), text('I agree to the terms', 'Consent', '#080808')], { style: {} }),
     {
-      ...box('button:submit', [text('Send', 'Label', '#ffffff')], { style: { fills: [{ type: 'solid', color: '#080808' }] } }),
+      ...box('Send', [text('Send', 'Label', '#ffffff')], { style: { fills: [{ type: 'solid', color: '#080808' }] } }),
       link: { type: 'page', route: '/about' },
     },
-    box('state:error', [text('Something went wrong, try again', 'Text', '#dc2626')], { style: {} }),
   ],
   { width: 480, style: {}, layout: { ...col, padding: [48, 0, 48, 0] } },
 )

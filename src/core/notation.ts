@@ -1,29 +1,12 @@
-// Layer-name notation (see docs/notation.md): "tag:name[:arg] [rules]" -> a role. Pure.
+// Layer-name notation (see docs/notation.md): "input:email [email]", "scroll:Features" -> a role. Pure.
 
-import type { FieldRules, IRRole } from './ir.ts'
+import type { InputType, IRRole } from './ir.ts'
 import { transliterate } from './slug.ts'
 
-export const TAGS = [
-  'form',
-  'input',
-  'textarea',
-  'select',
-  'radio',
-  'checkbox',
-  'error',
-  'button',
-  'state',
-  'list',
-  'search',
-  'carousel',
-  'item',
-  'count',
-  'total',
-  'scroll',
-]
-const TYPES = ['email', 'tel', 'url', 'password', 'number', 'date', 'file']
-const RULES = ['required', 'min', 'max', 'options', ...TYPES]
-const BUTTONS = ['submit', 'add', 'remove', 'inc', 'dec', 'prev', 'next']
+// Only what Figma can't express: typing into a box, and a link to a section from anywhere.
+// Everything else (links, menus, variants, hover…) comes from the prototype.
+export const TAGS = ['input', 'textarea', 'scroll']
+const TYPES: InputType[] = ['email', 'tel', 'url', 'password', 'number', 'date']
 
 // Notation has no spaces before the first colon and none right after it,
 // so ordinary names like "Step 1: Contacts" or "Note: draft" are left alone.
@@ -73,7 +56,6 @@ export function parseNotation(layerName: string): Parsed {
   const m = PATTERN.exec(layerName)
   if (!m) return { problems: [] }
   const tag = m[1].toLowerCase()
-  const parts = m[2].split(':')
   const problems: string[] = []
 
   if (!TAGS.includes(tag)) {
@@ -88,58 +70,21 @@ export function parseNotation(layerName: string): Parsed {
     return { role: { type: 'scroll', target: name.slice(name.indexOf(':') + 1).trim() }, problems: [] }
   }
 
-  const rules: FieldRules = {}
-  for (const raw of (m[3] ?? '')
+  // [email]: the input type, the only rule a field takes.
+  let inputType: InputType | undefined
+  for (const rule of (m[3] ?? '')
     .split(',')
-    .map((r) => r.trim())
+    .map((r) => r.trim().toLowerCase())
     .filter(Boolean)) {
-    const eq = raw.indexOf('=')
-    const key = (eq < 0 ? raw : raw.slice(0, eq)).trim().toLowerCase()
-    const value = eq < 0 ? '' : raw.slice(eq + 1).trim()
-    if (!RULES.includes(key)) {
-      const guess = closest(key, RULES)
-      problems.push(`"${layerName.trim()}": unknown rule "${key}"${guess ? `, did you mean "${guess}"?` : '.'}`)
-    } else if (key === 'required') rules.required = true
-    else if (TYPES.includes(key)) rules.type = key as FieldRules['type']
-    else if (key === 'options')
-      rules.options = value
-        .split('|')
-        .map((o) => o.trim())
-        .filter(Boolean)
-    else if (Number.isFinite(Number(value)) && value !== '') rules[key as 'min' | 'max'] = Number(value)
-    else problems.push(`"${layerName.trim()}": "${key}" needs a number, like ${key}=8.`)
-  }
-
-  const name = fieldName(parts[0])
-  const arg = parts[1] ? fieldName(parts[1]) : undefined
-
-  switch (tag) {
-    case 'form':
-      return { role: { type: 'form', name }, problems }
-    case 'input':
-    case 'textarea':
-    case 'select':
-    case 'radio':
-    case 'checkbox':
-      return { role: { type: 'field', control: tag, name, rules }, problems }
-    case 'error':
-      return { role: { type: 'error', field: name }, problems }
-    case 'state':
-      if (name === 'success' || name === 'error') return { role: { type: 'state', state: name }, problems }
-      if (name === 'empty' && arg) return { role: { type: 'empty', collection: arg }, problems }
-      return { problems: [...problems, `"${layerName.trim()}": state must be "success", "error" or "empty:<collection>".`] }
-    case 'button': {
-      const action = parts[0].toLowerCase()
-      if (action === 'submit') return { role: { type: 'submit' }, problems }
-      if (!BUTTONS.includes(action)) {
-        const guess = closest(action, BUTTONS)
-        return { problems: [...problems, `"${layerName.trim()}": unknown button "${action}"${guess ? `, did you mean "${guess}"?` : '.'}`] }
-      }
-      if (!arg) return { problems: [...problems, `"${layerName.trim()}": "button:${action}" needs a target, like button:${action}:cart.`] }
-      return { role: { type: 'action', action: action as Exclude<(typeof BUTTONS)[number], 'submit'>, target: arg } as IRRole, problems }
+    if (TYPES.includes(rule as InputType)) inputType = rule as InputType
+    else {
+      const guess = closest(rule, TYPES)
+      problems.push(`"${layerName.trim()}": unknown input type "${rule}"${guess ? `, did you mean "${guess}"?` : '.'}`)
     }
-    default:
-      // list, search, carousel, item, count, total
-      return { role: { type: tag, name } as IRRole, problems }
   }
+
+  const control = tag as 'input' | 'textarea'
+  const name = fieldName(m[2])
+  const role: IRRole = inputType && control === 'input' ? { type: 'field', control, name, inputType } : { type: 'field', control, name }
+  return { role, problems }
 }

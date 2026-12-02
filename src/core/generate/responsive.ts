@@ -191,7 +191,7 @@ export function alignAll(lists: (IRNode[] | undefined)[], assets: Record<string,
 // boxes always can (their children are aligned in turn).
 export function mergeable(a: IRNode, b: IRNode, assets: Record<string, string>): boolean {
   if (a.kind !== b.kind || a.kind === 'switch') return false
-  if (a.role || b.role) return false // notation (forms, lists…): each design keeps its own
+  if (a.role || b.role) return false // notation (fields, scroll links): each design keeps its own
   if (JSON.stringify(a.link ?? null) !== JSON.stringify(b.link ?? null)) return false
   if (a.kind === 'text') return textOf(a) === textOf(b)
   if (a.kind === 'image' || a.kind === 'svg') {

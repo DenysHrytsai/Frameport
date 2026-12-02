@@ -13,11 +13,12 @@ Export → unzip → `npm install && npm run dev` → a working frontend, ready 
 - Responsive pages from mobile, tablet and desktop frames of the same page (tablet from `md`, desktop from `lg`)
 - Navigation, overlays, variant switches and scroll links from the prototype
 - Layout, sections and reusable components
-- Forms with validation, lists and a cart-like collection, from [layer naming conventions](docs/notation.md)
-- Service layer with mocks and TypeScript types, ready to swap for real API calls
+- Text fields and links to a section from anywhere, from [layer names](docs/notation.md)
+
+It generates what the design and the prototype contain. Data, forms and app state are left to the developer.
 
 See [docs/preparing-designs.md](docs/preparing-designs.md) for how to set up a design so the site comes out like the prototype,
-and [docs/notation.md](docs/notation.md) for how to name layers so Frameport understands forms and data.
+and [docs/notation.md](docs/notation.md) for the two things Figma can't express (text fields, links to a section of another frame).
 
 Work in progress. This is an engineering thesis project at Opole University of Technology.
 

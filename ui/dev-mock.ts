@@ -73,12 +73,9 @@ function check() {
         name: 'Action / ПІДТВЕРДИТИ',
         figmaType: 'INSTANCE',
         info: {
-          becomes: 'Submit button',
-          code: '<button type="submit">',
-          rows: [
-            ['Sends form', 'checkout'],
-            ['On success', '/order-confirmation'],
-          ],
+          becomes: 'Link',
+          code: '<NuxtLink to="/order-confirmation">',
+          rows: [['Goes to', '/order-confirmation']],
         },
         issues: [],
       },

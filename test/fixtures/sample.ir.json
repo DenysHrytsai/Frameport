@@ -701,7 +701,7 @@
         "children": [
           {
             "kind": "text",
-            "id": "9:27",
+            "id": "9:13",
             "name": "Heading",
             "x": 0,
             "y": 0,
@@ -734,8 +734,8 @@
           },
           {
             "kind": "box",
-            "id": "9:26",
-            "name": "form:contact",
+            "id": "9:12",
+            "name": "Contact form",
             "x": 0,
             "y": 0,
             "width": 480,
@@ -745,10 +745,6 @@
               "v": "hug"
             },
             "absolute": false,
-            "role": {
-              "type": "form",
-              "name": "contact"
-            },
             "children": [
               {
                 "kind": "text",
@@ -786,7 +782,7 @@
               {
                 "kind": "box",
                 "id": "9:3",
-                "name": "input:name [required, min=2]",
+                "name": "input:name",
                 "x": 0,
                 "y": 0,
                 "width": 400,
@@ -799,11 +795,7 @@
                 "role": {
                   "type": "field",
                   "control": "input",
-                  "name": "name",
-                  "rules": {
-                    "required": true,
-                    "min": 2
-                  }
+                  "name": "name"
                 },
                 "children": [
                   {
@@ -904,7 +896,7 @@
               {
                 "kind": "box",
                 "id": "9:6",
-                "name": "input:email [required, email]",
+                "name": "input:email [email]",
                 "x": 0,
                 "y": 0,
                 "width": 400,
@@ -918,10 +910,7 @@
                   "type": "field",
                   "control": "input",
                   "name": "email",
-                  "rules": {
-                    "required": true,
-                    "type": "email"
-                  }
+                  "inputType": "email"
                 },
                 "children": [
                   {
@@ -989,7 +978,7 @@
               {
                 "kind": "text",
                 "id": "9:7",
-                "name": "error:email",
+                "name": "Label",
                 "x": 0,
                 "y": 0,
                 "width": 360,
@@ -1001,24 +990,20 @@
                 "absolute": false,
                 "style": {},
                 "align": "left",
-                "role": {
-                  "type": "error",
-                  "field": "email"
-                },
                 "spans": [
                   {
-                    "text": "Enter a valid email",
+                    "text": "Message",
                     "style": {
                       "family": "Inter",
                       "weight": 400,
                       "italic": false,
-                      "size": 14,
+                      "size": 16,
                       "lineHeight": "auto",
                       "letterSpacing": {
                         "unit": "%",
                         "value": 0
                       },
-                      "color": "#dc2626"
+                      "color": "#080808"
                     }
                   }
                 ]
@@ -1026,95 +1011,6 @@
               {
                 "kind": "box",
                 "id": "9:9",
-                "name": "select:topic [required, options=Order|Delivery|Other]",
-                "x": 0,
-                "y": 0,
-                "width": 400,
-                "height": 56,
-                "sizing": {
-                  "h": "fixed",
-                  "v": "hug"
-                },
-                "absolute": false,
-                "role": {
-                  "type": "field",
-                  "control": "select",
-                  "name": "topic",
-                  "rules": {
-                    "required": true,
-                    "options": [
-                      "Order",
-                      "Delivery",
-                      "Other"
-                    ]
-                  }
-                },
-                "children": [
-                  {
-                    "kind": "text",
-                    "id": "9:8",
-                    "name": "Placeholder",
-                    "x": 0,
-                    "y": 0,
-                    "width": 360,
-                    "height": 24,
-                    "sizing": {
-                      "h": "fixed",
-                      "v": "hug"
-                    },
-                    "absolute": false,
-                    "style": {},
-                    "align": "left",
-                    "spans": [
-                      {
-                        "text": "Choose a topic",
-                        "style": {
-                          "family": "Inter",
-                          "weight": 400,
-                          "italic": false,
-                          "size": 16,
-                          "lineHeight": "auto",
-                          "letterSpacing": {
-                            "unit": "%",
-                            "value": 0
-                          },
-                          "color": "#626262"
-                        }
-                      }
-                    ]
-                  }
-                ],
-                "style": {
-                  "fills": [
-                    {
-                      "type": "solid",
-                      "color": "#ffffff"
-                    }
-                  ],
-                  "border": {
-                    "color": "#d7d7d2",
-                    "width": 1,
-                    "align": "inside",
-                    "dashed": false
-                  }
-                },
-                "layout": {
-                  "direction": "row",
-                  "gap": 12,
-                  "wrap": false,
-                  "padding": [
-                    16,
-                    16,
-                    16,
-                    16
-                  ],
-                  "justify": "start",
-                  "align": "center"
-                }
-              },
-              {
-                "kind": "box",
-                "id": "9:11",
                 "name": "textarea:message",
                 "x": 0,
                 "y": 0,
@@ -1128,13 +1024,12 @@
                 "role": {
                   "type": "field",
                   "control": "textarea",
-                  "name": "message",
-                  "rules": {}
+                  "name": "message"
                 },
                 "children": [
                   {
                     "kind": "text",
-                    "id": "9:10",
+                    "id": "9:8",
                     "name": "Placeholder",
                     "x": 0,
                     "y": 0,
@@ -1196,8 +1091,8 @@
               },
               {
                 "kind": "box",
-                "id": "9:18",
-                "name": "radio:reply",
+                "id": "9:11",
+                "name": "Send",
                 "x": 0,
                 "y": 0,
                 "width": 400,
@@ -1207,315 +1102,10 @@
                   "v": "hug"
                 },
                 "absolute": false,
-                "role": {
-                  "type": "field",
-                  "control": "radio",
-                  "name": "reply",
-                  "rules": {}
-                },
-                "children": [
-                  {
-                    "kind": "box",
-                    "id": "9:14",
-                    "name": "By email",
-                    "x": 0,
-                    "y": 0,
-                    "width": 400,
-                    "height": 56,
-                    "sizing": {
-                      "h": "fixed",
-                      "v": "hug"
-                    },
-                    "absolute": false,
-                    "children": [
-                      {
-                        "kind": "box",
-                        "id": "9:12",
-                        "name": "Box",
-                        "x": 0,
-                        "y": 0,
-                        "width": 20,
-                        "height": 20,
-                        "sizing": {
-                          "h": "fixed",
-                          "v": "fixed"
-                        },
-                        "absolute": false,
-                        "children": [],
-                        "style": {
-                          "border": {
-                            "color": "#080808",
-                            "width": 1,
-                            "align": "inside",
-                            "dashed": false
-                          }
-                        }
-                      },
-                      {
-                        "kind": "text",
-                        "id": "9:13",
-                        "name": "Option",
-                        "x": 0,
-                        "y": 0,
-                        "width": 360,
-                        "height": 24,
-                        "sizing": {
-                          "h": "fixed",
-                          "v": "hug"
-                        },
-                        "absolute": false,
-                        "style": {},
-                        "align": "left",
-                        "spans": [
-                          {
-                            "text": "By email",
-                            "style": {
-                              "family": "Inter",
-                              "weight": 400,
-                              "italic": false,
-                              "size": 16,
-                              "lineHeight": "auto",
-                              "letterSpacing": {
-                                "unit": "%",
-                                "value": 0
-                              },
-                              "color": "#080808"
-                            }
-                          }
-                        ]
-                      }
-                    ],
-                    "style": {},
-                    "layout": {
-                      "direction": "row",
-                      "gap": 12,
-                      "wrap": false,
-                      "padding": [
-                        16,
-                        16,
-                        16,
-                        16
-                      ],
-                      "justify": "start",
-                      "align": "center"
-                    }
-                  },
-                  {
-                    "kind": "box",
-                    "id": "9:17",
-                    "name": "By phone",
-                    "x": 0,
-                    "y": 0,
-                    "width": 400,
-                    "height": 56,
-                    "sizing": {
-                      "h": "fixed",
-                      "v": "hug"
-                    },
-                    "absolute": false,
-                    "children": [
-                      {
-                        "kind": "box",
-                        "id": "9:15",
-                        "name": "Box",
-                        "x": 0,
-                        "y": 0,
-                        "width": 20,
-                        "height": 20,
-                        "sizing": {
-                          "h": "fixed",
-                          "v": "fixed"
-                        },
-                        "absolute": false,
-                        "children": [],
-                        "style": {
-                          "border": {
-                            "color": "#080808",
-                            "width": 1,
-                            "align": "inside",
-                            "dashed": false
-                          }
-                        }
-                      },
-                      {
-                        "kind": "text",
-                        "id": "9:16",
-                        "name": "Option",
-                        "x": 0,
-                        "y": 0,
-                        "width": 360,
-                        "height": 24,
-                        "sizing": {
-                          "h": "fixed",
-                          "v": "hug"
-                        },
-                        "absolute": false,
-                        "style": {},
-                        "align": "left",
-                        "spans": [
-                          {
-                            "text": "By phone",
-                            "style": {
-                              "family": "Inter",
-                              "weight": 400,
-                              "italic": false,
-                              "size": 16,
-                              "lineHeight": "auto",
-                              "letterSpacing": {
-                                "unit": "%",
-                                "value": 0
-                              },
-                              "color": "#080808"
-                            }
-                          }
-                        ]
-                      }
-                    ],
-                    "style": {},
-                    "layout": {
-                      "direction": "row",
-                      "gap": 12,
-                      "wrap": false,
-                      "padding": [
-                        16,
-                        16,
-                        16,
-                        16
-                      ],
-                      "justify": "start",
-                      "align": "center"
-                    }
-                  }
-                ],
-                "style": {},
-                "layout": {
-                  "direction": "row",
-                  "gap": 24,
-                  "wrap": false,
-                  "padding": [
-                    0,
-                    0,
-                    0,
-                    0
-                  ],
-                  "justify": "start",
-                  "align": "start"
-                }
-              },
-              {
-                "kind": "box",
-                "id": "9:21",
-                "name": "checkbox:agree [required]",
-                "x": 0,
-                "y": 0,
-                "width": 400,
-                "height": 56,
-                "sizing": {
-                  "h": "fixed",
-                  "v": "hug"
-                },
-                "absolute": false,
-                "role": {
-                  "type": "field",
-                  "control": "checkbox",
-                  "name": "agree",
-                  "rules": {
-                    "required": true
-                  }
-                },
-                "children": [
-                  {
-                    "kind": "box",
-                    "id": "9:19",
-                    "name": "Box",
-                    "x": 0,
-                    "y": 0,
-                    "width": 20,
-                    "height": 20,
-                    "sizing": {
-                      "h": "fixed",
-                      "v": "fixed"
-                    },
-                    "absolute": false,
-                    "children": [],
-                    "style": {
-                      "border": {
-                        "color": "#080808",
-                        "width": 1,
-                        "align": "inside",
-                        "dashed": false
-                      }
-                    }
-                  },
-                  {
-                    "kind": "text",
-                    "id": "9:20",
-                    "name": "Consent",
-                    "x": 0,
-                    "y": 0,
-                    "width": 360,
-                    "height": 24,
-                    "sizing": {
-                      "h": "fixed",
-                      "v": "hug"
-                    },
-                    "absolute": false,
-                    "style": {},
-                    "align": "left",
-                    "spans": [
-                      {
-                        "text": "I agree to the terms",
-                        "style": {
-                          "family": "Inter",
-                          "weight": 400,
-                          "italic": false,
-                          "size": 16,
-                          "lineHeight": "auto",
-                          "letterSpacing": {
-                            "unit": "%",
-                            "value": 0
-                          },
-                          "color": "#080808"
-                        }
-                      }
-                    ]
-                  }
-                ],
-                "style": {},
-                "layout": {
-                  "direction": "row",
-                  "gap": 12,
-                  "wrap": false,
-                  "padding": [
-                    16,
-                    16,
-                    16,
-                    16
-                  ],
-                  "justify": "start",
-                  "align": "center"
-                }
-              },
-              {
-                "kind": "box",
-                "id": "9:23",
-                "name": "button:submit",
-                "x": 0,
-                "y": 0,
-                "width": 400,
-                "height": 56,
-                "sizing": {
-                  "h": "fixed",
-                  "v": "hug"
-                },
-                "absolute": false,
-                "role": {
-                  "type": "submit"
-                },
                 "children": [
                   {
                     "kind": "text",
-                    "id": "9:22",
+                    "id": "9:10",
                     "name": "Label",
                     "x": 0,
                     "y": 0,
@@ -1571,73 +1161,6 @@
                 "link": {
                   "type": "page",
                   "route": "/about"
-                }
-              },
-              {
-                "kind": "box",
-                "id": "9:25",
-                "name": "state:error",
-                "x": 0,
-                "y": 0,
-                "width": 400,
-                "height": 56,
-                "sizing": {
-                  "h": "fixed",
-                  "v": "hug"
-                },
-                "absolute": false,
-                "role": {
-                  "type": "state",
-                  "state": "error"
-                },
-                "children": [
-                  {
-                    "kind": "text",
-                    "id": "9:24",
-                    "name": "Text",
-                    "x": 0,
-                    "y": 0,
-                    "width": 360,
-                    "height": 24,
-                    "sizing": {
-                      "h": "fixed",
-                      "v": "hug"
-                    },
-                    "absolute": false,
-                    "style": {},
-                    "align": "left",
-                    "spans": [
-                      {
-                        "text": "Something went wrong, try again",
-                        "style": {
-                          "family": "Inter",
-                          "weight": 400,
-                          "italic": false,
-                          "size": 16,
-                          "lineHeight": "auto",
-                          "letterSpacing": {
-                            "unit": "%",
-                            "value": 0
-                          },
-                          "color": "#dc2626"
-                        }
-                      }
-                    ]
-                  }
-                ],
-                "style": {},
-                "layout": {
-                  "direction": "row",
-                  "gap": 12,
-                  "wrap": false,
-                  "padding": [
-                    16,
-                    16,
-                    16,
-                    16
-                  ],
-                  "justify": "start",
-                  "align": "center"
                 }
               }
             ],
@@ -1758,7 +1281,7 @@
               {
                 "kind": "text",
                 "id": "8:22",
-                "name": "count:cart",
+                "name": "Cart link",
                 "x": 0,
                 "y": 0,
                 "width": 240,
@@ -1770,10 +1293,6 @@
                 "absolute": false,
                 "style": {},
                 "align": "left",
-                "role": {
-                  "type": "count",
-                  "name": "cart"
-                },
                 "spans": [
                   {
                     "text": "CART (0)",
@@ -1862,7 +1381,7 @@
               {
                 "kind": "box",
                 "id": "8:3",
-                "name": "search:products",
+                "name": "input:query",
                 "x": 0,
                 "y": 0,
                 "width": 360,
@@ -1881,8 +1400,9 @@
                   }
                 },
                 "role": {
-                  "type": "search",
-                  "name": "products"
+                  "type": "field",
+                  "control": "input",
+                  "name": "query"
                 },
                 "children": [
                   {
@@ -1936,7 +1456,7 @@
               {
                 "kind": "box",
                 "id": "8:19",
-                "name": "list:products",
+                "name": "Product grid",
                 "x": 0,
                 "y": 0,
                 "width": 240,
@@ -1947,10 +1467,6 @@
                 },
                 "absolute": false,
                 "style": {},
-                "role": {
-                  "type": "list",
-                  "name": "products"
-                },
                 "children": [
                   {
                     "kind": "box",
@@ -2555,7 +2071,7 @@
               {
                 "kind": "text",
                 "id": "8:34",
-                "name": "count:cart",
+                "name": "Cart link",
                 "x": 0,
                 "y": 0,
                 "width": 240,
@@ -2567,10 +2083,6 @@
                 "absolute": false,
                 "style": {},
                 "align": "left",
-                "role": {
-                  "type": "count",
-                  "name": "cart"
-                },
                 "spans": [
                   {
                     "text": "CART (0)",
@@ -2626,7 +2138,7 @@
               {
                 "kind": "box",
                 "id": "8:31",
-                "name": "item:product",
+                "name": "Product",
                 "x": 0,
                 "y": 0,
                 "width": 240,
@@ -2637,10 +2149,6 @@
                 },
                 "absolute": false,
                 "style": {},
-                "role": {
-                  "type": "item",
-                  "name": "product"
-                },
                 "children": [
                   {
                     "kind": "image",
@@ -2750,7 +2258,7 @@
                       {
                         "kind": "box",
                         "id": "8:29",
-                        "name": "button:add:cart",
+                        "name": "Add to cart",
                         "x": 0,
                         "y": 0,
                         "width": 240,
@@ -2767,11 +2275,6 @@
                               "color": "#080808"
                             }
                           ]
-                        },
-                        "role": {
-                          "type": "action",
-                          "action": "add",
-                          "target": "cart"
                         },
                         "children": [
                           {
@@ -2973,7 +2476,7 @@
               {
                 "kind": "text",
                 "id": "8:55",
-                "name": "count:cart",
+                "name": "Cart link",
                 "x": 0,
                 "y": 0,
                 "width": 240,
@@ -2985,10 +2488,6 @@
                 "absolute": false,
                 "style": {},
                 "align": "left",
-                "role": {
-                  "type": "count",
-                  "name": "cart"
-                },
                 "spans": [
                   {
                     "text": "CART (0)",
@@ -3077,7 +2576,7 @@
               {
                 "kind": "box",
                 "id": "8:49",
-                "name": "list:cart",
+                "name": "Cart items",
                 "x": 0,
                 "y": 0,
                 "width": 240,
@@ -3088,10 +2587,6 @@
                 },
                 "absolute": false,
                 "style": {},
-                "role": {
-                  "type": "list",
-                  "name": "cart"
-                },
                 "children": [
                   {
                     "kind": "box",
@@ -3201,7 +2696,7 @@
                       {
                         "kind": "box",
                         "id": "8:41",
-                        "name": "button:dec:cart",
+                        "name": "Decrease",
                         "x": 0,
                         "y": 0,
                         "width": 240,
@@ -3218,11 +2713,6 @@
                               "color": "#080808"
                             }
                           ]
-                        },
-                        "role": {
-                          "type": "action",
-                          "action": "dec",
-                          "target": "cart"
                         },
                         "children": [
                           {
@@ -3276,7 +2766,7 @@
                       {
                         "kind": "text",
                         "id": "8:42",
-                        "name": "quantity",
+                        "name": "Quantity",
                         "x": 0,
                         "y": 0,
                         "width": 240,
@@ -3309,7 +2799,7 @@
                       {
                         "kind": "box",
                         "id": "8:44",
-                        "name": "button:inc:cart",
+                        "name": "Increase",
                         "x": 0,
                         "y": 0,
                         "width": 240,
@@ -3326,11 +2816,6 @@
                               "color": "#080808"
                             }
                           ]
-                        },
-                        "role": {
-                          "type": "action",
-                          "action": "inc",
-                          "target": "cart"
                         },
                         "children": [
                           {
@@ -3384,7 +2869,7 @@
                       {
                         "kind": "box",
                         "id": "8:46",
-                        "name": "button:remove:cart",
+                        "name": "Remove",
                         "x": 0,
                         "y": 0,
                         "width": 240,
@@ -3395,11 +2880,6 @@
                         },
                         "absolute": false,
                         "style": {},
-                        "role": {
-                          "type": "action",
-                          "action": "remove",
-                          "target": "cart"
-                        },
                         "children": [
                           {
                             "kind": "text",
@@ -3482,7 +2962,7 @@
               {
                 "kind": "text",
                 "id": "8:50",
-                "name": "total:cart",
+                "name": "Total",
                 "x": 0,
                 "y": 0,
                 "width": 240,
@@ -3494,10 +2974,6 @@
                 "absolute": false,
                 "style": {},
                 "align": "left",
-                "role": {
-                  "type": "total",
-                  "name": "cart"
-                },
                 "spans": [
                   {
                     "text": "Total: 900 грн",
@@ -3519,7 +2995,7 @@
               {
                 "kind": "box",
                 "id": "8:52",
-                "name": "state:empty:cart",
+                "name": "Checkout",
                 "x": 0,
                 "y": 0,
                 "width": 240,
@@ -3529,16 +3005,19 @@
                   "v": "hug"
                 },
                 "absolute": false,
-                "style": {},
-                "role": {
-                  "type": "empty",
-                  "collection": "cart"
+                "style": {
+                  "fills": [
+                    {
+                      "type": "solid",
+                      "color": "#080808"
+                    }
+                  ]
                 },
                 "children": [
                   {
                     "kind": "text",
                     "id": "8:51",
-                    "name": "Text",
+                    "name": "Label",
                     "x": 0,
                     "y": 0,
                     "width": 240,
@@ -3552,35 +3031,39 @@
                     "align": "left",
                     "spans": [
                       {
-                        "text": "Your cart is empty",
+                        "text": "Checkout",
                         "style": {
                           "family": "Inter",
                           "weight": 600,
                           "italic": false,
-                          "size": 18,
+                          "size": 16,
                           "lineHeight": "auto",
                           "letterSpacing": {
                             "unit": "%",
                             "value": 0
                           },
-                          "color": "#626262"
+                          "color": "#ffffff"
                         }
                       }
                     ]
                   }
                 ],
                 "layout": {
-                  "direction": "col",
+                  "direction": "row",
                   "gap": 16,
                   "wrap": false,
                   "padding": [
-                    0,
-                    0,
-                    0,
-                    0
+                    12,
+                    20,
+                    12,
+                    20
                   ],
                   "justify": "start",
-                  "align": "start"
+                  "align": "center"
+                },
+                "link": {
+                  "type": "page",
+                  "route": "/contact"
                 }
               }
             ],

@@ -2,7 +2,6 @@
 
 import { fontSource, fontWarning } from '../fonts.ts'
 import { childNodes, type IRBox, type IRDocument, type IRNode, type IROverlay, type IRPage, type IRWarning } from '../ir.ts'
-import { collectData, dataFiles, notationWarnings } from './data.ts'
 import {
   attachNarrowShell,
   type Base,
@@ -229,19 +228,15 @@ export function generateProject(
   // Header/footer are looked for in the wide designs; the narrow ones are matched to them.
   const shell = detectShell(pages.map(widest), assets)
   if (shell) attachNarrowShell(shell, pages, assets)
-  // Wide designs first: when several draw a list, the widest usually shows the most of its items.
-  const byWidth = pages.flatMap((p) => p.designs.map((d, i) => ({ root: d.root, rank: p.designs.length - 1 - i })))
-  const roots = [...byWidth.sort((a, b) => a.rank - b.rank).map((d) => d.root), ...overlays.map((o) => o.root)]
-  const data = collectData(roots, assets)
+  const roots = [...pages.flatMap((p) => p.designs.map((d) => d.root)), ...overlays.map((o) => o.root)]
   const links = crossLinks(pages, overlays)
 
   // Two passes over the same files: first count repeated blocks, then render with components.
   const registry: Registry = { mode: 'collect', groups: new Map() }
-  renderFiles(pages, overlays, shell, { assets, warnings: [], registry, data, links })
+  renderFiles(pages, overlays, shell, { assets, warnings: [], registry, links })
   nameGroups(registry)
   registry.mode = 'render'
 
-  warnings.push(...notationWarnings(roots, data))
   const fonts = collectFonts(roots)
   for (const f of fonts) {
     if (fontSource(f.family) === 'files' && f.layer)
@@ -249,9 +244,8 @@ export function generateProject(
   }
   const files: Record<string, string> = {
     ...projectFiles(name, fonts, stickyHeader(pages), colors, textStyles),
-    ...dataFiles(roots, data),
     ...(links.targets.size ? { 'app/utils/scrollToSection.ts': SCROLL_HELPER } : {}),
-    ...renderFiles(pages, overlays, shell, { assets, warnings, registry, data, links }),
+    ...renderFiles(pages, overlays, shell, { assets, warnings, registry, links }),
   }
   for (const g of registry.groups.values()) {
     if (g.used) files[`app/components/ui/${g.name}.vue`] = renderComponent(g)

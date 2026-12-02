@@ -1,6 +1,6 @@
 // What a layer becomes in the generated code, in a few words and one line of code (plugin panel). Pure.
 
-import { childNodes, type FieldRules, type IRDocument, type IRLink, type IRNode, type IROverlay, type IRPage } from './ir.ts'
+import { childNodes, type IRDocument, type IRLink, type IRNode, type IROverlay, type IRPage } from './ir.ts'
 import { slugify } from './slug.ts'
 
 export interface LayerInfo {
@@ -14,7 +14,6 @@ interface Entry {
   parent: IRNode | null
   page?: IRPage
   overlay?: IROverlay
-  form?: string // the enclosing form:… name
 }
 
 export type LayerIndex = Map<string, Entry>
@@ -24,8 +23,7 @@ export function indexLayers(doc: IRDocument): LayerIndex {
   const walk = (n: IRNode, e: Omit<Entry, 'node'>) => {
     // First seen wins: a layer can appear in two states of a switch.
     if (!index.has(n.id)) index.set(n.id, { node: n, ...e })
-    const form = n.role?.type === 'form' ? n.role.name : e.form
-    for (const c of childNodes(n)) walk(c, { ...e, parent: n, form })
+    for (const c of childNodes(n)) walk(c, { ...e, parent: n })
   }
   for (const page of doc.pages) walk(page.root, { parent: null, page })
   for (const overlay of doc.overlays ?? []) walk(overlay.root, { parent: null, overlay })
@@ -34,25 +32,6 @@ export function indexLayers(doc: IRDocument): LayerIndex {
 
 const short = (s: string, max = 32) => (s.length > max ? `${s.slice(0, max - 1)}…` : s)
 const textOf = (n: IRNode) => (n.kind === 'text' ? n.spans.map((s) => s.text).join('') : '')
-
-function inputCode(control: string, name: string, rules: FieldRules): string {
-  const req = rules.required ? ' required' : ''
-  if (control === 'select') return `<select name="${name}"${req}>`
-  if (control === 'textarea') return `<textarea name="${name}"${req}>`
-  if (control === 'checkbox') return `<input type="checkbox" name="${name}"${req}>`
-  if (control === 'radio') return `<input type="radio" name="${name}">`
-  return `<input type="${rules.type ?? 'text'}" name="${name}"${req}>`
-}
-
-function ruleText(rules: FieldRules): string {
-  const parts: string[] = []
-  if (rules.required) parts.push('required')
-  if (rules.type) parts.push(rules.type)
-  if (rules.min !== undefined) parts.push(`min ${rules.min}`)
-  if (rules.max !== undefined) parts.push(`max ${rules.max}`)
-  if (rules.options) parts.push(`${rules.options.length} options`)
-  return parts.join(', ') || 'none'
-}
 
 function linkInfo(link: IRLink): LayerInfo {
   switch (link.type) {
@@ -115,58 +94,9 @@ export function describeLayer(e: Entry): LayerInfo {
 
   if (r) {
     switch (r.type) {
-      case 'form':
-        return { becomes: `Form ${r.name}`, code: '<form @submit.prevent>', rows: [...notation, ['Data type', `types/${r.name}.ts`]] }
-      case 'field':
-        return {
-          becomes: `Form field ${r.name}`,
-          code: inputCode(r.control, r.name, r.rules),
-          rows: [...notation, ['Form', e.form ?? 'none'], ['Rules', ruleText(r.rules)]],
-        }
-      case 'error':
-        return {
-          becomes: 'Error message',
-          code: `<p v-if="errors.${r.field}">`,
-          rows: [...notation, ['Shown when', `${r.field} is invalid`]],
-        }
-      case 'submit': {
-        const after = n.link?.type === 'page' ? n.link.route : 'stays on the page'
-        return {
-          becomes: 'Submit button',
-          code: '<button type="submit">',
-          rows: [
-            ['Sends form', e.form ?? 'none'],
-            ['On success', after],
-          ],
-        }
-      }
-      case 'state':
-        return { becomes: `${r.state === 'success' ? 'Success' : 'Error'} state`, code: `v-if="status === '${r.state}'"`, rows: notation }
-      case 'list':
-        return {
-          becomes: `List ${r.name}`,
-          code: `v-for="item in ${r.name}"`,
-          rows: [...notation, ['Items drawn', String(childNodes(n).length)]],
-        }
-      case 'item':
-        return { becomes: 'Item', code: `{ key, … }`, rows: [...notation, ['Used by', 'buttons inside it']] }
-      case 'count':
-        return { becomes: 'Counter', code: `{{ ${r.name}.count }}`, rows: notation }
-      case 'total':
-        return { becomes: 'Total', code: `{{ formatAmount(${r.name}.total) }}`, rows: notation }
-      case 'empty':
-        return { becomes: 'Empty state', code: `v-if="!${r.collection}.items.length"`, rows: notation }
-      case 'search':
-        return {
-          becomes: 'Search field',
-          code: `<input type="search" v-model="${r.name}Query">`,
-          rows: [...notation, ['Filters', `list ${r.name}`]],
-        }
-      case 'carousel':
-        return { becomes: 'Carousel', code: `<div id="carousel-${r.name}">`, rows: [...notation, ['Slides', String(childNodes(n).length)]] }
-      case 'action': {
-        const call = r.action === 'prev' || r.action === 'next' ? `slide('${r.target}')` : `${r.target}.${r.action}(…)`
-        return { becomes: 'Button', code: `<button @click="${call}">`, rows: notation }
+      case 'field': {
+        const code = r.control === 'textarea' ? `<textarea name="${r.name}">` : `<input type="${r.inputType ?? 'text'}" name="${r.name}">`
+        return { becomes: `Text field ${r.name}`, code, rows: notation }
       }
       case 'scroll':
         return { becomes: 'Link to a section', code: `<a href="#${slugify(r.target)}">`, rows: [...notation, ['Scrolls to', r.target]] }

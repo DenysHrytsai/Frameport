@@ -50,9 +50,9 @@ function doc(): IRDocument {
     { layout: undefined },
   )
   const frame = box('Frame 12', [text('Hi', 'Text', '#090909')])
-  const field = box('input:email [required, email]', [text('name@example.com', 'Placeholder')])
-  const submit = { ...box('button:submit', [text('Send')]), link: { type: 'page' as const, route: '/thanks' } }
-  const form = box('form:contact', [field, submit])
+  const field = box('input:email [email]', [text('name@example.com', 'Placeholder')])
+  const send = { ...box('Send', [text('Send')]), link: { type: 'page' as const, route: '/thanks' } }
+  const form = box('Contact form', [field, send])
   const root = box('Shop / Desktop / Home', [hero, frame, form], { width: 1440 })
   return {
     pages: [
@@ -92,16 +92,6 @@ test('inspect: what a layer becomes', () => {
 
   assert.deepEqual(describeLayer(find('Shop / Desktop / Home')).code, 'app/pages/index.vue')
   assert.equal(describeLayer(find('02 / Hero')).becomes, 'Section')
-  const field = describeLayer(find('input:email [required, email]'))
-  assert.equal(field.code, '<input type="email" name="email" required>')
-  assert.deepEqual(
-    field.rows.find(([k]) => k === 'Form'),
-    ['Form', 'contact'],
-  )
-  const submit = describeLayer(find('button:submit'))
-  assert.equal(submit.code, '<button type="submit">')
-  assert.deepEqual(submit.rows, [
-    ['Sends form', 'contact'],
-    ['On success', '/thanks'],
-  ])
+  assert.equal(describeLayer(find('input:email [email]')).code, '<input type="email" name="email">')
+  assert.equal(describeLayer(find('Send')).code, '<NuxtLink to="/thanks">')
 })

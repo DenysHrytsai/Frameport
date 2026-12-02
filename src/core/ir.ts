@@ -87,24 +87,12 @@ export interface IRBase {
   fixed?: boolean // "Fix position when scrolling": stays in place while the page scrolls
 }
 
-export interface FieldRules {
-  required?: boolean
-  type?: 'email' | 'tel' | 'url' | 'password' | 'number' | 'date' | 'file' | 'search' // search: internal, for search:<list>
-  min?: number // length for text, value for numbers
-  max?: number
-  options?: string[] // select choices
-}
+// Input types a text field can take (input:email…): they change the keyboard and what the browser shows.
+export type InputType = 'email' | 'tel' | 'url' | 'password' | 'number' | 'date'
 
+// The layer-name notation (docs/notation.md): only what Figma itself can't express.
 export type IRRole =
-  | { type: 'form'; name: string }
-  | { type: 'field'; control: 'input' | 'textarea' | 'select' | 'radio' | 'checkbox'; name: string; rules: FieldRules }
-  | { type: 'error'; field: string }
-  | { type: 'submit' }
-  | { type: 'state'; state: 'success' | 'error' }
-  // Lists and collections (stage 6, part 2):
-  | { type: 'list' | 'search' | 'carousel' | 'item' | 'count' | 'total'; name: string }
-  | { type: 'action'; action: 'add' | 'remove' | 'inc' | 'dec' | 'prev' | 'next'; target: string }
-  | { type: 'empty'; collection: string }
+  | { type: 'field'; control: 'input' | 'textarea'; name: string; inputType?: InputType } // a box you can type into
   | { type: 'scroll'; target: string } // scroll:<layer name>: scrolls to that layer of a page (from anywhere, overlays too)
 
 export type IRLink =
