@@ -1,5 +1,18 @@
 <script setup lang="ts">
-import { Check, ChevronLeft, Component, Copy, FileCode, Layers, LocateFixed, Monitor, Smartphone, Tablet } from 'lucide-vue-next'
+import {
+  Check,
+  ChevronLeft,
+  Component,
+  Copy,
+  FileCode,
+  Layers,
+  LocateFixed,
+  Monitor,
+  Smartphone,
+  Tablet,
+  ZoomIn,
+  ZoomOut,
+} from 'lucide-vue-next'
 import { computed, ref, watch } from 'vue'
 import type { Breakpoint } from '../../src/core/ir.ts'
 import { sourcesOf } from '../../src/core/sources.ts'
@@ -14,7 +27,7 @@ const props = defineProps<{
   file: string
   files: Record<string, string>
   issues: number
-  frames?: { breakpoint: Breakpoint; width: number }[] // a page's designs; none for an overlay (no Site view)
+  frames?: { name: string; breakpoint: Breakpoint; width: number }[] // a page's designs; none for an overlay (no Site view)
   preview: { payload: PreviewPayload; assets: Record<string, Uint8Array | string> } | null
   progress: string
 }>()
@@ -32,11 +45,21 @@ watch(
 const ICONS = { mobile: Smartphone, tablet: Tablet, desktop: Monitor }
 const widths = computed(() => [...(props.frames ?? [])].sort((a, b) => a.width - b.width))
 const width = ref(Math.round(props.frames?.[0]?.width ?? 1440))
+const ZOOMS = [0.25, 0.5, 0.75, 1] // of the size that fits the panel
+const zoom = ref(1)
+const zoomBy = (step: number) => {
+  zoom.value = ZOOMS[Math.min(ZOOMS.length - 1, Math.max(0, ZOOMS.indexOf(zoom.value) + step))]
+}
 const path = ref(props.title)
 watch(path, (p) => emit('navigate', p.split('#')[0] || '/'))
 const address = ref(path.value)
 watch(path, (p) => {
   address.value = p
+})
+// "Catalog, Catalog Tablet and Catalog Mobile"
+const origin = computed(() => {
+  const names = (props.frames ?? []).map((f) => f.name)
+  return names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0]
 })
 
 // The page (or overlay) file first, then everything it pulls in.
@@ -117,6 +140,13 @@ function copy() {
           class="mr-1.5 h-6 min-w-0 flex-1 rounded-[5px] bg-bg-secondary px-2 text-fg outline-none focus:outline-1 focus:outline-brand"
           @keydown.enter="path = address.startsWith('/') ? address : `/${address}`"
         />
+        <IconButton label="Zoom out" :disabled="zoom === ZOOMS[0]" @click="zoomBy(-1)">
+          <ZoomOut class="size-4" :stroke-width="1.5" />
+        </IconButton>
+        <IconButton label="Zoom in" :disabled="zoom === ZOOMS.at(-1)" @click="zoomBy(1)">
+          <ZoomIn class="size-4" :stroke-width="1.5" />
+        </IconButton>
+        <span class="mx-1 h-4 w-px bg-line" />
         <IconButton
           v-for="f in widths"
           :key="f.width"
@@ -127,10 +157,11 @@ function copy() {
           <component :is="ICONS[f.breakpoint]" class="size-4" :stroke-width="1.5" />
         </IconButton>
       </div>
-      <PreviewFrame v-if="preview" v-model:path="path" :payload="preview.payload" :assets="preview.assets" :width="width" />
+      <PreviewFrame v-if="preview" v-model:path="path" :payload="preview.payload" :assets="preview.assets" :width="width" :zoom="zoom" />
       <div v-else class="flex flex-1 items-center justify-center rounded-md border border-line text-fg-secondary">
         {{ progress || 'Building the site…' }}
       </div>
+      <p class="truncate text-fg-secondary">Generated from {{ origin }} · links and menus work</p>
     </div>
 
     <template v-if="mode === 'code'">

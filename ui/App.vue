@@ -3,11 +3,11 @@ import { BookOpen, Download, SlidersHorizontal } from 'lucide-vue-next'
 import { computed, ref, shallowRef } from 'vue'
 import type { Issue } from '../src/core/lint.ts'
 import type { ProjectView, SelectedLayer } from '../src/core/messages.ts'
-import FrameportLogo from './components/FrameportLogo.vue'
 import IconButton from './components/IconButton.vue'
 import IssuesSection from './components/IssuesSection.vue'
 import OnboardingView from './components/OnboardingView.vue'
 import PagesView from './components/PagesView.vue'
+import ResizeHandles from './components/ResizeHandles.vue'
 import SelectionSection from './components/SelectionSection.vue'
 import SettingsView from './components/SettingsView.vue'
 import SourceView from './components/SourceView.vue'
@@ -145,19 +145,6 @@ function showTab(t: typeof tab.value) {
   settingsOpen.value = false
 }
 
-// Drag the corner to resize the window; the plugin remembers the size.
-function startResize(e: PointerEvent) {
-  const el = e.currentTarget as HTMLElement
-  el.setPointerCapture(e.pointerId)
-  const move = (ev: PointerEvent) => send({ type: 'resize', width: ev.clientX + 6, height: ev.clientY + 6 })
-  const stop = () => {
-    el.removeEventListener('pointermove', move)
-    el.removeEventListener('pointerup', stop)
-  }
-  el.addEventListener('pointermove', move)
-  el.addEventListener('pointerup', stop)
-}
-
 const TABS = [
   { id: 'pages', label: 'Pages' },
   { id: 'inspect', label: 'Inspect' },
@@ -168,27 +155,7 @@ const tabCount = (id: (typeof TABS)[number]['id']) =>
 </script>
 
 <template>
-  <div class="flex h-screen flex-col">
-    <header class="flex h-10 shrink-0 items-center gap-2 pr-2 pl-4">
-      <FrameportLogo class="size-4 shrink-0" />
-      <span class="flex-1 font-semibold">Frameport</span>
-      <button
-        type="button"
-        class="relative flex h-6 max-w-[65%] cursor-pointer items-center gap-1 overflow-hidden rounded-[5px] bg-brand px-2 font-semibold text-on-brand transition-colors hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-default"
-        :disabled="exporting || !project"
-        :class="{ 'opacity-40': !project && !exporting }"
-        @click="exportProject"
-      >
-        <span
-          v-if="exporting && percent !== null"
-          class="absolute inset-y-0 left-0 bg-white/20 transition-[width] duration-150"
-          :style="{ width: `${percent}%` }"
-        />
-        <Download v-if="!exporting" class="relative size-4 shrink-0" :stroke-width="1.5" aria-hidden="true" />
-        <span class="relative truncate">{{ exporting ? progress || 'Exporting…' : 'Export' }}</span>
-      </button>
-    </header>
-
+  <div class="relative flex h-screen flex-col">
     <template v-if="project">
       <div class="flex h-11 shrink-0 items-center gap-2 border-b border-line pr-2 pl-4">
         <div class="min-w-0 flex-1">
@@ -198,6 +165,20 @@ const tabCount = (id: (typeof TABS)[number]['id']) =>
         <IconButton label="Settings" :active="settingsOpen" @click="settingsOpen = !settingsOpen">
           <SlidersHorizontal class="size-4" :stroke-width="1.5" />
         </IconButton>
+        <button
+          type="button"
+          class="relative flex h-6 max-w-[50%] cursor-pointer items-center gap-1 overflow-hidden rounded-[5px] bg-brand px-2 font-semibold text-on-brand transition-colors hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-default"
+          :disabled="exporting"
+          @click="exportProject"
+        >
+          <span
+            v-if="exporting && percent !== null"
+            class="absolute inset-y-0 left-0 bg-white/20 transition-[width] duration-150"
+            :style="{ width: `${percent}%` }"
+          />
+          <Download v-if="!exporting" class="relative size-4 shrink-0" :stroke-width="1.5" aria-hidden="true" />
+          <span class="relative truncate">{{ exporting ? progress || 'Exporting…' : 'Export' }}</span>
+        </button>
       </div>
 
       <nav v-if="!settingsOpen" class="flex h-10 shrink-0 items-center gap-0.5 border-b border-line px-3" aria-label="Sections">
@@ -253,14 +234,7 @@ const tabCount = (id: (typeof TABS)[number]['id']) =>
         <BookOpen class="size-4" :stroke-width="1.5" aria-hidden="true" />
         Layer notation
       </a>
-      <span
-        class="-mr-3 ml-auto flex size-4 cursor-nwse-resize items-end justify-end text-fg-tertiary"
-        title="Resize"
-        aria-hidden="true"
-        @pointerdown="startResize"
-      >
-        <svg viewBox="0 0 8 8" class="size-2" fill="none" stroke="currentColor" stroke-width="1"><path d="M7 1L1 7M7 4L4 7" /></svg>
-      </span>
     </footer>
+    <ResizeHandles />
   </div>
 </template>

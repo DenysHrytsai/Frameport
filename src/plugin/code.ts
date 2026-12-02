@@ -9,7 +9,14 @@ import { dumpSelection } from './dump.ts'
 import { extractDocument } from './extract.ts'
 
 const DEFAULT_SIZE = { width: 480, height: 640 }
-const MIN_SIZE = { width: 280, height: 360 }
+const MIN_SIZE = { width: 320, height: 360 }
+const MAX_WIDTH = 680 // three page cards per row, at most
+
+type Size = typeof DEFAULT_SIZE
+const clampSize = ({ width, height }: Size): Size => ({
+  width: Math.min(MAX_WIDTH, Math.max(MIN_SIZE.width, Math.round(width))),
+  height: Math.max(MIN_SIZE.height, Math.round(height)),
+})
 
 function send(msg: CodeToUi) {
   figma.ui.postMessage(msg)
@@ -171,8 +178,8 @@ async function focus(nodeId: string) {
 // ---------- start ----------
 
 async function start() {
-  const saved = (await figma.clientStorage.getAsync('size')) as typeof DEFAULT_SIZE | undefined
-  figma.showUI(__html__, { ...(saved ?? DEFAULT_SIZE), themeColors: true })
+  const saved = (await figma.clientStorage.getAsync('size')) as Size | undefined
+  figma.showUI(__html__, { ...clampSize(saved ?? DEFAULT_SIZE), themeColors: true })
 
   figma.ui.onmessage = async (msg: UiToCode) => {
     try {
@@ -182,9 +189,9 @@ async function start() {
       else if (msg.type === 'check') await check()
       else if (msg.type === 'focus') await focus(msg.nodeId)
       else if (msg.type === 'resize') {
-        const size = { width: Math.max(MIN_SIZE.width, Math.round(msg.width)), height: Math.max(MIN_SIZE.height, Math.round(msg.height)) }
+        const size = clampSize(msg)
         figma.ui.resize(size.width, size.height)
-        await figma.clientStorage.setAsync('size', size)
+        if (msg.save) await figma.clientStorage.setAsync('size', size)
       }
     } catch (e) {
       send({ type: 'error', message: message(e) })

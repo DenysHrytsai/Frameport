@@ -11,7 +11,7 @@ export type UiToCode =
   | { type: 'preview' } // the project with its images, for the site preview
   | { type: 'check' } // re-run the page checks
   | { type: 'focus'; nodeId: string } // select a layer and zoom to it
-  | { type: 'resize'; width: number; height: number }
+  | { type: 'resize'; width: number; height: number; save?: boolean } // save: the drag ended
 
 // One route of the project and the frames merged into it, widest first.
 export interface PageView {

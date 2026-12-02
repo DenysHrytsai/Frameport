@@ -44,10 +44,18 @@
   --figma-color-text-component: #8638e5;
 }
 
+/* The 11px text goes on body, not html: Tailwind sizes (h-10, p-4, rounded-md) are in rem,
+   and a smaller root font would shrink the whole layout. */
 html,
 body {
   margin: 0;
   background: var(--color-bg);
   color: var(--color-fg);
+}
+body {
   font: 11px / 1.45 var(--font-sans);
+}
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-fg-tertiary) transparent;
 }

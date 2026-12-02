@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Download } from 'lucide-vue-next'
+import CheckboxRow from './CheckboxRow.vue'
 
 defineProps<{ placeholder: string }>()
 defineEmits<{ dump: [] }>()
@@ -22,20 +23,16 @@ const bench = defineModel<boolean>('bench', { required: true })
     </label>
 
     <h2 class="px-4 pt-4 pb-2 font-semibold">Export</h2>
-    <label class="flex cursor-pointer gap-2 px-4 pb-2.5">
-      <input v-model="selection" type="checkbox" class="mt-px size-3.5 shrink-0 accent-brand" />
-      <span>
-        <span class="block font-medium">Only the selected frames</span>
-        <span class="block text-fg-secondary">Export the frames selected on the canvas instead of the whole page.</span>
-      </span>
-    </label>
-    <label class="flex cursor-pointer gap-2 px-4 pb-2.5">
-      <input v-model="bench" type="checkbox" class="mt-px size-3.5 shrink-0 accent-brand" />
-      <span>
-        <span class="block font-medium">Bench screenshots</span>
-        <span class="block text-fg-secondary">Add Figma screenshots of the frames to the zip, to compare them with the site.</span>
-      </span>
-    </label>
+    <CheckboxRow
+      v-model="selection"
+      title="Only the selected frames"
+      hint="Export the frames selected on the canvas instead of the whole page."
+    />
+    <CheckboxRow
+      v-model="bench"
+      title="Bench screenshots"
+      hint="Add Figma screenshots of the frames to the zip, to compare them with the site."
+    />
 
     <h2 class="px-4 pt-2 pb-2 font-semibold">Developer</h2>
     <div class="flex items-center gap-2.5 px-4">

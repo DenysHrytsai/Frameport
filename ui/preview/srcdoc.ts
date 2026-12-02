@@ -9,4 +9,4 @@ const END = '</' + 'script>'
 // "</script" inside the inlined code would end the tag early.
 const inline = (code: string) => `<script>${code.replace(/<\/script/gi, '<\\/script')}${END}`
 
-export const SRCDOC = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"></head><body><div id="app"></div>${inline(vue)}${inline(tailwind)}${inline(runtime)}</body></html>`
+export const SRCDOC = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><style>html{scrollbar-width:thin}</style></head><body><div id="app"></div>${inline(vue)}${inline(tailwind)}${inline(runtime)}</body></html>`

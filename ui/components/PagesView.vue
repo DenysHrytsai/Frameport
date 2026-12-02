@@ -24,7 +24,7 @@ defineEmits<{ open: [id: string] }>()
       />
     </div>
     <template v-if="project.overlays.length">
-      <h2 class="flex items-center gap-1.5 px-4 pt-4 pb-2 font-semibold">
+      <h2 class="flex items-center gap-1.5 px-4 pt-3 pb-2 font-semibold">
         Overlays <span class="font-normal text-fg-tertiary">{{ project.overlays.length }}</span>
       </h2>
       <div class="grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-x-2 gap-y-3.5 px-4">
