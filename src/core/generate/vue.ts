@@ -8,6 +8,7 @@ import { alignAll, hiddenClasses, mergeable, mergeChain, mergeClasses } from './
 import {
   type ClassContext,
   type Classes,
+  easeClass,
   isBleed,
   isRule,
   nodeClasses,
@@ -549,7 +550,9 @@ function stateClasses(node: IRBox, parent: IRBox | null, ctx: RenderContext, par
     [node.press, 'active'],
   ] as const) {
     if (!state) continue
-    const timing = state.duration ? ['transition', `duration-[${state.duration}ms]`] : []
+    const timing = state.duration
+      ? ['transition', `duration-[${state.duration}ms]`, ...(state.easing ? [easeClass(state.easing)] : [])]
+      : []
     const pair = (a: IRNode, b: IRNode, pa: IRBox | null, pb: IRBox | null, root: boolean) => {
       const before = own(a, pa, root && parentBleed)
       const diff = mergeClasses(before, own(b, pb, root && parentBleed), root ? prefix : `group-${prefix}`).slice(before.length)

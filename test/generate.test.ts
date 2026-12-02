@@ -629,7 +629,7 @@ test('hover and press variants become hover:/active: classes, inner layers group
   })
   const btn: IRBox = {
     ...button('#7d5ba6', '#ffffff', 'btn'),
-    hover: { node: button('#ffffff', '#7d5ba6', 'btn-hover'), duration: 200 },
+    hover: { node: button('#ffffff', '#7d5ba6', 'btn-hover'), duration: 200, easing: 'cubic-bezier(0.3,-0.05,0.7,-0.5)' },
     press: { node: button('#5e4480', '#ffffff', 'btn-press') },
   }
   const index = generateProject({ pages: [page('/', 'desktop', [text('Title', 64), btn])], warnings: [] }, {}, 'shop').files[
@@ -637,7 +637,7 @@ test('hover and press variants become hover:/active: classes, inner layers group
   ]
   assert.match(
     index,
-    /class="[^"]*bg-\[#7d5ba6\][^"]*hover:bg-white[^"]*transition duration-\[200ms\][^"]*active:bg-\[#5e4480\][^"]*group"/,
+    /class="[^"]*bg-\[#7d5ba6\][^"]*hover:bg-white[^"]*transition duration-\[200ms\] ease-\[cubic-bezier\(0\.3,-0\.05,0\.7,-0\.5\)\][^"]*active:bg-\[#5e4480\][^"]*group"/,
   )
   assert.match(index, /<p class="[^"]*group-hover:text-\[#7d5ba6\][^"]*text-white[^"]*">Sign Up<\/p>/)
 })

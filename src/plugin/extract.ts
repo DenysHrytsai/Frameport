@@ -140,12 +140,18 @@ const EASING: Record<string, string> = {
   EASE_IN_AND_OUT_BACK: 'cubic-bezier(0.7,-0.4,0.4,1.4)',
 }
 
-function overlayAnimation(t: Transition | null): IROverlay['animation'] {
-  if (!t?.duration) return undefined
+// The transition's curve in CSS.
+function easingOf(t: Transition): string {
   const b = t.easing.easingFunctionCubicBezier
   // ponytail: spring easings (Gentle, Quick, Bouncy…) become ease-out; CSS has no springs.
-  const easing =
-    t.easing.type === 'CUSTOM_CUBIC_BEZIER' && b ? `cubic-bezier(${b.x1},${b.y1},${b.x2},${b.y2})` : (EASING[t.easing.type] ?? 'ease-out')
+  return t.easing.type === 'CUSTOM_CUBIC_BEZIER' && b
+    ? `cubic-bezier(${b.x1},${b.y1},${b.x2},${b.y2})`
+    : (EASING[t.easing.type] ?? 'ease-out')
+}
+
+function overlayAnimation(t: Transition | null): IROverlay['animation'] {
+  if (!t?.duration) return undefined
+  const easing = easingOf(t)
   const duration = Math.round(t.duration * 1000)
   return 'direction' in t ? { kind: 'move', from: FROM[t.direction], duration, easing } : { kind: 'fade', duration, easing }
 }
@@ -337,8 +343,9 @@ async function stateVariant(
         // A variant lives in its component set; place it where this layer is, with its texts.
         Object.assign(state, { x: box.x, y: box.y, sizing: box.sizing, absolute: box.absolute, constraints: box.constraints })
         if (node.type === 'INSTANCE') applyTextOverrides(state, await textOverrides(node))
-        const ms = a.transition && 'duration' in a.transition ? Math.round(a.transition.duration * 1000) : 0
-        return ms ? { node: state, duration: ms } : { node: state }
+        const t = a.transition && 'duration' in a.transition ? a.transition : null
+        const ms = t ? Math.round(t.duration * 1000) : 0
+        return t && ms ? { node: state, duration: ms, easing: easingOf(t) } : { node: state }
       } finally {
         inStateVariant = false
       }

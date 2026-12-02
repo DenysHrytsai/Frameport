@@ -106,7 +106,7 @@ instance of one component is recognized for sure, while copies are only matched 
 **Hover and pressed looks.** On the component's default variant:
 *While hovering → Change to → Hover* (and *While pressing → Change to → Pressed*). Frameport
 compares the variants and turns the differences into `hover:` / `active:` classes, with the
-transition's duration. A layer that should appear on hover (an underline): keep it in both
+transition's duration and easing. A layer that should appear on hover (an underline): keep it in both
 variants, **Opacity 0 %** in the default one; a layer hidden with the eye isn't in the design
 Frameport reads.
 

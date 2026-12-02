@@ -5,7 +5,7 @@ import { isDefaultName, nameSegments } from '../pages.ts'
 import { pascal, slugify } from '../slug.ts'
 import { type Attrs, attrs, escapeJs, INDENT } from './markup.ts'
 import { alignAll, hiddenClasses, mergeChain, type ResponsivePage, widest } from './responsive.ts'
-import { colorValue, nodeClasses, sp } from './tailwind.ts'
+import { colorValue, easeClass, nodeClasses, sp } from './tailwind.ts'
 import {
   anchorsFor,
   componentTag,
@@ -487,12 +487,10 @@ export function renderOverlay(o: IROverlay, base: Base): string {
   return sfc(scriptLines(ctx, script, true), template)
 }
 
-const EASE: Record<string, string> = { 'ease-in': 'ease-in', 'ease-out': 'ease-out', 'ease-in-out': 'ease-in-out', linear: 'ease-linear' }
-
 // The prototype's overlay transition as Vue <Transition> classes. The backdrop (first child) fades;
 // a "Move in" overlay slides its panel (last child) in from that side. Closing plays it backwards.
 function transitionAttrs(a: NonNullable<IROverlay['animation']>): Attrs {
-  const timing = [`duration-[${a.duration}ms]`, EASE[a.easing] ?? `ease-[${a.easing}]`]
+  const timing = [`duration-[${a.duration}ms]`, easeClass(a.easing)]
   // *:first: / *:last: (direct children): no characters a class attribute would escape.
   const backdrop = (c: string) => `*:first:${c}`
   const panel = (c: string) => `*:last:${c}`

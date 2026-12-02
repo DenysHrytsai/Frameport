@@ -47,6 +47,10 @@ const pct = (v: number) => `${num(v * 100)}%`
 // A color as a utility value: its token name ("primary" -> bg-primary) or the value itself (bg-[#7d5ba6]).
 export const colorValue = (hex: string, name?: string) => name ?? `[${hex}]`
 
+const EASE: Record<string, string> = { 'ease-in': 'ease-in', 'ease-out': 'ease-out', 'ease-in-out': 'ease-in-out', linear: 'ease-linear' }
+// A prototype transition curve (CSS) as a class: ease-out, ease-[cubic-bezier(…)].
+export const easeClass = (easing: string) => EASE[easing] ?? `ease-[${easing}]`
+
 export function fontToken(family: string): string {
   return (
     family

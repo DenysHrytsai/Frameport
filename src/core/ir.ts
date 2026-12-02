@@ -164,6 +164,7 @@ export interface IRBox extends IRBase {
 export interface IRState {
   node: IRNode
   duration?: number // ms of the prototype's transition; none: instant
+  easing?: string // its curve, CSS: ease-out, cubic-bezier(…)
 }
 
 export interface IRText extends IRBase {
