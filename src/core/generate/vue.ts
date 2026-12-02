@@ -606,7 +606,9 @@ function renderText(node: IRText, c: Classes, ctx: RenderContext, insideLink: bo
     const [span] = node.spans
     const own: Classes = { ...c, cls: [...c.cls, ...spanCls(0)] }
     // Text from a prop: line breaks arrive as "\n", so keep them visible.
-    const tok = token(ctx, 'text', lastSegment(node.name), span.text)
+    // A layer named after its text (Figma's default) gives no name: "text", not the words of one copy.
+    const name = lastSegment(node.name)
+    const tok = token(ctx, 'text', span.text.trim().toLowerCase().startsWith(name.toLowerCase()) ? 'text' : name, span.text)
     // Auto-width text keeps not wrapping: "pre" instead of "nowrap", never both (the later one wins).
     if (tok) {
       const nowrap = own.cls.includes('whitespace-nowrap')

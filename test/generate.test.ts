@@ -333,7 +333,7 @@ test('auto-width text from a prop still never wraps', () => {
 
 test('a prop named after a number is still a valid identifier', () => {
   const card = (price: string): IRBox => ({
-    ...root([text('Chair', 24), { ...text(price, 18), name: price }]),
+    ...root([text('Chair', 24), { ...text(price, 18), name: '250' }]),
     id: price,
     name: 'Details',
     component: 'Details',
@@ -796,4 +796,29 @@ test('semantics: a divider line is an <hr>, copies of one block in a row a list,
   assert.match(files['app/components/ui/Member.vue'], /<template>\s*<li[\s>][\s\S]*<\/li>\s*<\/template>/)
   // No 32px+ heading below the h1: the 24px one is an h2, not an h3.
   assert.match(vue, /<h2 [^>]*>Team<\/h2>/)
+})
+
+test("names: no page words twice, no Figma default names, no props named after one copy's text", () => {
+  const item = (label: string): IRBox => ({
+    ...root([text('Size', 14), { ...text(label, 18), name: label }]),
+    id: label,
+    name: 'Frame 12',
+    width: 200,
+    height: 80,
+    style: { fills: [{ type: 'solid', color: '#eeeeee' }] },
+  })
+  const cart: IRBox = {
+    ...root([item('Small'), item('Large')]),
+    id: 'cart',
+    name: '01 / Cart',
+    style: { fills: [{ type: 'solid', color: '#ffffff' }] },
+  }
+  const intro: IRBox = { ...root([text('Your picks', 16)]), id: 'intro', name: 'Frame 3' }
+  const doc: IRDocument = { pages: [{ ...page('/cart', 'desktop', [text('Cart', 64), cart, intro]), title: 'Cart' }], warnings: [] }
+  const { files } = generateProject(doc, {}, 'shop')
+  const names = Object.keys(files).join(', ')
+
+  assert.ok(files['app/components/sections/Cart.vue'], names) // not CartCart
+  assert.ok(files['app/components/sections/CartSection.vue'], names) // not CartFrame3
+  assert.match(files['app/components/ui/Card.vue'] ?? '', /defineProps<\{ text: string \}>\(\)/, names) // not Frame12 / small
 })

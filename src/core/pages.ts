@@ -34,6 +34,10 @@ export function nameSegments(name: string): string[] {
     .filter(Boolean)
 }
 
+// A name Figma gave the layer ("Frame 12", "Group 3"): it says nothing about the layer.
+export const isDefaultName = (name: string) =>
+  /^(frame|group|rectangle|ellipse|vector|component|instance|section|auto layout)(\s+\d+)?$/i.test(name.trim())
+
 export function titleOf(name: string): string {
   const segments = nameSegments(name)
   return segments[segments.length - 1] ?? name

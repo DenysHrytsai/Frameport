@@ -50,6 +50,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - Semantic markup: a thin line drawn as a rectangle is an `<hr>`; a row or grid of three or more copies of
   one block is a `<ul>` with the block's root as `<li>`; heading levels skip none (without 32px+ headings
   below the `<h1>`, 24px ones are `<h2>`).
+- Names: a section doesn't repeat its page's words (`Cart`, not `CartCart`); layers Figma named itself
+  (`Frame 12`) give a plain name (`Card`, `CartSection`); a text prop named after one copy's text is `text`.
 - Shared layout: a header or footer that differs between pages by a layer or two (the current menu item's
   underline, a cart count) still goes into the layout, with those layers shown on their pages only
   (`v-if` on the route). Narrow designs' own headers (a burger bar) join the layout too.

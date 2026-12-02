@@ -1,8 +1,8 @@
 // Assembles Vue files: pages, sections, the shared layout, overlays, app.vue, UI components. Pure.
 
 import { childNodes, type IRBox, type IRLink, type IRNode, type IROverlay, type IRPage, type IRWarning } from '../ir.ts'
-import { nameSegments } from '../pages.ts'
-import { pascal } from '../slug.ts'
+import { isDefaultName, nameSegments } from '../pages.ts'
+import { pascal, slugify } from '../slug.ts'
 import { type Attrs, attrs, escapeJs, INDENT } from './markup.ts'
 import { alignAll, hiddenClasses, mergeChain, type ResponsivePage, widest } from './responsive.ts'
 import { colorValue, nodeClasses, sp } from './tailwind.ts'
@@ -290,10 +290,18 @@ function uniqueName(base: string, used: Set<string>): string {
   return name
 }
 
-// "02 / Hero — Music" -> "HeroMusic": last segment, numbering dropped.
-function sectionName(name: string): string {
-  const segments = nameSegments(name).filter((s) => !/^\d+$/.test(s))
-  return pascal(segments[segments.length - 1] ?? '', 'Section')
+// Name parts that say something: no numbering ("02"), no names Figma made up ("Frame 12").
+const meaningful = (name: string) => nameSegments(name).filter((s) => !/^\d+$/.test(s) && !isDefaultName(s))
+
+// "02 / Hero — Music" on the Home page -> "HomeHeroMusic": the page, then the last segment without
+// the page's own words ("Cart" on Cart -> "Cart", not "CartCart").
+function sectionFile(page: string, name: string): string {
+  const pageWords = new Set(slugify(page).split('-'))
+  const segments = meaningful(name)
+  const words = slugify(segments[segments.length - 1] ?? 'section')
+    .split('-')
+    .filter((w) => !pageWords.has(w))
+  return pascal(`${page} ${words.join(' ')}`, 'Section')
 }
 
 // ---------- files ----------
@@ -321,7 +329,6 @@ export function renderPage(rp: ResponsivePage, shell: Shell | null, base: Base, 
   const ctx = context(base, inLayout ? 'content' : 'page', page.root, rp.bps)
   for (const d of rp.designs.slice(1))
     for (const [id, anchor] of anchorsFor(d.root, base.links.targets)) if (!ctx.anchors.has(id)) ctx.anchors.set(id, anchor)
-  const pageName = pascal(page.title, 'Page')
 
   const renderRow = (row: (IRNode | undefined)[], depth: number, c: RenderContext, opts: NodeOptions) =>
     renderVariants(
@@ -340,7 +347,7 @@ export function renderPage(rp: ResponsivePage, shell: Shell | null, base: Base, 
     const isSection = row.some((n) => n?.kind === 'box' && n.children.length)
     if (!isSection) return renderRow(row, 2, ctx, {})
     const named = [...row].reverse().find(Boolean)!
-    const file = uniqueName(`${pageName}${sectionName(named.name)}`, used)
+    const file = uniqueName(sectionFile(page.title, named.name), used)
     const sctx = context(base, ctx.root, page.root, rp.bps)
     sctx.anchors = ctx.anchors
     const body = renderRow(row, 1, sctx, { tag: 'section', fileRoot: true })
@@ -530,11 +537,14 @@ export function renderApp(overlays: IROverlay[]): string {
 
 // "Product card / Blue" + "Product card / Red" -> "ProductCard": the common name prefix.
 function groupName(nodes: IRNode[]): string {
-  const segs = nodes.map((n) => nameSegments((n.kind === 'box' && n.component) || n.name).filter((s) => !/^\d+$/.test(s)))
+  const segs = nodes.map((n) => meaningful((n.kind === 'box' && n.component) || n.name))
   const common: string[] = []
   for (let i = 0; segs.every((s) => s[i] !== undefined && s[i] === segs[0][i]); i++) common.push(segs[0][i])
   const first = segs[0]
-  return pascal(common.length ? common.join(' ') : (first[first.length - 1] ?? ''), 'Block')
+  // Unnamed: a card when it has a background or a border.
+  const n = nodes[0]
+  const fallback = n.style.fills?.length || n.style.border ? 'Card' : 'Block'
+  return pascal(common.length ? common.join(' ') : (first[first.length - 1] ?? ''), fallback)
 }
 
 // Blocks that occur at least twice become components; give them names and props.
