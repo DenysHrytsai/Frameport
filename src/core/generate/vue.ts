@@ -5,7 +5,16 @@ import { slugify } from '../slug.ts'
 import { renderField } from './fields.ts'
 import { type Attrs, attrs, escapeAttr, escapeJs, INDENT, textBody } from './markup.ts'
 import { alignAll, hiddenClasses, mergeable, mergeChain, mergeClasses } from './responsive.ts'
-import { type ClassContext, type Classes, isBleed, nodeClasses, ownClasses, placementClasses, textClasses } from './tailwind.ts'
+import {
+  type ClassContext,
+  type Classes,
+  isBleed,
+  nodeClasses,
+  ownClasses,
+  placementClasses,
+  textClasses,
+  withoutBodyFont,
+} from './tailwind.ts'
 
 export { escapeText } from './markup.ts'
 
@@ -558,7 +567,7 @@ function renderText(node: IRText, c: Classes, ctx: RenderContext, insideLink: bo
     // A text style token only when every design uses one: a token's line height can't be undone by
     // a later leading-* class, so mixed designs keep the plain values (the look stays exact).
     const named = all.every((d) => d.style.textName)
-    return mergeChain(all.map((d) => ({ cls: textClasses(d.style, named), bp: d.bp })))
+    return withoutBodyFont(mergeChain(all.map((d) => ({ cls: textClasses(d.style, named), bp: d.bp }))), ctx)
   }
 
   if (node.spans.length === 1) {

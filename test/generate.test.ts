@@ -393,7 +393,7 @@ test('scroll to: anchor link and an id on the target', () => {
 
 test('google font url with italics', () => {
   assert.equal(
-    googleFontUrl({ family: 'Open Sans', weights: new Set([700, 400]), italicWeights: new Set([400]) }),
+    googleFontUrl({ family: 'Open Sans', weights: new Set([700, 400]), italicWeights: new Set([400]), uses: 1 }),
     'https://fonts.googleapis.com/css2?family=Open+Sans:ital,wght@0,400;0,700;1,400&display=swap',
   )
 })
@@ -630,9 +630,9 @@ test('hover and press variants become hover:/active: classes, inner layers group
   ]
   assert.match(
     index,
-    /class="[^"]*bg-\[#7d5ba6\][^"]*hover:bg-\[#ffffff\][^"]*transition duration-\[200ms\][^"]*active:bg-\[#5e4480\][^"]*group"/,
+    /class="[^"]*bg-\[#7d5ba6\][^"]*hover:bg-white[^"]*transition duration-\[200ms\][^"]*active:bg-\[#5e4480\][^"]*group"/,
   )
-  assert.match(index, /<p class="[^"]*group-hover:text-\[#7d5ba6\][^"]*text-\[#ffffff\][^"]*">Sign Up<\/p>/)
+  assert.match(index, /<p class="[^"]*group-hover:text-\[#7d5ba6\][^"]*text-white[^"]*">Sign Up<\/p>/)
 })
 
 test('a cropped background on the mobile design is dropped where the desktop design has none', () => {
@@ -741,7 +741,10 @@ test('text styles from Figma: text-<style> classes and @theme size, line height,
     /--text-heading-h1: 64px;\n {2}--text-heading-h1--line-height: 76\.8px;\n {2}--text-heading-h1--letter-spacing: 0\.02em;\n {2}--text-heading-h1--font-weight: 700;/,
   )
   const index = files['app/pages/index.vue']
-  assert.match(index, /<h1 class="[^"]*font-manrope text-heading-h1">Big title<\/h1>/)
+  // No font-manrope: Manrope is the page font (--font-sans).
+  assert.match(index, /<h1 class="[^"]*">Big title<\/h1>/)
+  assert.match(index, /<h1 class="(?![^"]*font-manrope)[^"]*text-heading-h1">/)
+  assert.match(files['app/assets/css/main.css'], /--font-sans: "Manrope", sans-serif;/)
   assert.ok(!/text-\[64px\]|leading-\[76\.8px\]/.test(index), index)
 
   // Mobile with the style, desktop without: plain values, so the desktop line height stays exact.

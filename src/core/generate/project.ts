@@ -18,6 +18,18 @@ function textTheme(name: string, t: TextToken): string[] {
   ]
 }
 
+const PAGE_PADDING = (
+  [
+    ['px', 'padding-inline'],
+    ['pl', 'padding-left'],
+    ['pr', 'padding-right'],
+  ] as const
+).flatMap(([name, prop]) => [
+  `@utility ${name}-page-* {`,
+  `  ${prop}: max(calc(--value(integer) * 1px), calc((100% - --modifier(integer) * 1px) / 2 + --value(integer) * 1px));`,
+  '}',
+])
+
 // Versions verified on npm (2026-11-17). Bump deliberately, then re-run the smoke build.
 const VERSIONS = {
   nuxt: '^4.6.4',
@@ -32,7 +44,11 @@ export interface FontUsage {
   weights: Set<number>
   italicWeights: Set<number>
   layer?: { id: string; name: string } // first text layer using it, for warnings
+  uses: number // text runs set in it
 }
+
+// The font most of the text is set in: the page's own (--font-sans), so texts need no class for it.
+export const bodyFont = (fonts: FontUsage[]) => fonts.reduce<FontUsage | undefined>((a, f) => (!a || f.uses > a.uses ? f : a), undefined)
 
 const json = (v: unknown) => `${JSON.stringify(v, null, 2)}\n`
 
@@ -96,6 +112,7 @@ export function projectFiles(
   colors: [string, string][] = [],
   textStyles: [string, TextToken][] = [],
 ): Record<string, string> {
+  const body = bodyFont(fonts)
   const google = fonts.filter((f) => fontSource(f.family) === 'google')
   const local = fonts.filter((f) => fontSource(f.family) === 'files')
   const fontLinks = google.map((f) => ({ rel: 'stylesheet', href: googleFontUrl(f) }))
@@ -150,10 +167,15 @@ export function projectFiles(
       '@import "tailwindcss";',
       '',
       '@theme {',
+      ...(body ? [`  --font-sans: "${body.family}", sans-serif;`] : []),
       ...fonts.map((f) => `  --font-${fontToken(f.family)}: "${f.family}", sans-serif;`),
       ...colors.map(([n, v]) => `  --color-${n}: ${v};`),
       ...textStyles.flatMap(([n, t]) => textTheme(n, t)),
       '}',
+      '',
+      '/* Full-width sections: backgrounds reach the screen edges while the content keeps the',
+      '   design width. px-page-24/1440: 24px at least, more to center a 1440px design. */',
+      ...PAGE_PADDING,
       '',
       ...(local.length ? ['/* Fonts not on Google Fonts: files in public/fonts/ */', ...local.flatMap(fontFaceCss)] : []),
       '/* "Scroll to" links from the prototype */',

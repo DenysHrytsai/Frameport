@@ -5,7 +5,7 @@
 
 import { childNodes, type IRBox, type IRNode, type IRRole, type IRText } from '../ir.ts'
 import { type Attrs, attrs, INDENT } from './markup.ts'
-import { colorValue, nodeClasses, placementClasses, textClasses } from './tailwind.ts'
+import { colorValue, nodeClasses, placementClasses, textClasses, withoutBodyFont } from './tailwind.ts'
 import type { RenderAt, RenderContext } from './vue.ts'
 
 type FieldRole = Extract<IRRole, { type: 'field' }>
@@ -27,7 +27,7 @@ export function renderField(node: IRNode, role: FieldRole, parent: IRBox | null,
   const ph = firstText(node)
   // A field drawn as a bare text or an empty box: the control takes the layer's place.
   if (node.kind !== 'box' || !ph) {
-    const cls = [...nodeClasses(node, parent, ctx).cls, ...(ph ? controlStyle(ph) : []), ...FOCUS]
+    const cls = [...nodeClasses(node, parent, ctx).cls, ...(ph ? controlStyle(ph, ctx) : []), ...FOCUS]
     return INDENT.repeat(depth) + control(role, cls, ph)
   }
   ctx.replace.set(ph.id, (t, tp, d) => INDENT.repeat(d) + control(role, controlClasses(t as IRText, tp, role, ctx), ph))
@@ -45,10 +45,10 @@ const textColor = (t: IRText) => {
 }
 
 // The placeholder's typography, but its color only for the placeholder (typed text uses the default).
-function controlStyle(t: IRText): string[] {
+function controlStyle(t: IRText, ctx: RenderContext): string[] {
   const color = textColor(t)
   return [
-    ...textClasses(t.spans[0].style).filter((c) => c !== `text-${color}`),
+    ...withoutBodyFont(textClasses(t.spans[0].style), ctx).filter((c) => c !== `text-${color}`),
     ...(color ? [`placeholder:text-${color}`] : []),
     'bg-transparent',
     'outline-none',
@@ -59,7 +59,7 @@ function controlClasses(t: IRText, parent: IRBox | null, role: FieldRole, ctx: R
   const dir = parent?.layout?.direction
   const size = dir === 'row' ? ['min-w-0', 'flex-1'] : dir === 'col' ? ['w-full'] : placementClasses(t, parent, ctx)
   const extra = role.control === 'textarea' ? [dir === 'row' ? 'self-stretch' : 'flex-1', 'resize-none'] : []
-  return [...size, ...controlStyle(t), ...extra]
+  return [...size, ...controlStyle(t, ctx), ...extra]
 }
 
 function control(role: FieldRole, cls: string[], ph: IRText | null): string {

@@ -21,7 +21,12 @@ export interface ClassContext {
   assets: Record<string, string> // asset key -> public URL
   root?: 'page' | 'overlay' | 'content' // what the root node is; default page
   overlayFull?: boolean // an overlay as wide as the screen it opens over (a dropdown menu)
+  bodyFont?: string // font token set on the page (--font-sans): texts in it need no font-* class
 }
+
+// A text's classes without the page's own font (inherited). Only the base one: a font-* behind a
+// breakpoint still switches back to it.
+export const withoutBodyFont = (cls: string[], ctx: ClassContext) => cls.filter((c) => c !== `font-${ctx.bodyFont}`)
 
 export interface Classes {
   cls: string[]
@@ -320,9 +325,14 @@ function layout(box: IRBox, bleed: boolean): string[] {
 
 // bleedWidth > 0: horizontal padding grows so the content box stays at the design width, centered.
 // ("%" in padding is the parent's width, which equals the box's own width for bleed boxes.)
+// px-page-24/1440: the page-* utilities in main.css (project.ts), for whole pixels.
 function padding([t, r, b, l]: [number, number, number, number], bleedWidth = 0): string[] {
   const x = (prefix: string, v: number) =>
-    bleedWidth ? arb(prefix, `max(${num(v)}px, calc((100% - ${num(bleedWidth)}px) / 2 + ${num(v)}px))`) : sp(prefix, v)
+    !bleedWidth
+      ? sp(prefix, v)
+      : Number.isInteger(v) && Number.isInteger(bleedWidth)
+        ? `${prefix}-page-${v}/${bleedWidth}`
+        : arb(prefix, `max(${num(v)}px, calc((100% - ${num(bleedWidth)}px) / 2 + ${num(v)}px))`)
   if (!bleedWidth && t === r && r === b && b === l) return t ? [sp('p', t)] : []
   const out: string[] = []
   if (t === b) {

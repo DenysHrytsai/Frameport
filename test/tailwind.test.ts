@@ -51,7 +51,8 @@ test('full-bleed: wide-screen padding keeps content centered at design width', (
     width: 1440,
     layout: { direction: 'col', gap: 0, wrap: false, padding: [0, 80, 0, 80], justify: 'start', align: 'start' },
   })
-  has(page, null, 'px-[max(80px,_calc((100%_-_1440px)_/_2_+_80px))]')
+  has(page, null, 'px-page-80/1440') // utility in main.css
+  has({ ...page, layout: { ...page.layout!, padding: [0, 80.5, 0, 80.5] } }, null, 'px-[max(80.5px,_calc((100%_-_1440px)_/_2_+_80.5px))]')
 })
 
 test('full-bleed: absolute layers stretch or stay centered', () => {

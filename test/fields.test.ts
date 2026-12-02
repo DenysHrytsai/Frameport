@@ -79,7 +79,9 @@ test('fields: real controls with the placeholder, markup only', () => {
   assert.match(vue, /<input type="text" name="firstName" placeholder="Твоє ім'я" aria-label="Твоє ім'я"/)
   assert.match(vue, /<input type="email" name="email" /)
   assert.match(vue, /<textarea [^>]*name="comment"[^>]*resize-none/)
-  assert.match(vue, /placeholder:text-\[#626262\]/)
+  // The placeholder grey is used three times without a Figma variable: it gets a name.
+  assert.match(vue, /placeholder:text-ink\b/)
+  assert.match(files['app/assets/css/main.css'], /--color-ink: #626262;/)
   assert.match(vue, /focus-within:-outline-offset-2/)
   // The button keeps its prototype link; nothing is submitted or bound.
   assert.match(vue, /to="\/thanks"/)

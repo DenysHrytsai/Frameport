@@ -15,8 +15,9 @@ import {
   renderPage,
   type Shell,
 } from './files.ts'
-import { type FontUsage, projectFiles } from './project.ts'
+import { bodyFont, type FontUsage, projectFiles } from './project.ts'
 import { pairPages, type ResponsivePage, widest } from './responsive.ts'
+import { fontToken } from './tailwind.ts'
 import { nameTokens } from './tokens.ts'
 import type { Registry } from './vue.ts'
 
@@ -195,7 +196,9 @@ export function collectFonts(roots: IRNode[]): FontUsage[] {
         weights: new Set<number>(),
         italicWeights: new Set<number>(),
         layer: { id: n.id, name: n.name },
+        uses: 0,
       }
+      f.uses++
       fonts.set(style.family, f)
       ;(style.italic ? f.italicWeights : f.weights).add(style.weight)
     }
@@ -230,14 +233,16 @@ export function generateProject(
   if (shell) attachNarrowShell(shell, pages, assets)
   const roots = [...pages.flatMap((p) => p.designs.map((d) => d.root)), ...overlays.map((o) => o.root)]
   const links = crossLinks(pages, overlays)
+  const fonts = collectFonts(roots)
+  const body = bodyFont(fonts)
+  const bodyToken = body && fontToken(body.family)
 
   // Two passes over the same files: first count repeated blocks, then render with components.
   const registry: Registry = { mode: 'collect', groups: new Map() }
-  renderFiles(pages, overlays, shell, { assets, warnings: [], registry, links })
+  renderFiles(pages, overlays, shell, { assets, warnings: [], registry, links, bodyFont: bodyToken })
   nameGroups(registry)
   registry.mode = 'render'
 
-  const fonts = collectFonts(roots)
   for (const f of fonts) {
     if (fontSource(f.family) === 'files' && f.layer)
       warnings.push({ nodeId: f.layer.id, nodeName: f.layer.name, message: fontWarning(f.family) })
@@ -245,7 +250,7 @@ export function generateProject(
   const files: Record<string, string> = {
     ...projectFiles(name, fonts, stickyHeader(pages), colors, textStyles),
     ...(links.targets.size ? { 'app/utils/scrollToSection.ts': SCROLL_HELPER } : {}),
-    ...renderFiles(pages, overlays, shell, { assets, warnings, registry, links }),
+    ...renderFiles(pages, overlays, shell, { assets, warnings, registry, links, bodyFont: bodyToken }),
   }
   for (const g of registry.groups.values()) {
     if (g.used) files[`app/components/ui/${g.name}.vue`] = renderComponent(g)

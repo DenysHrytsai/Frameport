@@ -25,6 +25,7 @@ export interface Base {
   warnings: IRWarning[]
   registry: Registry
   links: Links
+  bodyFont?: string // font token of the page text (most texts use it)
 }
 
 // Links that cross files: scroll targets (from any page or overlay) and where overlays can be opened.
@@ -251,6 +252,7 @@ function context(base: Base, root: RenderContext['root'], page: IRNode | null, b
   return {
     bps,
     assets: base.assets,
+    bodyFont: base.bodyFont,
     warnings: base.warnings,
     registry: base.registry,
     root,

@@ -1,5 +1,6 @@
 // Color tokens: colors that come from Figma color variables or styles get their designer's name
-// in the code (bg-primary) and one definition in @theme. The values stay exactly as designed. Pure.
+// in the code (bg-primary) and one definition in @theme; colors used often without one get a name
+// for what they're used for (text-ink, bg-surface). The values stay exactly as designed. Pure.
 
 import type { IRDocument, IRNode, IRTextStyle } from '../ir.ts'
 import { slugify } from '../slug.ts'
@@ -13,17 +14,19 @@ export function colorName(figmaName: string): string {
   return slugify(words.join(' ')) || 'color'
 }
 
-type Colored = { color: string; token?: string }
+type Colored = { color: string; token?: string; name?: string }
+type Role = 'text' | 'fill' | 'border'
 
 // Every place a color can come from a token, including hover/press variants.
-function colored(n: IRNode, visit: (c: Colored, set: (name: string) => void) => void) {
-  for (const p of n.style.fills ?? []) if (p.type === 'solid') visit(p, (name) => (p.name = name))
+function colored(n: IRNode, visit: (c: Colored, set: (name: string) => void, role: Role) => void) {
+  for (const p of n.style.fills ?? []) if (p.type === 'solid') visit(p, (name) => (p.name = name), 'fill')
   const border = n.style.border
-  if (border) visit(border, (name) => (border.name = name))
+  if (border) visit(border, (name) => (border.name = name), 'border')
   if (n.kind === 'text') {
     for (const s of n.spans) {
       const style = s.style
-      if (style.color) visit({ color: style.color, token: style.colorToken }, (name) => (style.colorName = name))
+      if (style.color)
+        visit({ color: style.color, token: style.colorToken, name: style.colorName }, (name) => (style.colorName = name), 'text')
     }
   }
   if (n.kind === 'box') {
@@ -85,7 +88,6 @@ function cssNames(uses: Uses, taken: Set<string>): Map<string, { name: string; v
 // Names the token colors and text styles of the document (a copy); returns the @theme entries.
 export function nameTokens(doc: IRDocument): { doc: IRDocument; colors: [string, string][]; textStyles: [string, TextToken][] } {
   const tokens = doc.tokens ?? {}
-  if (!Object.keys(tokens).length) return { doc, colors: [], textStyles: [] }
   const out = copy(doc)
   const roots: IRNode[] = [...out.pages.map((p) => p.root), ...(out.overlays ?? []).map((o) => o.root)]
 
@@ -117,9 +119,51 @@ export function nameTokens(doc: IRDocument): { doc: IRDocument; colors: [string,
       if (t && t.value === textValue(s)) s.textName = t.name
     })
   }
+  const plain = plainColors(roots, colors, taken)
   return {
     doc: out,
-    colors: [...colors.values()].map((t) => [t.name, t.value]),
+    colors: [...[...colors.values()].map((t): [string, string] => [t.name, t.value]), ...plain],
     textStyles: [...textStyles.values()].map((t) => [t.name, JSON.parse(t.value) as TextToken]),
   }
+}
+
+const ROLE_NAMES: Record<Role, string> = { text: 'ink', fill: 'surface', border: 'line' }
+const BUILT_IN: Record<string, string> = { '#ffffff': 'white', '#000000': 'black' } // Tailwind's own
+const MIN_USES = 3 // a color used once or twice is a one-off, not part of the palette
+
+// Colors drawn without a variable or style. Used often, they get a name for what they mostly color
+// (ink: text, surface: backgrounds, line: borders), numbered by use (ink, ink-2…); a value a token
+// already has takes its name. Returns the new @theme entries.
+function plainColors(roots: IRNode[], named: Map<string, { name: string; value: string }>, taken: Set<string>): [string, string][] {
+  const uses = new Map<string, Map<Role, number>>()
+  for (const root of roots) {
+    colored(root, (c, _, role) => {
+      if (c.name) return
+      const roles = uses.get(c.color) ?? new Map<Role, number>()
+      roles.set(role, (roles.get(role) ?? 0) + 1)
+      uses.set(c.color, roles)
+    })
+  }
+  const total = (roles: Map<Role, number>) => [...roles.values()].reduce((a, b) => a + b, 0)
+  const byValue = new Map([...named.values()].map((t) => [t.value, t.name]))
+  const names = new Map<string, string>()
+  const theme: [string, string][] = []
+  for (const [color, roles] of [...uses].sort((a, b) => total(b[1]) - total(a[1]))) {
+    const known = byValue.get(color) ?? BUILT_IN[color.toLowerCase()]
+    if (known) names.set(color, known)
+    if (known || total(roles) < MIN_USES) continue
+    const base = ROLE_NAMES[[...roles].sort((a, b) => b[1] - a[1])[0][0]]
+    let name = base
+    for (let i = 2; taken.has(name); i++) name = `${base}-${i}`
+    taken.add(name)
+    names.set(color, name)
+    theme.push([name, color])
+  }
+  for (const root of roots) {
+    colored(root, (c, set) => {
+      const name = !c.name && names.get(c.color)
+      if (name) set(name)
+    })
+  }
+  return theme
 }

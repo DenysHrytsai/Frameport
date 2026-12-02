@@ -43,6 +43,10 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - Leaner generated classes: "Clip content" only where it cuts something, no `items-start` / `w-full` where
   the column stretches its children anyway, and equal cards filling a row become `grid grid-cols-N`.
   Pages look the same at the design widths.
+- Colors used three times or more without a Figma variable get a name for their use (`text-ink`,
+  `bg-surface`, `border-line`; `white`/`black` are Tailwind's own). The most used font is the page font
+  (`--font-sans`) and needs no class. Full-width padding is a `px-page-24/1440` utility instead of a long
+  arbitrary value.
 - Shared layout: a header or footer that differs between pages by a layer or two (the current menu item's
   underline, a cart count) still goes into the layout, with those layers shown on their pages only
   (`v-if` on the route). Narrow designs' own headers (a burger bar) join the layout too.
