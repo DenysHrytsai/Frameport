@@ -2,6 +2,7 @@
 
 import {
   childNodes,
+  type IRBase,
   type IRBorder,
   type IRBox,
   type IRDocument,
@@ -57,11 +58,13 @@ let switches: { setId: string; key: string; states: Map<string, number> }[] = []
 let switchCount = 0
 
 const CLICK_TRIGGERS = new Set(['ON_CLICK', 'ON_PRESS'])
+const TIMER_TRIGGERS = new Set(['AFTER_TIMEOUT'])
+const SWITCH_TRIGGERS = new Set([...CLICK_TRIGGERS, ...TIMER_TRIGGERS])
 
-function clickActions(node: SceneNode): Action[] {
+function clickActions(node: SceneNode, triggers = CLICK_TRIGGERS): Action[] {
   if (!('reactions' in node)) return []
   return node.reactions.flatMap((reaction) => {
-    if (!reaction.trigger || !CLICK_TRIGGERS.has(reaction.trigger.type)) return [] // hover: stateVariant; drag, timers: later
+    if (!reaction.trigger || !triggers.has(reaction.trigger.type)) return [] // hover: stateVariant; drag: not supported
     const actions = reaction.actions ?? (reaction.action ? [reaction.action] : [])
     // "While pressing → Change to" is a pressed look (stateVariant), not a click.
     return reaction.trigger.type === 'ON_PRESS' ? actions.filter((a) => navigationOf(a) !== 'CHANGE_TO') : actions
@@ -71,11 +74,11 @@ function clickActions(node: SceneNode): Action[] {
 const navigationOf = (a: Action): string => (a.type === 'NODE' ? a.navigation : '')
 
 // Destination ids of NODE actions with the given navigations, in a layer and all its descendants.
-function destinations(root: SceneNode, navigations: string[]): string[] {
+function destinations(root: SceneNode, navigations: string[], triggers = CLICK_TRIGGERS): string[] {
   const nodes: SceneNode[] = [root, ...('findAll' in root ? root.findAll((n) => 'reactions' in n && n.reactions.length > 0) : [])]
   const out: string[] = []
   for (const n of nodes) {
-    for (const a of clickActions(n)) {
+    for (const a of clickActions(n, triggers)) {
       if (a.type === 'NODE' && a.destinationId && navigations.includes(navigationOf(a))) out.push(a.destinationId)
     }
   }
@@ -323,6 +326,8 @@ const HOVER_TRIGGERS = new Set(['ON_HOVER', 'MOUSE_ENTER'])
 const PRESS_TRIGGERS = new Set(['ON_PRESS', 'MOUSE_DOWN'])
 let inStateVariant = false // extracting a hover/press variant: no states of its own
 
+const mouseDelay = (t: Trigger | null) => (t && (t.type === 'MOUSE_ENTER' || t.type === 'MOUSE_LEAVE') ? Math.round(t.delay * 1000) : 0)
+
 async function stateVariant(
   node: InstanceNode | ComponentNode,
   triggers: Set<string>,
@@ -345,7 +350,14 @@ async function stateVariant(
         if (node.type === 'INSTANCE') applyTextOverrides(state, await textOverrides(node))
         const t = a.transition && 'duration' in a.transition ? a.transition : null
         const ms = t ? Math.round(t.duration * 1000) : 0
-        return t && ms ? { node: state, duration: ms, easing: easingOf(t) } : { node: state }
+        const out: IRState = t && ms ? { node: state, duration: ms, easing: easingOf(t) } : { node: state }
+        // "Mouse enter" after a delay; "Mouse leave" on the variant, after a delay, going back.
+        const delay = mouseDelay(reaction.trigger)
+        const back = variant.reactions.find((v) => v.trigger?.type === 'MOUSE_LEAVE')
+        const leaveDelay = back ? mouseDelay(back.trigger) : 0
+        if (delay) out.delay = delay
+        if (leaveDelay) out.leaveDelay = leaveDelay
+        return out
       } finally {
         inStateVariant = false
       }
@@ -364,10 +376,11 @@ async function variantSwitch(instance: InstanceNode, parent: SceneNode | null, w
   if (!main || set?.type !== 'COMPONENT_SET' || switches.some((s) => s.setId === set.id)) return null
 
   const variants = new Map(set.children.map((c) => [c.id, c as ComponentNode]))
-  const targets = (root: SceneNode) => destinations(root, ['CHANGE_TO']).filter((id) => variants.has(id))
+  // Clicks and "After delay" (a carousel that moves on by itself) switch variants.
+  const targets = (root: SceneNode) => destinations(root, ['CHANGE_TO'], SWITCH_TRIGGERS).filter((id) => variants.has(id))
   if (!targets(instance).length) return null
 
-  // Every variant reachable by clicking, starting from the instance's own.
+  // Every variant reachable, starting from the instance's own.
   const order = [main.id]
   for (let i = 0; i < order.length; i++) {
     const from = i === 0 ? instance : variants.get(order[i])!
@@ -455,6 +468,7 @@ function base(node: SceneNode, parent: SceneNode | null, warn: Warn, baked = fal
     ...('opacity' in node && node.opacity < 1 ? { opacity: r(node.opacity) } : {}),
     style: style(node, warn),
     link: link(node, warn),
+    timer: timer(node, warn),
     role: role(node, warn),
   }
 }
@@ -484,8 +498,21 @@ function stateLink(destinationId: string, warn: Warn): IRLink | undefined {
 }
 
 // The first supported click action of the layer's prototype reactions.
-function link(node: SceneNode, warn: Warn): IRLink | undefined {
-  for (const a of clickActions(node)) {
+const link = (node: SceneNode, warn: Warn) => actionLink(clickActions(node), warn)
+
+// "After delay" on a frame or variant: what happens once it has been shown that long.
+function timer(node: SceneNode, warn: Warn): IRBase['timer'] {
+  if (!('reactions' in node)) return undefined
+  for (const reaction of node.reactions) {
+    if (reaction.trigger?.type !== 'AFTER_TIMEOUT') continue
+    const l = actionLink(clickActions(node, TIMER_TRIGGERS), warn)
+    if (l) return { after: Math.round(reaction.trigger.timeout * 1000), link: l }
+  }
+  return undefined
+}
+
+function actionLink(actions: Action[], warn: Warn): IRLink | undefined {
+  for (const a of actions) {
     if (a.type === 'BACK') return { type: 'back' }
     if (a.type === 'CLOSE') return { type: 'close' }
     if (a.type === 'URL') return { type: 'url', url: a.url, newTab: a.openInNewTab ?? true }

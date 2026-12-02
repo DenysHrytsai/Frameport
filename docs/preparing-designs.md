@@ -77,6 +77,8 @@ each other by eye; the label won't center and the button won't grow with it.
 | Swap overlay | replaces the open overlay |
 | Change to (on click) | the component switches to that variant in place |
 | While hovering / pressing → Change to | hover and pressed looks (below) |
+| Mouse enter / Mouse leave with a delay | the hover look waits that long before changing (and changing back) |
+| After delay | on a frame: the action runs once the page or overlay has been open that long (a splash screen); on a variant: the next variant shows by itself (a carousel) |
 | Fix position when scrolling | the layer stays on screen (a header sticks to the top) |
 
 **Overlays.** Draw the menu or modal as its own top-level frame and open it with
@@ -136,7 +138,7 @@ type scale the design doesn't have. The font most of the text uses is the page f
 ## Not carried over yet
 
 - Masks, rotated layers (rendered unrotated), Grid auto layout (placed by hand instead).
-- *Smart animate* (plays as Dissolve), spring easings (ease-out), *After delay*, drag, key
+- *Smart animate* (plays as Dissolve), spring easings (ease-out), *After delay* → *Scroll to*, drag, key
   triggers, animations between pages, prototype variables and conditions.
 - A hover variant that changes text or swaps an icon (only the look of the layers changes).
 - Video.

@@ -83,6 +83,7 @@ export interface IRBase {
   opacity?: number
   style: IRStyle
   link?: IRLink // from the prototype: what a click does
+  timer?: { after: number; link: IRLink } // "After delay" (ms): what happens once the frame or variant is shown that long
   role?: IRRole // from the layer-name notation (docs/notation.md)
   fixed?: boolean // "Fix position when scrolling": stays in place while the page scrolls
 }
@@ -165,6 +166,8 @@ export interface IRState {
   node: IRNode
   duration?: number // ms of the prototype's transition; none: instant
   easing?: string // its curve, CSS: ease-out, cubic-bezier(…)
+  delay?: number // ms before the look changes ("Mouse enter" with a delay)
+  leaveDelay?: number // ms before it changes back ("Mouse leave" with a delay)
 }
 
 export interface IRText extends IRBase {

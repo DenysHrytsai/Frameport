@@ -30,6 +30,7 @@ export interface RenderContext extends ClassContext {
   extra: Map<string, string[]> // node id -> classes added from outside (hover/press states of an ancestor)
   states: Set<string> // variant switch keys used in this file
   usesOverlay: boolean // this file opens or closes overlays
+  timers?: string[] // script of the prototype's "After delay" timers in this file
   replace: Map<string, Replacement> // node id -> renders instead of the node (a field's control)
   shownOn?: Map<string, string[]> // node id -> routes: a layout layer drawn on some pages only
   registry?: Registry // reusable components (absent while rendering a component's own template)
@@ -212,6 +213,35 @@ function action(link: IRLink, ctx: RenderContext): string {
     case 'scroll':
       return scrollCall(link.target)
   }
+}
+
+// "After delay": once shown that long (and while `unless` is false), do what the prototype does.
+// The timer restarts when the state shows again and stops when the page leaves; not on the server.
+export function addTimer(ctx: RenderContext, timer: NonNullable<IRNode['timer']>, unless?: string) {
+  const { link } = timer
+  if (link.type === 'overlay' || link.type === 'close') ctx.usesOverlay = true
+  if (link.type === 'state') ctx.states.add(link.key)
+  const run =
+    link.type === 'overlay'
+      ? `overlay.value = ${escapeJs(link.overlay)}`
+      : link.type === 'close'
+        ? 'overlay.value = null'
+        : link.type === 'state'
+          ? `${link.key}.value = ${link.value}`
+          : link.type === 'back'
+            ? 'useRouter().back()'
+            : link.type === 'scroll'
+              ? null // ponytail: scrolling by itself after a delay is rare; add when a design needs it
+              : action(link, ctx)
+  if (!run) return
+  ctx.timers ??= []
+  ctx.timers.push(
+    'watchEffect((onCleanup) => {',
+    `  if (import.meta.server${unless ? ` || ${unless}` : ''}) return`,
+    `  const timer = setTimeout(() => { ${run} }, ${timer.after})`,
+    '  onCleanup(() => clearTimeout(timer))',
+    '})',
+  )
 }
 
 // A merged layer is one element with one id: its versions in the designs share it, whichever
@@ -437,6 +467,7 @@ export function renderNode(
     return node.states
       .map((state, i) => {
         const cond = i === 0 ? `v-if="${node.key} === 0"` : `v-else-if="${node.key} === ${i}"`
+        if (state.timer) addTimer(ctx, state.timer, `${node.key}.value !== ${i}`)
         const inner = renderNode(state, parent, depth + 1, ctx, parentBleed, insideLink, { cls: opts.cls })
         return [`${pad}<template ${cond}>`, inner, `${pad}</template>`].join('\n')
       })
@@ -550,14 +581,19 @@ function stateClasses(node: IRBox, parent: IRBox | null, ctx: RenderContext, par
     [node.press, 'active'],
   ] as const) {
     if (!state) continue
-    const timing = state.duration
-      ? ['transition', `duration-[${state.duration}ms]`, ...(state.easing ? [easeClass(state.easing)] : [])]
-      : []
+    const animated = state.duration || state.delay || state.leaveDelay
+    const timing = animated ? ['transition', `duration-[${state.duration ?? 0}ms]`, ...(state.easing ? [easeClass(state.easing)] : [])] : []
     const pair = (a: IRNode, b: IRNode, pa: IRBox | null, pb: IRBox | null, root: boolean) => {
       const before = own(a, pa, root && parentBleed)
-      const diff = mergeClasses(before, own(b, pb, root && parentBleed), root ? prefix : `group-${prefix}`).slice(before.length)
+      const variant = root ? prefix : `group-${prefix}`
+      const diff = mergeClasses(before, own(b, pb, root && parentBleed), variant).slice(before.length)
       if (diff.length) {
-        add(a.id, [...diff, ...timing])
+        // A delay in the hover look holds the change; the plain one holds the way back.
+        const delays = [
+          ...(state.delay ? [`${variant}:delay-[${state.delay}ms]`] : []),
+          ...(state.leaveDelay ? [`delay-[${state.leaveDelay}ms]`] : []),
+        ]
+        add(a.id, [...diff, ...timing, ...delays])
         if (!root) inner = true
       }
       if (a.kind === 'box' && b.kind === 'box')

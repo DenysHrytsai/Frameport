@@ -829,3 +829,47 @@ test("names: no page words twice, no Figma default names, no props named after o
   assert.ok(files['app/components/sections/CartSection.vue'], names) // not CartFrame3
   assert.match(files['app/components/ui/Card.vue'] ?? '', /defineProps<\{ text: string \}>\(\)/, names) // not Frame12 / small
 })
+
+test('"After delay": a timer on the page and per variant state; hover delays become delay classes', () => {
+  const slide = (t: string, next: number) => ({
+    ...text(t, 16),
+    id: t,
+    timer: { after: 3000, link: { type: 'state' as const, key: 'state1', value: next } },
+  })
+  const carousel = {
+    kind: 'switch' as const,
+    id: 'sw',
+    name: 'Carousel',
+    key: 'state1',
+    x: 0,
+    y: 0,
+    width: 200,
+    height: 20,
+    sizing: { h: 'fixed' as const, v: 'hug' as const },
+    absolute: false,
+    style: {},
+    states: [slide('One', 1), slide('Two', 0)],
+  }
+  const box = (id: string, fill: string): IRBox => ({
+    ...root([]),
+    id,
+    name: 'Chip',
+    width: 80,
+    height: 40,
+    style: { fills: [{ type: 'solid', color: fill }] },
+  })
+  const chip: IRBox = { ...box('chip', '#eeeeee'), hover: { node: box('chip-hover', '#dddddd'), delay: 200, leaveDelay: 500 } }
+  const splash = page('/', 'desktop', [text('Title', 64), carousel, chip])
+  splash.root.timer = { after: 2000, link: { type: 'page', route: '/home' } }
+  const { files } = generateProject({ pages: [splash], warnings: [] }, {}, 'shop')
+  const index = files['app/pages/index.vue']
+
+  assert.match(index, /if \(import\.meta\.server\) return\n {2}const timer = setTimeout\(\(\) => \{ navigateTo\('\/home'\) \}, 2000\)/)
+  assert.match(
+    index,
+    /if \(import\.meta\.server \|\| state1\.value !== 0\) return\n {2}const timer = setTimeout\(\(\) => \{ state1\.value = 1 \}, 3000\)/,
+  )
+  assert.match(index, /state1\.value !== 1\) return\n {2}const timer = setTimeout\(\(\) => \{ state1\.value = 0 \}/)
+  const vue = Object.values(files).join('\n')
+  assert.match(vue, /hover:bg-\[#dddddd\] transition duration-\[0ms\] hover:delay-\[200ms\] delay-\[500ms\]/)
+})

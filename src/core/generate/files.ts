@@ -7,6 +7,7 @@ import { type Attrs, attrs, escapeJs, INDENT } from './markup.ts'
 import { alignAll, hiddenClasses, mergeChain, type ResponsivePage, widest } from './responsive.ts'
 import { colorValue, easeClass, nodeClasses, sp } from './tailwind.ts'
 import {
+  addTimer,
   anchorsFor,
   componentTag,
   fillTemplate,
@@ -275,6 +276,7 @@ function scriptLines(ctx: RenderContext, extra: string[] = [], overlayDeclared =
   const lines = [...extra]
   if (ctx.usesOverlay && !overlayDeclared) lines.push(OVERLAY_STATE)
   lines.push(...[...ctx.states].sort().map((key) => `const ${key} = ref(0)`))
+  lines.push(...(ctx.timers ?? []))
   return lines
 }
 
@@ -359,6 +361,9 @@ export function renderPage(rp: ResponsivePage, shell: Shell | null, base: Base, 
   const open = `${INDENT}<div${attrs({ cls: rootCls })}`
   const template = lines.length ? [`${open}>`, ...lines, `${INDENT}</div>`].join('\n') : `${open} />`
   const meta = shell && !inLayout ? ['definePageMeta({ layout: false })'] : []
+  // A splash screen: "After delay" on the frame itself.
+  const timer = rp.designs.find((d) => d.root.timer)?.root.timer
+  if (timer) addTimer(ctx, timer)
   return sfc(scriptLines(ctx, [`useHead({ title: ${JSON.stringify(page.title)} })`, ...meta]), template)
 }
 
@@ -458,6 +463,7 @@ export function renderOverlay(o: IROverlay, base: Base): string {
     : []
   const depth = o.animation ? 4 : 3 // inside <Transition> one level deeper
   const content = renderNode(o.root, null, depth, ctx, false, false, { fileRoot: true, cls: at.length ? at : undefined })
+  if (o.root.timer) addTimer(ctx, o.root.timer, `overlay.value !== ${escapeJs(o.name)}`)
   const backdrop = ['absolute', 'inset-0', ...(o.backdrop ? [`bg-[${o.backdrop}]`] : [])]
   const script = [
     OVERLAY_STATE,

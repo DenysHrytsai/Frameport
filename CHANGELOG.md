@@ -56,6 +56,9 @@ and versions follow [Semantic Versioning](https://semver.org/).
   `npm run lint`, `npm run typecheck` and `npm run format`. Its code passes the first two as generated;
   attributes are in Vue's usual order (listeners last, props hyphenated) and stay on one line.
   CI lints and typechecks a generated project.
+- "After delay": a page or overlay frame runs its action after that time (a splash screen, a toast that
+  closes), a variant moves on to the next one by itself (a carousel). "Mouse enter" / "Mouse leave" delays
+  hold the hover look (`hover:delay-[…]`, `delay-[…]`).
 - Hover and press looks use the prototype transition's easing too (`ease-in`, a custom curve), not only its duration.
 - Shared layout: a header or footer that differs between pages by a layer or two (the current menu item's
   underline, a cart count) still goes into the layout, with those layers shown on their pages only
