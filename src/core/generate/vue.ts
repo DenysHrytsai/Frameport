@@ -1,6 +1,6 @@
 // IR nodes -> Vue template markup. Pure. File assembly lives in files.ts.
 
-import { childNodes, type IRBox, type IRLink, type IRNode, type IRText, type IRWarning } from '../ir.ts'
+import { childNodes, type IRBox, type IRLink, type IRNode, type IRPaint, type IRText, type IRWarning } from '../ir.ts'
 import { slugify } from '../slug.ts'
 import { renderField } from './fields.ts'
 import { type Attrs, attrs, escapeAttr, escapeJs, INDENT, textBody } from './markup.ts'
@@ -9,6 +9,7 @@ import {
   type ClassContext,
   type Classes,
   isBleed,
+  isRule,
   nodeClasses,
   ownClasses,
   placementClasses,
@@ -21,6 +22,7 @@ export { escapeText } from './markup.ts'
 export interface RenderContext extends ClassContext {
   warnings: IRWarning[]
   h1: IRText | null // the single <h1> of the page
+  bigHeadings?: boolean // the page has 32px+ headings besides the h1 (they are the h2s)
   anchors: Map<string, string> // node id -> element id, for "Scroll to" targets on this page
   pageAnchors: Map<string, { id: string; route: string }> // the same for every page (links from overlays, other pages)
   merged: Map<string, string[]> // node id -> ids of the layers merged with it across designs (filled while rendering)
@@ -67,6 +69,7 @@ export interface Group {
   instances: string[][] // prop values of every copy
   nodes: IRNode[]
   name?: string // component name, set by finalize
+  listItem?: boolean // every copy is an item of a list (nameGroups): the root is an <li>
   propNames?: (string | null)[] // null: same value everywhere, inlined as a constant
   used?: boolean
 }
@@ -74,6 +77,8 @@ export interface Group {
 export interface Registry {
   mode: 'collect' | 'render'
   groups: Map<string, Group> // template -> group
+  parentOf: Map<IRNode, IRBox | null> // every layer seen while collecting
+  lists: Set<IRNode> // boxes whose children are all copies of one component: <ul> (nameGroups)
 }
 
 function token(ctx: RenderContext, kind: PropDef['kind'], hint: string, value: string): string | null {
@@ -148,7 +153,9 @@ export function finalizeGroup(g: Group) {
 // Template with tokens replaced: props by name, constants by their value.
 export function fillTemplate(g: Group): string {
   const value = (i: number) => g.instances[0][i]
-  return g.template
+  // A list item: the root <div> (never a link: see nameGroups) becomes an <li>.
+  const template = g.listItem ? g.template.replace(/^(\s*)<div\b/, '$1<li').replace(/<\/div>(\s*)$/, '</li>$1') : g.template
+  return template
     .replace(/:([\w-]+)="@@(\d+)@@"/g, (_, attr: string, i: string) => {
       const name = g.propNames![+i]
       return name ? `:${attr}="${name}"` : `${attr}="${escapeAttr(value(+i))}"`
@@ -301,12 +308,25 @@ export function anchorsFor(root: IRNode, extra: Set<string> = new Set()): Map<st
   return anchors
 }
 
+// The same line as a top border, its height from the border alone.
+function asRule(n: IRBox): IRBox {
+  const fill = n.style.fills![0] as Extract<IRPaint, { type: 'solid' }>
+  const border = {
+    color: fill.color,
+    name: fill.name,
+    width: [n.height, 0, 0, 0] as [number, number, number, number],
+    align: 'inside' as const,
+    dashed: false,
+  }
+  return { ...n, sizing: { ...n.sizing, v: 'hug' }, style: { ...n.style, fills: [], border } }
+}
+
 export function largestText(root: IRNode): IRText | null {
   let best: IRText | null = null
   let bestSize = 0
   const walk = (n: IRNode) => {
     if (n.kind === 'text') {
-      const size = Math.max(...n.spans.map((s) => s.style.size))
+      const size = textSize(n)
       if (size > bestSize) {
         best = n
         bestSize = size
@@ -391,6 +411,13 @@ export function renderNode(
     })
   }
 
+  // A divider line (a thin filled box): an <hr>, its border the line.
+  if (isRule(node) && opts.tag !== 'hr') {
+    const rule = (n: IRNode) => (isRule(n) ? asRule(n) : n)
+    const alts = opts.alts?.map((a) => ({ ...a, node: rule(a.node) }))
+    return renderNode(rule(node), parent, depth, ctx, parentBleed, insideLink, { ...opts, tag: 'hr', alts })
+  }
+
   // Responsive: the same layer in wider designs (already checked to be mergeable, renderVariants).
   const alts = opts.alts ?? []
 
@@ -413,6 +440,8 @@ export function renderNode(
       })
       .join('\n')
   }
+
+  if (ctx.registry?.mode === 'collect') ctx.registry.parentOf.set(node, parent)
 
   // Repeated blocks become components: count copies first ("collect"), then use them ("render").
   // (Not for merged responsive layers: their classes depend on two designs.)
@@ -455,8 +484,11 @@ export function renderNode(
     case 'box': {
       const hasInnerLinks = node.children.some(containsLink)
       const cl = node.link ? clickable(node.link, ctx, { asHandler: hasInnerLinks, stop: insideLink }) : null
-      const tag = cl?.tag ?? opts.tag ?? 'div'
-      const open = `${pad}<${tag}${attrs(cl ? withPointer(c) : c, { ...idAttr, ...cl?.attrs })}`
+      const list = !alts.length && ctx.registry?.lists.has(node)
+      const tag = cl?.tag ?? opts.tag ?? (list ? 'ul' : 'div')
+      // (An <hr> has a 1px top border already.)
+      const own = tag === 'hr' ? { ...c, cls: c.cls.filter((k) => k !== 'border-t') } : c
+      const open = `${pad}<${tag}${attrs(cl ? withPointer(own) : own, { ...idAttr, ...cl?.attrs })}`
       if (!node.children.length && !opts.prepend) return `${open} />`
       const bleed = isBleed(node, parent, parentBleed, ctx.root !== 'overlay')
       const inLink = insideLink || !!node.link
@@ -610,8 +642,18 @@ function lastSegment(name: string): string {
 }
 
 // ponytail: heading levels by font size; semantic hints from layer names can refine this later.
+const textSize = (n: IRText) => Math.max(...n.spans.map((s) => s.style.size))
+
 function textTag(node: IRText, ctx: RenderContext): string {
   if (node === ctx.h1) return 'h1'
-  const size = Math.max(...node.spans.map((s) => s.style.size))
-  return size >= 32 ? 'h2' : size >= 24 ? 'h3' : 'p'
+  const size = textSize(node)
+  if (size < 24) return 'p'
+  // No level is skipped: without a 32px+ heading on the page, 24px+ ones are the h2s.
+  return size >= 32 || !ctx.bigHeadings ? 'h2' : 'h3'
+}
+
+// Whether the page has a 32px+ text besides its h1.
+export function hasBigHeadings(root: IRNode, h1: IRText | null): boolean {
+  const walk = (n: IRNode): boolean => (n.kind === 'text' ? n !== h1 && textSize(n) >= 32 : childNodes(n).some(walk))
+  return walk(root)
 }

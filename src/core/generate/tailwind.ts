@@ -58,6 +58,21 @@ export function fontToken(family: string): string {
 
 // ---------- node ----------
 
+// A line drawn as a thin filled box (1-2px high, much wider than high).
+export function isRule(n: IRNode): n is IRBox {
+  if (n.kind !== 'box' || n.children.length || n.link || n.hover || n.press || n.sizing.v === 'fill') return false
+  const { fills = [], border, radius, shadows } = n.style
+  return (
+    fills.length === 1 &&
+    fills[0].type === 'solid' &&
+    !border &&
+    !radius &&
+    !shadows &&
+    n.height <= 2 &&
+    n.width >= Math.max(16, 8 * n.height)
+  )
+}
+
 const same = (a: number, b: number) => Math.abs(a - b) < 0.5
 // Edges: designs often sit half a pixel off (x = 0.5 in a 375 frame); that is still the edge.
 const near = (a: number, b: number) => Math.abs(a - b) <= 1

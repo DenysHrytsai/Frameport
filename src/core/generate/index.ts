@@ -238,7 +238,7 @@ export function generateProject(
   const bodyToken = body && fontToken(body.family)
 
   // Two passes over the same files: first count repeated blocks, then render with components.
-  const registry: Registry = { mode: 'collect', groups: new Map() }
+  const registry: Registry = { mode: 'collect', groups: new Map(), parentOf: new Map(), lists: new Set() }
   renderFiles(pages, overlays, shell, { assets, warnings: [], registry, links, bodyFont: bodyToken })
   nameGroups(registry)
   registry.mode = 'render'

@@ -12,6 +12,7 @@ import {
   fillTemplate,
   finalizeGroup,
   type Group,
+  hasBigHeadings,
   largestText,
   type NodeOptions,
   type Registry,
@@ -249,6 +250,7 @@ export function detectShell(pages: IRPage[], assets: Record<string, string>): Sh
 // ---------- shared helpers ----------
 
 function context(base: Base, root: RenderContext['root'], page: IRNode | null, bps = ['']): RenderContext {
+  const h1 = page ? largestText(page) : null
   return {
     bps,
     assets: base.assets,
@@ -256,7 +258,8 @@ function context(base: Base, root: RenderContext['root'], page: IRNode | null, b
     warnings: base.warnings,
     registry: base.registry,
     root,
-    h1: page ? largestText(page) : null,
+    h1,
+    bigHeadings: page ? hasBigHeadings(page, h1) : true,
     anchors: page ? anchorsFor(page, base.links.targets) : new Map(),
     pageAnchors: base.links.anchors,
     merged: base.links.merged,
@@ -541,6 +544,30 @@ export function nameGroups(registry: Registry) {
     if (g.instances.length < 2) continue
     g.name = uniqueName(groupName(g.nodes), used)
     finalizeGroup(g)
+  }
+  markLists(registry)
+}
+
+const MIN_LIST = 3 // two cards side by side are a pair, not a list
+
+// Lists: a box whose children are all copies of one component (three or more, on some page) becomes a <ul>, and
+// that component's root an <li>, when every copy of it sits in such a list. Not a page, overlay or
+// section root (their tag is set), not linked copies (the link would have to sit inside the <li>).
+function markLists(registry: Registry) {
+  const { parentOf, lists } = registry
+  const isRoot = (box: IRNode) => {
+    const up = parentOf.get(box)
+    return !up || !parentOf.get(up)
+  }
+  for (const g of registry.groups.values()) {
+    if (!g.name || g.nodes.some((n) => n.link)) continue
+    const parents = new Set(g.nodes.map((n) => parentOf.get(n)))
+    const items = (p: IRBox) => p.children.filter((c) => !c.absolute)
+    const listed = [...parents].every((p) => p && !p.link && !isRoot(p) && items(p).every((c) => g.nodes.includes(c)))
+    // The same list may hold fewer items on another page.
+    if (!listed || Math.max(...[...parents].map((p) => items(p!).length)) < MIN_LIST) continue
+    g.listItem = true
+    for (const p of parents) lists.add(p!)
   }
 }
 

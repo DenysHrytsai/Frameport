@@ -757,3 +757,43 @@ test('text styles from Figma: text-<style> classes and @theme size, line height,
   assert.match(mixed, /text-\[32px\][^"]*lg:text-\[64px\]/)
   assert.ok(!mixed.includes('text-heading-h1'), mixed)
 })
+
+test('semantics: a divider line is an <hr>, copies of one block in a row a list, heading levels skip none', () => {
+  const member = (name: string): IRBox => ({
+    ...root([
+      { ...text(name, 18), name: 'Member / Name' },
+      { ...text(`${name} plays`, 14), name: 'Member / Role' },
+    ]),
+    id: name,
+    name: `Member / ${name}`,
+    component: `Member / ${name}`,
+    width: 300,
+    height: 80,
+  })
+  const members: IRBox = {
+    ...root([member('Ann'), member('Bo'), member('Cy')]),
+    id: 'members',
+    name: 'Members',
+    layout: { direction: 'row', gap: 24, wrap: false, padding: [0, 0, 0, 0], justify: 'start', align: 'start' },
+  }
+  const line: IRBox = {
+    ...root([]),
+    id: 'line',
+    name: 'Divider',
+    width: 960,
+    height: 1,
+    style: { fills: [{ type: 'solid', color: '#d7d7d2' }] },
+  }
+  const team: IRBox = { ...root([text('Team', 24), line, members]), id: 'team', name: 'Team' }
+  const { files } = generateProject({ pages: [page('/', 'desktop', [text('Title', 64), team])], warnings: [] }, {}, 'band')
+  const vue = Object.entries(files)
+    .filter(([p]) => p.endsWith('.vue'))
+    .map(([, v]) => v)
+    .join('\n')
+
+  assert.match(vue, /<hr class="[^"]*border-\[#d7d7d2\]/)
+  assert.match(vue, /<ul class="[^"]*">\s*<UiMember /)
+  assert.match(files['app/components/ui/Member.vue'], /<template>\s*<li[\s>][\s\S]*<\/li>\s*<\/template>/)
+  // No 32px+ heading below the h1: the 24px one is an h2, not an h3.
+  assert.match(vue, /<h2 [^>]*>Team<\/h2>/)
+})

@@ -47,6 +47,9 @@ and versions follow [Semantic Versioning](https://semver.org/).
   `bg-surface`, `border-line`; `white`/`black` are Tailwind's own). The most used font is the page font
   (`--font-sans`) and needs no class. Full-width padding is a `px-page-24/1440` utility instead of a long
   arbitrary value.
+- Semantic markup: a thin line drawn as a rectangle is an `<hr>`; a row or grid of three or more copies of
+  one block is a `<ul>` with the block's root as `<li>`; heading levels skip none (without 32px+ headings
+  below the `<h1>`, 24px ones are `<h2>`).
 - Shared layout: a header or footer that differs between pages by a layer or two (the current menu item's
   underline, a cart count) still goes into the layout, with those layers shown on their pages only
   (`v-if` on the route). Narrow designs' own headers (a burger bar) join the layout too.

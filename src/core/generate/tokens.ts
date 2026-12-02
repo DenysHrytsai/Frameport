@@ -4,6 +4,7 @@
 
 import type { IRDocument, IRNode, IRTextStyle } from '../ir.ts'
 import { slugify } from '../slug.ts'
+import { isRule } from './tailwind.ts'
 
 // "Colors/Brand/Primary 500" -> "brand-primary-500": the group word "color(s)" says nothing in --color-*.
 export function colorName(figmaName: string): string {
@@ -19,7 +20,9 @@ type Role = 'text' | 'fill' | 'border'
 
 // Every place a color can come from a token, including hover/press variants.
 function colored(n: IRNode, visit: (c: Colored, set: (name: string) => void, role: Role) => void) {
-  for (const p of n.style.fills ?? []) if (p.type === 'solid') visit(p, (name) => (p.name = name), 'fill')
+  // (A divider line is drawn as a border: generate/vue.ts.)
+  const fill: Role = isRule(n) ? 'border' : 'fill'
+  for (const p of n.style.fills ?? []) if (p.type === 'solid') visit(p, (name) => (p.name = name), fill)
   const border = n.style.border
   if (border) visit(border, (name) => (border.name = name), 'border')
   if (n.kind === 'text') {
