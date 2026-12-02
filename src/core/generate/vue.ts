@@ -32,6 +32,7 @@ export interface RenderContext extends ClassContext {
   usesOverlay: boolean // this file opens or closes overlays
   timers?: string[] // script of the prototype's "After delay" timers in this file
   swaps?: Map<string, { variant: string; node: IRNode }> // layer id -> what a hover/press look shows instead (text, icon)
+  nestedHover?: Set<string> // hover/press layers inside another one: their own named group
   replace: Map<string, Replacement> // node id -> renders instead of the node (a field's control)
   shownOn?: Map<string, string[]> // node id -> routes: a layout layer drawn on some pages only
   registry?: Registry // reusable components (absent while rendering a component's own template)
@@ -591,6 +592,9 @@ function stateClasses(node: IRBox, parent: IRBox | null, ctx: RenderContext, par
     ...(n.kind === 'text' && n.spans.length ? textClasses(n.spans[0].style, false) : []),
   ]
   const add = (id: string, cls: string[]) => ctx.extra.set(id, [...new Set([...(ctx.extra.get(id) ?? []), ...cls])])
+  // A button inside a hoverable card: its layers follow the button only (group/button), while the
+  // card's look uses the plain group. Plain group-hover: would react to any hovered ancestor.
+  const group = ctx.nestedHover?.has(node.id) ? `/${slugify(lastSegment(node.name)) || 'item'}` : ''
   let inner = false
   for (const [state, prefix] of [
     [node.hover, 'hover'],
@@ -601,7 +605,7 @@ function stateClasses(node: IRBox, parent: IRBox | null, ctx: RenderContext, par
     const timing = animated ? ['transition', `duration-[${state.duration ?? 0}ms]`, ...(state.easing ? [easeClass(state.easing)] : [])] : []
     const pair = (a: IRNode, b: IRNode, pa: IRBox | null, pb: IRBox | null, root: boolean) => {
       const before = own(a, pa, root && parentBleed)
-      const variant = root ? prefix : `group-${prefix}`
+      const variant = root ? prefix : `group-${prefix}${group}`
       const diff = mergeClasses(before, own(b, pb, root && parentBleed), variant).slice(before.length)
       if (diff.length) {
         // A delay in the hover look holds the change; the plain one holds the way back.
@@ -619,6 +623,10 @@ function stateClasses(node: IRBox, parent: IRBox | null, ctx: RenderContext, par
         ctx.swaps.set(a.id, { variant, node: b })
         if (!root) inner = true
       }
+      if (!root && a.kind === 'box' && (a.hover || a.press)) {
+        ctx.nestedHover ??= new Set()
+        ctx.nestedHover.add(a.id)
+      }
       if (a.kind === 'box' && b.kind === 'box')
         a.children.forEach((c, i) => {
           const d = b.children[i]
@@ -627,7 +635,7 @@ function stateClasses(node: IRBox, parent: IRBox | null, ctx: RenderContext, par
     }
     pair(node, state.node, parent, parent, true)
   }
-  if (inner) add(node.id, ['group'])
+  if (inner) add(node.id, [`group${group}`])
 }
 
 const plainText = (n: IRText) => n.spans.map((s) => s.text).join('')

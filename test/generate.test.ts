@@ -909,3 +909,35 @@ test('a hover look with other words or another icon shows them in place', () => 
   assert.match(vue, /<img src="\/icons\/plus.svg" alt="" class="[^"]*hidden group-hover:block" \/>/)
   assert.match(vue, /class="[^"]*\bgroup\b/)
 })
+
+test('a hoverable button inside a hoverable card reacts to its own hover only', () => {
+  const colored = (t: IRText, color: string, id: string): IRText => ({
+    ...t,
+    id,
+    spans: [{ ...t.spans[0], style: { ...t.spans[0].style, color } }],
+  })
+  const box = (id: string, name: string, children: IRBox['children'], fill: string): IRBox => ({
+    ...root(children),
+    id,
+    name,
+    width: 300,
+    height: 120,
+    style: { fills: [{ type: 'solid', color: fill }] },
+  })
+  const button = (label: string, id: string): IRBox => box(id, 'Button', [colored(text('Buy', 16), label, `${id}-label`)], '#000000')
+  const btn: IRBox = { ...button('#ffffff', 'btn'), hover: { node: button('#ff0000', 'btn-h') } }
+  const card = (title: string, fill: string, inner: IRBox, id: string) =>
+    box(id, 'Card', [colored(text('Shirt', 24), title, `${id}-title`), inner], fill)
+  const cardBox: IRBox = {
+    ...card('#111111', '#eeeeee', btn, 'card'),
+    hover: { node: card('#0000ff', '#dddddd', button('#ffffff', 'btn2'), 'card-h') },
+  }
+  const { files } = generateProject({ pages: [page('/', 'desktop', [text('Title', 64), cardBox])], warnings: [] }, {}, 'shop')
+  const vue = Object.values(files).join('\n')
+
+  assert.match(vue, /class="[^"]*hover:bg-\[#dddddd\][^"]*\bgroup\b/) // the card
+  assert.match(vue, /group-hover:text-\[#0000ff\][^>]*>Shirt/) // its title follows the card
+  assert.match(vue, /class="[^"]*\bgroup\/button\b/) // the button: a named group
+  assert.match(vue, /group-hover\/button:text-\[#ff0000\][^>]*>Buy/) // its label follows the button only
+  assert.doesNotMatch(vue, /group-hover:text-\[#ff0000\]/)
+})

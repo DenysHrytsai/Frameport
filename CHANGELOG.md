@@ -56,6 +56,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
   `npm run lint`, `npm run typecheck` and `npm run format`. Its code passes the first two as generated;
   attributes are in Vue's usual order (listeners last, props hyphenated) and stay on one line.
   CI lints and typechecks a generated project.
+- A hoverable component inside another one (a button on a card) reacts to its own hover only
+  (a named group, `group/button`); hovering the card no longer changes the button.
 - Spring easings (Gentle, Quick, Bouncy, Slow, custom springs) are drawn as CSS `linear()` curves in
   `@theme` (`ease-bouncy`), so a bouncy transition still overshoots; they were `ease-out` before.
 - A hover or pressed variant with other words or another icon in a layer shows them in its place.
