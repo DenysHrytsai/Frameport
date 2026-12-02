@@ -171,7 +171,8 @@ export function fillTemplate(g: Group): string {
 function componentUsage(g: Group, values: string[], placement: string[], pad: string): string {
   const props: Attrs = {}
   g.propNames!.forEach((name, i) => {
-    if (name) props[name] = values[i]
+    // Attributes are written hyphenated in templates: productDescription -> product-description.
+    if (name) props[name.replace(/[A-Z]/g, (m) => `-${m.toLowerCase()}`)] = values[i]
   })
   return `${pad}<${componentTag('Ui', g.name!)}${attrs({ cls: placement }, props)} />`
 }

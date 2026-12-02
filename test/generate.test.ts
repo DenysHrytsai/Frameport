@@ -94,10 +94,14 @@ test('generates a Nuxt project with pages, fonts and headings', () => {
     'app/assets/css/main.css',
     'app/pages/index.vue',
     'app/pages/catalog.vue',
+    'eslint.config.mjs',
+    '.prettierrc.json',
   ]) {
     assert.ok(files[f], `missing ${f}`)
   }
   assert.equal(JSON.parse(files['package.json']).name, 'shop')
+  // The developer's tools: npm run lint / typecheck / format (CI runs the first two on a generated project).
+  assert.deepEqual(Object.keys(JSON.parse(files['package.json']).scripts).slice(-3), ['lint', 'format', 'typecheck'])
   assert.match(files['app/assets/css/main.css'], /--font-manrope: "Manrope", sans-serif;/)
   assert.match(files['nuxt.config.ts'], /family=Manrope:wght@700/)
 
@@ -137,7 +141,7 @@ test('prototype links: NuxtLink, back button, external link', () => {
   ]
 
   assert.match(index, /<NuxtLink to="\/catalog" class="[^"]*cursor-pointer[^"]*">Catalog<\/NuxtLink>/)
-  assert.match(index, /<button type="button" @click="\$router.back\(\)"[^>]*>Back<\/button>/)
+  assert.match(index, /<button type="button"(?: class="[^"]*")? @click="\$router.back\(\)"[^>]*>Back<\/button>/)
   assert.match(index, /<a href="https:\/\/open.spotify.com" target="_blank" rel="noopener noreferrer"[^>]*>Spotify<\/a>/)
 })
 
@@ -149,8 +153,11 @@ test('a clickable box with links inside becomes a click handler, inner links sto
   const section = files['app/components/sections/HomeCard.vue']
   assert.match(files['app/pages/index.vue'], /<SectionsHomeCard \/>/)
 
-  assert.match(section, /<div role="link" tabindex="0" @click="navigateTo\('\/product'\)" @keydown.enter="navigateTo\('\/product'\)"/)
-  assert.match(section, /<NuxtLink to="\/more" @click.stop class=/)
+  assert.match(
+    section,
+    /<div role="link" tabindex="0"(?: class="[^"]*")? @click="navigateTo\('\/product'\)" @keydown.enter="navigateTo\('\/product'\)"/,
+  )
+  assert.match(section, /<NuxtLink to="\/more" class="[^"]*" @click.stop/)
   assert.ok(!/<NuxtLink to="\/product"/.test(section))
 })
 
@@ -176,7 +183,7 @@ test('overlays: page opens, overlay closes or swaps, Esc and backdrop close', ()
 
   // Shared state: any page, section or overlay can open and close overlays.
   assert.match(index, /const overlay = useState<string \| null>\('overlay', \(\) => null\)/)
-  assert.match(index, /<button type="button" @click="overlay = 'Menu'"/)
+  assert.match(index, /<button type="button"(?: class="[^"]*")? @click="overlay = 'Menu'"/)
 
   // Every overlay is mounted once, in app.vue, and closes on navigation.
   const app = files['app/app.vue']
@@ -187,7 +194,7 @@ test('overlays: page opens, overlay closes or swaps, Esc and backdrop close', ()
   const menu = files['app/components/overlays/Menu.vue']
   assert.match(menu, /<Teleport to="body">/)
   assert.match(menu, /items-start justify-end/) // top-right
-  assert.match(menu, /aria-hidden="true" @click="close\(\)" class="absolute inset-0 bg-\[#00000080\]"/)
+  assert.match(menu, /aria-hidden="true" class="absolute inset-0 bg-\[#00000080\]" @click="close\(\)"/)
   assert.match(menu, /@click="overlay = null"/)
   assert.match(menu, /@click="overlay = 'Cart'"/)
   assert.match(menu, /e.key === 'Escape'/)
@@ -375,8 +382,8 @@ test('variant switch: one v-if branch per state, clicks set the state', () => {
   ]
 
   assert.match(index, /const state1 = ref\(0\)/)
-  assert.match(index, /<template v-if="state1 === 0">\s*<button type="button" @click="state1 = 1"/)
-  assert.match(index, /<template v-else-if="state1 === 1">\s*<button type="button" @click="state1 = 0"/)
+  assert.match(index, /<template v-if="state1 === 0">\s*<button type="button"(?: class="[^"]*")? @click="state1 = 1"/)
+  assert.match(index, /<template v-else-if="state1 === 1">\s*<button type="button"(?: class="[^"]*")? @click="state1 = 0"/)
 })
 
 test('scroll to: anchor link and an id on the target', () => {
@@ -387,7 +394,7 @@ test('scroll to: anchor link and an id on the target', () => {
   ]
 
   // Scrolls like the prototype, without changing the address.
-  assert.match(index, /<a href="#music" @click.prevent="scrollToSection\(\$router, 'music'\)" class="[^"]*cursor-pointer[^"]*">Listen<\/a>/)
+  assert.match(index, /<a href="#music" class="[^"]*cursor-pointer[^"]*" @click.prevent="scrollToSection\(\$router, 'music'\)">Listen<\/a>/)
   assert.match(index, /<div id="music" class=/)
 })
 
@@ -526,7 +533,7 @@ test('scroll: notation links a menu overlay to a section of the page; the menu h
 
   assert.match(
     files['app/components/overlays/Menu.vue'],
-    /<a href="\/#features" @click.prevent="overlay = null; scrollToSection\(\$router, 'features', '\/'\)"[^>]*>Features<\/a>/,
+    /<a href="\/#features"(?: class="[^"]*")? @click.prevent="overlay = null; scrollToSection\(\$router, 'features', '\/'\)"[^>]*>Features<\/a>/,
   )
   assert.match(files['app/utils/scrollToSection.ts'], /scrollIntoView\(\{ behavior: 'smooth' \}\)/)
   assert.match(files['app/components/overlays/Menu.vue'], /role="dialog"[^>]*class="[^"]*lg:hidden/)

@@ -52,6 +52,10 @@ and versions follow [Semantic Versioning](https://semver.org/).
   below the `<h1>`, 24px ones are `<h2>`).
 - Names: a section doesn't repeat its page's words (`Cart`, not `CartCart`); layers Figma named itself
   (`Frame 12`) give a plain name (`Card`, `CartSection`); a text prop named after one copy's text is `text`.
+- The exported project comes with ESLint (`@nuxt/eslint`) and Prettier (with the Tailwind class sorter):
+  `npm run lint`, `npm run typecheck` and `npm run format`. Its code passes the first two as generated;
+  attributes are in Vue's usual order (listeners last, props hyphenated) and stay on one line.
+  CI lints and typechecks a generated project.
 - Shared layout: a header or footer that differs between pages by a layer or two (the current menu item's
   underline, a cart count) still goes into the layout, with those layers shown on their pages only
   (`v-if` on the route). Narrow designs' own headers (a burger bar) join the layout too.

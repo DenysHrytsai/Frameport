@@ -37,7 +37,15 @@ const VERSIONS = {
   'vue-router': '^5.5.1',
   tailwindcss: '^4.3.5',
   '@tailwindcss/vite': '^4.3.5',
+  '@nuxt/eslint': '^1.17.0',
+  eslint: '^10.16.0',
+  'eslint-config-prettier': '^10.1.9',
+  prettier: '^3.10.1',
+  'prettier-plugin-tailwindcss': '^0.8.1',
+  typescript: '^5.9.3', // vue-tsc needs the TypeScript 5 API
+  'vue-tsc': '^3.3.14',
 }
+const { nuxt, vue, 'vue-router': vueRouter, ...DEV_VERSIONS } = VERSIONS // the rest are dev tools
 
 export interface FontUsage {
   family: string
@@ -51,6 +59,11 @@ export interface FontUsage {
 export const bodyFont = (fonts: FontUsage[]) => fonts.reduce<FontUsage | undefined>((a, f) => (!a || f.uses > a.uses ? f : a), undefined)
 
 const json = (v: unknown) => `${JSON.stringify(v, null, 2)}\n`
+// { rel: 'preconnect', href: '…' }: a flat object as code, the way Prettier writes it.
+const jsObject = (o: Record<string, string>) =>
+  `{ ${Object.entries(o)
+    .map(([k, v]) => `${/^[a-z]\w*$/i.test(k) ? k : `'${k}'`}: '${v.replace(/'/g, "'")}'`)
+    .join(', ')} }`
 
 // One stylesheet per family: an unknown (non-Google) family then fails alone.
 export function googleFontUrl(f: FontUsage): string {
@@ -135,9 +148,12 @@ export function projectFiles(
         generate: 'nuxt generate',
         preview: 'nuxt preview',
         postinstall: 'nuxt prepare',
+        lint: 'eslint .',
+        format: 'prettier --write .',
+        typecheck: 'nuxt typecheck',
       },
-      dependencies: { nuxt: VERSIONS.nuxt, vue: VERSIONS.vue, 'vue-router': VERSIONS['vue-router'] },
-      devDependencies: { tailwindcss: VERSIONS.tailwindcss, '@tailwindcss/vite': VERSIONS['@tailwindcss/vite'] },
+      dependencies: { nuxt, vue, 'vue-router': vueRouter },
+      devDependencies: DEV_VERSIONS,
     }),
 
     'nuxt.config.ts': [
@@ -146,12 +162,32 @@ export function projectFiles(
       'export default defineNuxtConfig({',
       "  compatibilityDate: '2026-11-17',",
       '  devtools: { enabled: true },',
+      "  modules: ['@nuxt/eslint'],",
       "  css: ['~/assets/css/main.css'],",
       '  vite: { plugins: [tailwindcss()] },',
-      `  app: { head: { link: ${JSON.stringify(head, null, 2).replace(/\n/g, '\n  ')} } },`,
+      ...(head.length
+        ? ['  app: {', '    head: {', '      link: [', ...head.map((l) => `        ${jsObject(l)},`), '      ],', '    },', '  },']
+        : []),
       '})',
       '',
     ].join('\n'),
+
+    // Formatting is Prettier's job: eslint-config-prettier turns off the rules that disagree with it.
+    'eslint.config.mjs': [
+      "import prettier from 'eslint-config-prettier/flat'",
+      "import withNuxt from './.nuxt/eslint.config.mjs'",
+      '',
+      'export default withNuxt(prettier)',
+      '',
+    ].join('\n'),
+
+    '.prettierrc.json': json({
+      semi: false,
+      singleQuote: true,
+      printWidth: 120,
+      plugins: ['prettier-plugin-tailwindcss'],
+      tailwindStylesheet: './app/assets/css/main.css',
+    }),
 
     'tsconfig.json': json({
       files: [],
@@ -212,6 +248,8 @@ export function projectFiles(
       '```',
       '',
       'Stack: Nuxt 4, TypeScript, Tailwind CSS v4.',
+      '',
+      '`npm run lint` (ESLint), `npm run typecheck`, `npm run format` (Prettier, Tailwind classes in their usual order).',
       '',
       '- `app/pages/` — one page per Figma frame (file-based routing)',
       '- `app/layouts/default.vue` — header and footer shared by the pages',

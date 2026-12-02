@@ -13,11 +13,19 @@ export function escapeText(s: string): string {
 }
 
 // Attribute values are never interpolated, so braces stay (directive expressions need them).
-export const escapeAttr = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+// Line breaks as &#10;: an attribute stays on one line (Vue decodes it back to "\n").
+export const escapeAttr = (s: string) =>
+  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/\r?\n/g, '&#10;')
 
 export function attrs(c: Classes, extra: Attrs = {}): string {
-  const list = Object.entries(extra).map(([k, v]) => (v === null ? k : `${k}="${escapeAttr(v)}"`))
-  if (c.cls.length) list.push(`class="${c.cls.join(' ')}"`)
+  const attr = ([k, v]: [string, string | null]) => (v === null ? k : `${k}="${escapeAttr(v)}"`)
+  const all = Object.entries(extra)
+  // Vue's usual order (vue/attributes-order): event listeners after the other attributes.
+  const list = [
+    ...all.filter(([k]) => !k.startsWith('@')).map(attr),
+    ...(c.cls.length ? [`class="${c.cls.join(' ')}"`] : []),
+    ...all.filter(([k]) => k.startsWith('@')).map(attr),
+  ]
   return list.length ? ` ${list.join(' ')}` : ''
 }
 
