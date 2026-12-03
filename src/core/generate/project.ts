@@ -53,7 +53,12 @@ export interface FontUsage {
   italicWeights: Set<number>
   layer?: { id: string; name: string } // first text layer using it, for warnings
   uses: number // text runs set in it
+  symbols?: string // characters Google's subsets may leave out (arrows, math): loaded with text=
 }
+
+// ponytail: symbol blocks (U+2070-U+2DFF) asked for by text=, whether or not a subset has them;
+// a character the font itself lacks still shows in a fallback font.
+export const isSymbol = (ch: string) => ch.codePointAt(0)! >= 0x2070 && ch.codePointAt(0)! < 0x2e00
 
 // The font most of the text is set in: the page's own (--font-sans), so texts need no class for it.
 export const bodyFont = (fonts: FontUsage[]) => fonts.reduce<FontUsage | undefined>((a, f) => (!a || f.uses > a.uses ? f : a), undefined)
@@ -75,6 +80,13 @@ export function googleFontUrl(f: FontUsage): string {
     : `wght@${normal.join(';')}`
   return `https://fonts.googleapis.com/css2?family=${family}:${axes}&display=swap`
 }
+
+// The family's stylesheets: its symbols (a face for just those characters), then the font. First,
+// so a browser that gets no unicode-range for it (an old one) lets the full font win.
+const googleFontUrls = (f: FontUsage) => [
+  ...(f.symbols ? [`${googleFontUrl(f)}&text=${encodeURIComponent(f.symbols)}`] : []),
+  googleFontUrl(f),
+]
 
 // Every weight/style of a font that isn't on Google Fonts, as a file the project expects.
 function fontFaces(f: FontUsage): { weight: number; italic: boolean; file: string }[] {
@@ -129,7 +141,7 @@ export function projectFiles(
   const body = bodyFont(fonts)
   const google = fonts.filter((f) => fontSource(f.family) === 'google')
   const local = fonts.filter((f) => fontSource(f.family) === 'files')
-  const fontLinks = google.map((f) => ({ rel: 'stylesheet', href: googleFontUrl(f) }))
+  const fontLinks = google.flatMap(googleFontUrls).map((href) => ({ rel: 'stylesheet', href }))
   const head = google.length
     ? [
         { rel: 'preconnect', href: 'https://fonts.googleapis.com' },

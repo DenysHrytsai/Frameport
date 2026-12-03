@@ -29,3 +29,11 @@ test('field names become camelCase', () => {
   assert.equal(fieldName('delivery-city'), 'deliveryCity')
   assert.equal(fieldName("Ім'я"), 'imia')
 })
+
+test('validation rules (older notation) are left out without a warning', () => {
+  assert.deepEqual(parseNotation('input:phone [required, tel]'), {
+    role: { type: 'field', control: 'input', name: 'phone', inputType: 'tel' },
+    problems: [],
+  })
+  assert.deepEqual(parseNotation('input:name [required, min=2]').problems, [])
+})

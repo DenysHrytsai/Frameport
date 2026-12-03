@@ -15,7 +15,7 @@ import {
   renderPage,
   type Shell,
 } from './files.ts'
-import { bodyFont, type FontUsage, projectFiles } from './project.ts'
+import { bodyFont, type FontUsage, isSymbol, projectFiles } from './project.ts'
 import { pairPages, type ResponsivePage, widest } from './responsive.ts'
 import { springTheme } from './spring.ts'
 import { fontToken } from './tailwind.ts'
@@ -166,8 +166,19 @@ const SCROLL_HELPER = [
 // plain wrapper around the sections.
 const asPage = (p: IRPage): IRPage => ({
   ...p,
-  root: fullWidthSections(unwrapBody(stackPage({ ...p.root, sizing: { ...p.root.sizing, h: 'fixed' } }))),
+  root: headerFirst(fullWidthSections(unwrapBody(stackPage({ ...p.root, sizing: { ...p.root.sizing, h: 'fixed' } })))),
 })
+
+// A header pinned to the top of the screen ("Fix position when scrolling") is listed last by
+// Figma; first, it is found as the header the pages share (layout). It stays fixed: order
+// doesn't change where it's drawn.
+export function headerFirst(root: IRBox): IRBox {
+  const pinned = root.children.findIndex((c) => c.fixed && c.absolute && Math.abs(c.y) <= 1 && c.x <= 1 && c.x + c.width >= root.width - 1)
+  if (pinned <= 0) return root
+  const children = [...root.children]
+  children.unshift(...children.splice(pinned, 1))
+  return { ...root, children }
+}
 
 // The tallest header that stays on screen ("Fix position when scrolling", first block of a page).
 function stickyHeader(pages: ResponsivePage[]): number {
@@ -191,7 +202,8 @@ export function collectFonts(roots: IRNode[]): FontUsage[] {
   const walk = (n: IRNode) => {
     childNodes(n).forEach(walk)
     if (n.kind !== 'text') return
-    for (const { style } of n.spans) {
+    for (const span of n.spans) {
+      const { style } = span
       const f = fonts.get(style.family) ?? {
         family: style.family,
         weights: new Set<number>(),
@@ -200,6 +212,8 @@ export function collectFonts(roots: IRNode[]): FontUsage[] {
         uses: 0,
       }
       f.uses++
+      const symbols = [...span.text].filter(isSymbol)
+      if (symbols.length) f.symbols = [...new Set([...(f.symbols ?? ''), ...symbols])].sort().join('')
       fonts.set(style.family, f)
       ;(style.italic ? f.italicWeights : f.weights).add(style.weight)
     }

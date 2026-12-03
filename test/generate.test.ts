@@ -268,6 +268,78 @@ test('a header that differs by an "active" mark joins the layout, the mark shown
   }
 })
 
+test('a header whose link to the page itself is dropped on that page is still the shared header', () => {
+  // The logo links home except on the home page; the cart links to the cart except on the cart page.
+  const link = (route: string, to: string) => (route === to ? {} : { link: { type: 'page' as const, route: to } })
+  const header = (route: string): IRBox => {
+    const id = Math.random().toString()
+    return {
+      ...root([
+        { ...text('Logo', 20), id: `${id}l`, ...link(route, '/') },
+        { ...text('Catalog', 16), id: `${id}c`, ...link(route, '/catalog') },
+        { ...text('Cart', 16), id: `${id}k`, ...link(route, '/cart') },
+      ]),
+      id,
+      name: 'Navigation',
+      height: 64,
+    }
+  }
+  const doc: IRDocument = {
+    pages: ['/', '/catalog', '/cart'].map((r) => page(r, 'desktop', [header(r), text(`Body ${r}`, 64)])),
+    warnings: [],
+  }
+  const { files } = generateProject(doc, {}, 'shop')
+  const layout = files['app/layouts/default.vue']
+  assert.ok(layout, Object.keys(files).join(', '))
+  for (const to of ['/', '/catalog', '/cart']) assert.match(layout, new RegExp(`<NuxtLink to="${to}"`))
+  assert.ok(!layout.includes('v-if'), layout)
+  assert.ok(!files['app/pages/cart.vue'].includes('Logo'))
+})
+
+test('a header pinned to the top (Figma lists it last) is the shared header', () => {
+  const header = (): IRBox => {
+    const id = Math.random().toString()
+    return {
+      ...root([{ ...text('Menu', 16), id: `${id}m`, absolute: true }]),
+      id,
+      name: 'Header',
+      width: 390,
+      height: 80,
+      absolute: true,
+      fixed: true,
+      layout: undefined,
+    }
+  }
+  const mobile = (route: string) => {
+    const p = page(route, 'mobile', [text(`Body ${route}`, 32), header()])
+    p.root.width = 390
+    return p
+  }
+  const { files } = generateProject({ pages: [mobile('/'), mobile('/catalog')], warnings: [] }, {}, 'shop')
+  const layout = files['app/layouts/default.vue']
+  assert.ok(layout, Object.keys(files).join(', '))
+  assert.match(layout, /<header class="[^"]*fixed[^"]*">[\s\S]*>Menu</)
+  assert.ok(!files['app/pages/index.vue'].includes('Menu'))
+})
+
+test('an inside border takes its width from the padding: the box keeps its designed size', () => {
+  const button: IRBox = {
+    ...root([text('Add to cart', 24)]),
+    id: 'button',
+    name: 'Button',
+    width: 300,
+    height: 56,
+    sizing: { h: 'fixed', v: 'hug' },
+    style: { border: { color: '#000000', width: 2, align: 'inside', dashed: false } },
+    layout: { direction: 'row', gap: 0, wrap: false, padding: [16, 24, 16, 24], justify: 'center', align: 'center' },
+  }
+  const outline: IRBox = { ...button, id: 'outline', style: { border: { ...button.style.border!, align: 'outside' } } }
+  const { files } = generateProject({ pages: [page('/', 'desktop', [button, outline])], warnings: [] }, {}, 'shop')
+  const index = Object.values(files).join('\n')
+  assert.match(index, /class="[^"]*py-\[14px\] px-\[22px\][^"]*border-\[2px\]/)
+  assert.match(index, /class="[^"]*py-4 px-6[^"]*outline-\[2px\]/)
+})
+
 test('repeated blocks become one UI component with props', () => {
   const card = (title: string, price: string, route: string): IRBox => ({
     ...root([
@@ -403,6 +475,13 @@ test('google font url with italics', () => {
     googleFontUrl({ family: 'Open Sans', weights: new Set([700, 400]), italicWeights: new Set([400]), uses: 1 }),
     'https://fonts.googleapis.com/css2?family=Open+Sans:ital,wght@0,400;0,700;1,400&display=swap',
   )
+})
+
+test('symbols Google subsets leave out (arrows) get a stylesheet of their own (text=)', () => {
+  const arrow = text('Back', 16)
+  arrow.spans[0].text = '← Back →'
+  const config = generateProject({ pages: [page('/', 'desktop', [arrow])], warnings: [] }, {}, 'shop').files['nuxt.config.ts']
+  assert.match(config, /family=Manrope:wght@700&display=swap&text=%E2%86%90%E2%86%92' },\s*\{[^}]*family=Manrope:wght@700&display=swap' }/)
 })
 
 test('fonts: Google ones are linked, system ones used as is, others get @font-face and a warning', () => {
@@ -745,12 +824,12 @@ test('text styles from Figma: text-<style> classes and @theme size, line height,
   const css = files['app/assets/css/main.css']
   assert.match(
     css,
-    /--text-heading-h1: 64px;\n {2}--text-heading-h1--line-height: 76\.8px;\n {2}--text-heading-h1--letter-spacing: 0\.02em;\n {2}--text-heading-h1--font-weight: 700;/,
+    /--text-h1: 64px;\n {2}--text-h1--line-height: 76\.8px;\n {2}--text-h1--letter-spacing: 0\.02em;\n {2}--text-h1--font-weight: 700;/,
   )
   const index = files['app/pages/index.vue']
-  // No font-manrope: Manrope is the page font (--font-sans).
+  // The group every style sits in ("Heading/") is dropped. No font-manrope: Manrope is the page font (--font-sans).
   assert.match(index, /<h1 class="[^"]*">Big title<\/h1>/)
-  assert.match(index, /<h1 class="(?![^"]*font-manrope)[^"]*text-heading-h1">/)
+  assert.match(index, /<h1 class="(?![^"]*font-manrope)[^"]*text-h1">/)
   assert.match(files['app/assets/css/main.css'], /--font-sans: "Manrope", sans-serif;/)
   assert.ok(!/text-\[64px\]|leading-\[76\.8px\]/.test(index), index)
 

@@ -68,5 +68,12 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - Shared layout: a header or footer that differs between pages by a layer or two (the current menu item's
   underline, a cart count) still goes into the layout, with those layers shown on their pages only
   (`v-if` on the route). Narrow designs' own headers (a burger bar) join the layout too.
+  A layer without a link to the page it's on (the logo on the home page) is the same layer; a header
+  fixed to the top, which Figma lists last, is found too.
+- An *Inside* border no longer makes a frame bigger: the padding gives its width back.
+- Text styles drop a group all of them share (`Brand/H1` → `text-h1`).
+- Symbols Google Fonts' subsets leave out (`→`, `←`) come from the design's font (a `text=` stylesheet),
+  not a fallback font.
+- Validation rules in field notation (`[required, min=2]`) are left out without a warning.
 
 - Selecting frames no longer limits the export by itself: turn on "Only the selected frames" in the settings.

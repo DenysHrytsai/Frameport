@@ -52,6 +52,11 @@ adapt.
 - **Groups** only for vector graphics: icons, logos. They become SVG files.
 - **A plain wrapper** around all the sections (`Body`, without fill, border or padding) is
   dropped; its sections become the page's own.
+- **Header and footer**: the first and last sections that most pages share go into one layout.
+  Draw them the same on every page; an "active" look on the current page's menu item, and no
+  link to the page you're on (the logo on the home page, the cart on the cart page), are fine.
+  A link here and none there, on other layers, makes them different headers.
+- **Borders** (*Inside*) don't change a frame's size, as in Figma.
 - **Names** end up in the code: component names, anchors, alt texts. `Hero`, `Product card`,
   `Button / Primary` read well; `Frame 1261153791` doesn't. The panel lists default names.
 
@@ -122,7 +127,8 @@ there are only its instances.
 
 Colors from **color variables** or **color styles** and texts with a **text style** keep their
 names in the code: `Colors/Primary` → `bg-primary`, `Heading/H2` → `text-heading-h2`, defined
-once in `@theme`. Values stay exactly as designed.
+once in `@theme`; a group every style sits in (`Brand/H1`, `Brand/Label`) is left out: `text-h1`.
+Values stay exactly as designed.
 
 Without a variable or style, a color used three times or more is named for what it mostly
 colors: `text-ink` (text), `bg-surface` (backgrounds), `border-line` (borders), numbered by use
@@ -133,7 +139,8 @@ type scale the design doesn't have. The font most of the text uses is the page f
 
 ## Fonts and images
 
-- **Google Fonts** are linked. Other fonts get `@font-face` rules and a list of the files to put
+- **Google Fonts** are linked, with symbols their subsets leave out (`→`, `←`) loaded on their own.
+  Other fonts get `@font-face` rules and a list of the files to put
   into `public/fonts/`; the panel warns about them.
 - **Images** keep their fill mode and *Crop*. Vector layers become SVG files; what lies outside
   the page frame is cut off, as in Figma.

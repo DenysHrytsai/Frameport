@@ -31,6 +31,8 @@ Use Figma's prototype; Frameport turns it into code on its own.
 
 The part in brackets is the input type, the only rule a field takes:
 `email`, `tel`, `url`, `password`, `number`, `date`. Without it the type is `text`.
+Validation rules (`required`, `min=2`…) are the site's logic, not the design's: they are left out
+without a warning.
 
 - `name` becomes the field's `name` attribute: Latin letters, digits, `-`, `_`
   (`delivery-city` → `deliveryCity`).

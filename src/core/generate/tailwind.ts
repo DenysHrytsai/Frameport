@@ -13,7 +13,7 @@
 //  - auto layout: horizontal padding grows to max(pad, (100% - W)/2 + pad)
 //  - absolute children: positioned from the center; full-width layers stretch.
 
-import { childNodes, type IRBox, type IRNode, type IRPaint, type IRStyle, type IRText, type IRTextStyle } from '../ir.ts'
+import { childNodes, type IRBorder, type IRBox, type IRNode, type IRPaint, type IRStyle, type IRText, type IRTextStyle } from '../ir.ts'
 import { springName } from './spring.ts'
 
 // ponytail: a variant switch is rendered as its states (see vue.ts), never as an element itself.
@@ -341,10 +341,20 @@ function layout(box: IRBox, bleed: boolean): string[] {
     if (l.crossGap) out.push(sp(row ? 'gap-y' : 'gap-x', l.crossGap))
   } else if (l.gap > 0) out.push(sp('gap', l.gap))
 
-  out.push(...padding(l.padding, bleed ? box.width : 0))
+  out.push(...padding(innerPadding(l.padding, box.style.border), bleed ? box.width : 0))
   if (l.justify !== 'start') out.push(`justify-${l.justify}`)
   if (!stretches(box)) out.push(`items-${l.align}`) // CSS default is stretch, Figma's is start
   return out
+}
+
+// Figma draws an inside (or center) stroke over the padding; a CSS border takes room of its own.
+// The padding gives the border's width back, so the box keeps its designed size.
+// ponytail: a border wider than its padding still grows the box; absolute children in a
+// bordered frame sit the border's width off (CSS measures from inside the border).
+function innerPadding(pad: [number, number, number, number], b: IRBorder | undefined): [number, number, number, number] {
+  if (!b || b.align === 'outside') return pad
+  const w = typeof b.width === 'number' ? [b.width, b.width, b.width, b.width] : b.width
+  return pad.map((p, i) => Math.max(0, p - w[i])) as [number, number, number, number]
 }
 
 // bleedWidth > 0: horizontal padding grows so the content box stays at the design width, centered.

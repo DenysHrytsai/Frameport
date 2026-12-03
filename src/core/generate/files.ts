@@ -135,9 +135,14 @@ function unite(
   assets: Record<string, string>,
   top = false,
 ): { node: IRNode; marks: Mark[] } | null {
-  if (shape(u, assets, top) !== shape(h, assets, top)) return null
-  const marks: Mark[] = []
+  // Designers drop the link to the page itself (the logo on the home page, the cart on the cart
+  // page): a layer with no link there is the one that links to that page from the others.
+  const toPage = (n: IRNode, routes: string[]) => n.link?.type === 'page' && routes.includes(n.link.route)
   let node = u
+  if (!u.link && toPage(h, before)) node = { ...u, link: h.link }
+  const same = shape(node, assets, top) === shape(!h.link && toPage(u, [route]) ? { ...h, link: u.link } : h, assets, top)
+  if (!same) return null
+  const marks: Mark[] = []
   if (u.kind === 'box' && h.kind === 'box') {
     const kids: IRNode[] = []
     const [uc, hc] = [u.children, h.children]
@@ -161,7 +166,7 @@ function unite(
         i++
       }
     }
-    if (kids.some((k, n) => k !== uc[n]) || kids.length !== uc.length) node = { ...u, children: kids }
+    if (kids.some((k, n) => k !== uc[n]) || kids.length !== uc.length) node = { ...node, children: kids } as IRBox
   }
   const was = shown.get(u)
   if (was) marks.push({ node, routes: [...was, route], changed: false })
@@ -173,7 +178,7 @@ function unite(
 function sharedBlock(pages: IRPage[], at: number, assets: Record<string, string>) {
   const pick = (p: IRPage) => {
     const n = p.root.children.at(at)
-    return n && !n.absolute ? n : undefined
+    return n && (!n.absolute || (at === 0 && n.fixed)) ? n : undefined // (a pinned header: headerFirst)
   }
   // The most common exact version first: the others are compared with it.
   const sigs = pages.map((p) => {

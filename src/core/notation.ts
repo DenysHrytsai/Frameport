@@ -7,6 +7,8 @@ import { transliterate } from './slug.ts'
 // Everything else (links, menus, variants, hover…) comes from the prototype.
 export const TAGS = ['input', 'textarea', 'scroll']
 const TYPES: InputType[] = ['email', 'tel', 'url', 'password', 'number', 'date']
+// Validation (an older notation): the site's own logic, not the design's, so it's left out quietly.
+const VALIDATION = /^(required|optional|(min|max)(length)?(=.*)?|pattern(=.*)?)$/
 
 // Notation has no spaces before the first colon and none right after it,
 // so ordinary names like "Step 1: Contacts" or "Note: draft" are left alone.
@@ -77,7 +79,7 @@ export function parseNotation(layerName: string): Parsed {
     .map((r) => r.trim().toLowerCase())
     .filter(Boolean)) {
     if (TYPES.includes(rule as InputType)) inputType = rule as InputType
-    else {
+    else if (!VALIDATION.test(rule)) {
       const guess = closest(rule, TYPES)
       problems.push(`"${layerName.trim()}": unknown input type "${rule}"${guess ? `, did you mean "${guess}"?` : '.'}`)
     }
