@@ -1,6 +1,6 @@
 // Fetches the bytes behind IR asset keys from Figma and names the files.
 
-import { fnv1a, imageExt } from '../core/hash.ts'
+import { fnv1a, imageExt, sameSvg } from '../core/hash.ts'
 import { childNodes, type IRNode, type IRWarning } from '../core/ir.ts'
 import { titleOf } from '../core/pages.ts'
 import { stripNoopMultiply } from '../core/paint.ts'
@@ -54,6 +54,7 @@ export async function fetchAssets(
   const paths: Record<string, string> = {}
   const files: Record<string, Uint8Array | string> = {}
   const byHash = new Map<string, string>()
+  const svgs: { data: string; path: string }[] = []
 
   let done = 0
   for (const [key, ref] of refs) {
@@ -62,7 +63,8 @@ export async function fetchAssets(
       const { data, ext, dir } = await load(key)
       const hash = fnv1a(data)
       // Same content from different layers -> one file.
-      const existing = byHash.get(hash)
+      // ponytail: linear scan over the SVGs so far, fine for a site's few dozen icons.
+      const existing = byHash.get(hash) ?? (typeof data === 'string' ? svgs.find((s) => sameSvg(s.data, data))?.path : undefined)
       if (existing) {
         paths[key] = existing
         continue
@@ -70,6 +72,7 @@ export async function fetchAssets(
       const path = `/${dir}/${slugify(titleOf(ref.name)) || 'asset'}-${hash}.${ext}`
       files[`public${path}`] = data
       byHash.set(hash, path)
+      if (typeof data === 'string') svgs.push({ data, path })
       paths[key] = path
     } catch (e) {
       warnings.push({
