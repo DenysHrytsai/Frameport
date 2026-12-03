@@ -5,7 +5,7 @@ import { isDefaultName, nameSegments } from '../pages.ts'
 import { pascal, slugify } from '../slug.ts'
 import { type Attrs, attrs, escapeJs, INDENT } from './markup.ts'
 import { alignAll, hiddenClasses, mergeChain, type ResponsivePage, widest } from './responsive.ts'
-import { colorValue, easeClass, nodeClasses, sp } from './tailwind.ts'
+import { clips, colorValue, easeClass, nodeClasses, sp } from './tailwind.ts'
 import {
   addTimer,
   anchorsFor,
@@ -116,9 +116,12 @@ function signature(n: IRNode, assets: Record<string, string>): string {
 }
 
 // A layer's own design, without its children; at the top of a block without its position.
-function shape(n: IRNode, assets: Record<string, string>, top: boolean): string {
-  const { children: _, ...own } = n as IRBox
-  return JSON.stringify(top ? { ...own, x: 0, y: 0 } : own, sameDesign(assets))
+// "Clip content" counts only where it cuts something (it's on by default on new frames).
+// `link: false`: without its link.
+function shape(n: IRNode, assets: Record<string, string>, top: boolean, link = true): string {
+  const { children: _, link: to, ...own } = n as IRBox
+  const style = { ...own.style, clip: clips(n) }
+  return JSON.stringify({ ...own, style, ...(top ? { x: 0, y: 0 } : {}), link: link ? to : undefined }, sameDesign(assets))
 }
 
 type Mark = { node: IRNode; routes: string[]; changed: boolean }
@@ -138,10 +141,9 @@ function unite(
   // Designers drop the link to the page itself (the logo on the home page, the cart on the cart
   // page): a layer with no link there is the one that links to that page from the others.
   const toPage = (n: IRNode, routes: string[]) => n.link?.type === 'page' && routes.includes(n.link.route)
-  let node = u
-  if (!u.link && toPage(h, before)) node = { ...u, link: h.link }
-  const same = shape(node, assets, top) === shape(!h.link && toPage(u, [route]) ? { ...h, link: u.link } : h, assets, top)
-  if (!same) return null
+  const selfLink = (!u.link && toPage(h, before)) || (!h.link && toPage(u, [route]))
+  if (shape(u, assets, top, !selfLink) !== shape(h, assets, top, !selfLink)) return null
+  let node = !u.link && h.link ? { ...u, link: h.link } : u
   const marks: Mark[] = []
   if (u.kind === 'box' && h.kind === 'box') {
     const kids: IRNode[] = []

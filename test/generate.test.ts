@@ -275,9 +275,9 @@ test('a header whose link to the page itself is dropped on that page is still th
     const id = Math.random().toString()
     return {
       ...root([
-        { ...text('Logo', 20), id: `${id}l`, ...link(route, '/') },
-        { ...text('Catalog', 16), id: `${id}c`, ...link(route, '/catalog') },
-        { ...text('Cart', 16), id: `${id}k`, ...link(route, '/cart') },
+        { ...link(route, '/'), ...text('Logo', 20), id: `${id}l` },
+        { ...link(route, '/catalog'), ...text('Catalog', 16), id: `${id}c` },
+        { ...link(route, '/cart'), ...text('Cart', 16), id: `${id}k` },
       ]),
       id,
       name: 'Navigation',
@@ -297,7 +297,8 @@ test('a header whose link to the page itself is dropped on that page is still th
 })
 
 test('a header pinned to the top (Figma lists it last) is the shared header', () => {
-  const header = (): IRBox => {
+  // One copy has "Clip content" on, with nothing to cut: still the same header.
+  const header = (clip: boolean): IRBox => {
     const id = Math.random().toString()
     return {
       ...root([{ ...text('Menu', 16), id: `${id}m`, absolute: true }]),
@@ -308,10 +309,11 @@ test('a header pinned to the top (Figma lists it last) is the shared header', ()
       absolute: true,
       fixed: true,
       layout: undefined,
+      style: clip ? { clip: true } : {},
     }
   }
   const mobile = (route: string) => {
-    const p = page(route, 'mobile', [text(`Body ${route}`, 32), header()])
+    const p = page(route, 'mobile', [text(`Body ${route}`, 32), header(route === '/')])
     p.root.width = 390
     return p
   }
