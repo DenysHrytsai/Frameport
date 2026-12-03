@@ -38,6 +38,7 @@ export interface RenderContext extends ClassContext {
   registry?: Registry // reusable components (absent while rendering a component's own template)
   props?: PropCollector // set while rendering a component template: content becomes props
   bps: string[] // responsive: breakpoint prefix where each design of the page takes over ("" for the base)
+  eager?: Set<string> // images on the first screen of their page (the rest load lazily)
 }
 
 // A layer as drawn in one design of a responsive page (design i of ctx.bps), with its place there.
@@ -552,13 +553,19 @@ export function renderNode(
       const swapUrl = swap && (swap.node.kind === 'image' || swap.node.kind === 'svg') ? ctx.assets[swap.node.asset] : undefined
       const swapTok = swapUrl ? token(ctx, 'attr', 'hoverImage', swapUrl) : null
       const swapSrc: Attrs = swapTok ? { ':src': swapTok } : { src: swapUrl ?? '' }
+      // Photos go through @nuxt/image: WebP in the sizes the designs draw them at, lazy below the
+      // first screen. Icons stay plain <img>.
+      // (A GIF stays as it is: WebP would lose its animation.)
+      const photo = node.kind === 'image' && !/\.(svg|gif)$/.test(url)
+      const tag = photo ? 'NuxtImg' : 'img'
+      const fetch: Attrs = photo ? photoAttrs(node, alts, ctx) : {}
       const imgs = (cls: string[], at: Attrs) =>
         swapUrl
           ? [
-              `<img${attrs({ cls: [...cls, `${swap!.variant}:hidden`] }, { ...at, ...src, ...alt })} />`,
-              `<img${attrs({ cls: [...cls.filter((k) => k !== 'block'), 'hidden', `${swap!.variant}:block`] }, { ...swapSrc, ...alt })} />`,
+              `<${tag}${attrs({ cls: [...cls, `${swap!.variant}:hidden`] }, { ...at, ...src, ...alt, ...fetch })} />`,
+              `<${tag}${attrs({ cls: [...cls.filter((k) => k !== 'block'), 'hidden', `${swap!.variant}:block`] }, { ...swapSrc, ...alt, ...fetch })} />`,
             ]
-          : [`<img${attrs({ cls }, { ...at, ...src, ...alt })} />`]
+          : [`<${tag}${attrs({ cls }, { ...at, ...src, ...alt, ...fetch })} />`]
       if (!node.link)
         return imgs(c.cls, idAttr)
           .map((l) => pad + l)
@@ -579,6 +586,27 @@ export function renderNode(
 
     case 'text':
       return pad + renderText(node, c, ctx, insideLink, idAttr, opts)
+  }
+}
+
+// WebP, `sizes` from the widths the designs draw the image at ("392px lg:520px"; @nuxt/image takes
+// the Tailwind breakpoints), and `loading="lazy"` unless it's on the first screen of its page.
+function photoAttrs(node: IRNode, alts: Alt[], ctx: RenderContext): Attrs {
+  let last = Math.round(node.width)
+  const widths = [`${last}px`]
+  for (const a of alts) {
+    const w = Math.round(a.node.width)
+    if (w !== last) widths.push(`${ctx.bps[a.i]}:${w}px`)
+    last = w
+  }
+  const sizes = widths.join(' ')
+  const loading = [node, ...alts.map((a) => a.node)].some((n) => ctx.eager?.has(n.id)) ? 'eager' : 'lazy'
+  const sizesTok = token(ctx, 'attr', 'sizes', sizes)
+  const loadingTok = token(ctx, 'attr', 'loading', loading)
+  return {
+    format: 'webp',
+    ...(sizesTok ? { ':sizes': sizesTok } : { sizes }),
+    ...(loadingTok ? { ':loading': loadingTok } : loading === 'lazy' ? { loading } : {}),
   }
 }
 

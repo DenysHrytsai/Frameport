@@ -195,6 +195,8 @@
     app.component('NuxtPage', NuxtPage)
     app.component('NuxtLayout', NuxtLayout)
     app.component('ClientOnly', (_, { slots }) => slots.default?.())
+    // @nuxt/image resizes at build time; here the original file is enough.
+    app.component('NuxtImg', (_, { attrs }) => h('img', attrs))
     for (const [path, c] of Object.entries(payload.components)) if (path.startsWith('app/components/')) app.component(c.name, defs[path])
     // Plain links to pages (not NuxtLink) stay inside the preview too.
     document.addEventListener('click', (e) => {

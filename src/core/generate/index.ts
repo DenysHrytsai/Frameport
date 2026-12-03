@@ -230,6 +230,21 @@ function renderFiles(pages: ResponsivePage[], overlays: IROverlay[], shell: Shel
   return files
 }
 
+// Images whose top is on the first screen of their design load at once; the rest load lazily.
+// ponytail: a fixed 900px fold (frames are whole pages, the screen height isn't in the design).
+const FOLD = 900
+export function firstScreen(roots: IRBox[]): Set<string> {
+  const ids = new Set<string>()
+  const walk = (n: IRNode, top: number) => {
+    const y = top + n.y
+    if (y >= FOLD) return
+    if (n.kind === 'image') ids.add(n.id)
+    childNodes(n).forEach((c) => walk(c, y))
+  }
+  for (const r of roots) childNodes(r).forEach((c) => walk(c, 0))
+  return ids
+}
+
 export function generateProject(
   doc: IRDocument,
   assets: Record<string, string>,
@@ -247,6 +262,7 @@ export function generateProject(
   const shell = detectShell(pages.map(widest), assets)
   if (shell) attachNarrowShell(shell, pages, assets)
   const roots = [...pages.flatMap((p) => p.designs.map((d) => d.root)), ...overlays.map((o) => o.root)]
+  const eager = firstScreen(pages.flatMap((p) => p.designs.map((d) => d.root)))
   const links = crossLinks(pages, overlays)
   const fonts = collectFonts(roots)
   const body = bodyFont(fonts)
@@ -254,7 +270,7 @@ export function generateProject(
 
   // Two passes over the same files: first count repeated blocks, then render with components.
   const registry: Registry = { mode: 'collect', groups: new Map(), parentOf: new Map(), lists: new Set() }
-  renderFiles(pages, overlays, shell, { assets, warnings: [], registry, links, bodyFont: bodyToken })
+  renderFiles(pages, overlays, shell, { assets, warnings: [], registry, links, bodyFont: bodyToken, eager })
   nameGroups(registry)
   registry.mode = 'render'
 
@@ -265,7 +281,7 @@ export function generateProject(
   const files: Record<string, string> = {
     ...projectFiles(name, fonts, stickyHeader(pages), colors, textStyles, springTheme(roots, overlays)),
     ...(links.targets.size ? { 'app/utils/scrollToSection.ts': SCROLL_HELPER } : {}),
-    ...renderFiles(pages, overlays, shell, { assets, warnings, registry, links, bodyFont: bodyToken }),
+    ...renderFiles(pages, overlays, shell, { assets, warnings, registry, links, bodyFont: bodyToken, eager }),
   }
   for (const g of registry.groups.values()) {
     if (g.used) files[`app/components/ui/${g.name}.vue`] = renderComponent(g)

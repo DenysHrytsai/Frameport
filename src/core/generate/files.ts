@@ -28,6 +28,7 @@ export interface Base {
   registry: Registry
   links: Links
   bodyFont?: string // font token of the page text (most texts use it)
+  eager?: Set<string> // images on the first screen of their page (the rest load lazily)
 }
 
 // Links that cross files: scroll targets (from any page or overlay) and where overlays can be opened.
@@ -263,6 +264,7 @@ function context(base: Base, root: RenderContext['root'], page: IRNode | null, b
     bps,
     assets: base.assets,
     bodyFont: base.bodyFont,
+    eager: base.eager,
     warnings: base.warnings,
     registry: base.registry,
     root,

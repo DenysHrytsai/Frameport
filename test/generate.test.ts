@@ -132,6 +132,34 @@ test('missing assets become placeholders with a warning', () => {
   assert.match(files['app/pages/index.vue'], /bg-\[#d4d4d8\]/)
 })
 
+test('photos: NuxtImg in WebP, sized from the designs, lazy below the first screen', () => {
+  const photo = (id: string, y: number, width: number) => ({
+    kind: 'image' as const,
+    id,
+    name: id,
+    x: 0,
+    y,
+    width,
+    height: 100,
+    sizing: { h: 'fixed' as const, v: 'fixed' as const },
+    absolute: true,
+    style: {},
+    asset: `image:${id}`,
+    fit: 'cover' as const,
+  })
+  const mobile = page('/', 'mobile', [photo('Hero', 0, 390), photo('Below', 1200, 390)])
+  mobile.root.width = 390
+  const desktop = page('/', 'desktop', [photo('Hero', 0, 520), photo('Below', 1200, 520)])
+  const assets = { 'image:Hero': '/images/hero.png', 'image:Below': '/images/below.png' }
+  const { files } = generateProject({ pages: [mobile, desktop], warnings: [] }, assets, 'shop')
+  const index = files['app/pages/index.vue']
+
+  assert.match(index, /<NuxtImg src="\/images\/hero.png" alt="Hero" format="webp" sizes="390px lg:520px" class=/)
+  assert.match(index, /<NuxtImg src="\/images\/below.png" alt="Below" format="webp" sizes="390px lg:520px" loading="lazy" class=/)
+  assert.match(files['nuxt.config.ts'], /modules: \['@nuxt\/eslint', '@nuxt\/image'\]/)
+  assert.ok(JSON.parse(files['package.json']).dependencies['@nuxt/image'])
+})
+
 test('prototype links: NuxtLink, back button, external link', () => {
   const nav = { ...text('Catalog', 16), link: { type: 'page' as const, route: '/catalog' } }
   const back = { ...text('Back', 16), id: 'back', link: { type: 'back' as const } }

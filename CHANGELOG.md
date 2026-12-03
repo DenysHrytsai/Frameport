@@ -37,6 +37,9 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - Live site preview in the panel: a page's Site view runs the generated project itself (its Vue templates,
   Tailwind classes, scripts and mock data) at each design width, with zoom, working links, overlays and cart.
   The preview loads Google Fonts, so the plugin now asks for access to fonts.googleapis.com and fonts.gstatic.com.
+- Photos go through `@nuxt/image` (`<NuxtImg>`): WebP at quality 85, a `srcset` sized from the widths the designs
+  draw each image at (`sizes="392px lg:520px"`), and `loading="lazy"` below the first 900px of the page.
+  Icons and GIFs stay plain `<img>`; photo backgrounds (`bg-[url()]`) are not optimized yet.
 
 ### Changed
 

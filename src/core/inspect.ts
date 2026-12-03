@@ -114,7 +114,7 @@ export function describeLayer(e: Entry): LayerInfo {
       return { becomes: 'Text', code: `<p>${short(textOf(n), 24)}</p>`, rows: s ? [['Font', `${s.family} ${s.weight}, ${s.size}px`]] : [] }
     }
     case 'image':
-      return { becomes: 'Image', code: '<img src="/images/…">', rows: [['Fit', n.fit]] }
+      return { becomes: 'Image', code: '<NuxtImg src="/images/…" format="webp">', rows: [['Fit', n.fit]] }
     case 'svg':
       return { becomes: 'Icon', code: '<img src="/icons/….svg">', rows: [['Format', 'SVG']] }
     case 'switch':

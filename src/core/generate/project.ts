@@ -37,6 +37,7 @@ const VERSIONS = {
   'vue-router': '^5.5.1',
   tailwindcss: '^4.3.5',
   '@tailwindcss/vite': '^4.3.5',
+  '@nuxt/image': '^2.2.1',
   '@nuxt/eslint': '^1.17.0',
   eslint: '^10.16.0',
   'eslint-config-prettier': '^10.1.9',
@@ -45,7 +46,7 @@ const VERSIONS = {
   typescript: '^5.9.3', // vue-tsc needs the TypeScript 5 API
   'vue-tsc': '^3.3.14',
 }
-const { nuxt, vue, 'vue-router': vueRouter, ...DEV_VERSIONS } = VERSIONS // the rest are dev tools
+const { nuxt, vue, 'vue-router': vueRouter, '@nuxt/image': nuxtImage, ...DEV_VERSIONS } = VERSIONS // the rest are dev tools
 
 export interface FontUsage {
   family: string
@@ -165,7 +166,7 @@ export function projectFiles(
         format: 'prettier --write .',
         typecheck: 'nuxt typecheck',
       },
-      dependencies: { nuxt, vue, 'vue-router': vueRouter },
+      dependencies: { nuxt, vue, 'vue-router': vueRouter, '@nuxt/image': nuxtImage },
       devDependencies: DEV_VERSIONS,
     }),
 
@@ -175,7 +176,8 @@ export function projectFiles(
       'export default defineNuxtConfig({',
       "  compatibilityDate: '2026-11-17',",
       '  devtools: { enabled: true },',
-      "  modules: ['@nuxt/eslint'],",
+      "  modules: ['@nuxt/eslint', '@nuxt/image'],",
+      '  image: { quality: 85 },',
       "  css: ['~/assets/css/main.css'],",
       '  vite: { plugins: [tailwindcss()] },',
       ...(head.length
@@ -271,7 +273,7 @@ export function projectFiles(
       '- `app/components/ui/` — blocks repeated across the design (cards, list items), with props',
       '- `app/components/overlays/` — frames opened as overlays in the prototype (menus, modals)',
       '- `app/assets/css/main.css` — Tailwind entry and theme (fonts)',
-      '- `public/images/`, `public/icons/` — exported images and SVG icons',
+      '- `public/images/`, `public/icons/` — exported images and SVG icons (images are served through `@nuxt/image`: WebP, sized per breakpoint)',
       ...(local.length ? ['- `public/fonts/` — fonts not on Google Fonts: add their files, see its README'] : []),
       '',
     ].join('\n'),
