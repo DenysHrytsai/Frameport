@@ -1,6 +1,7 @@
 // IR nodes -> Vue template markup. Pure. File assembly lives in files.ts.
 
 import { childNodes, type IRBox, type IRLink, type IRNode, type IRPaint, type IRText, type IRWarning } from '../ir.ts'
+import { isDefaultName } from '../pages.ts'
 import { slugify } from '../slug.ts'
 import { renderField } from './fields.ts'
 import { type Attrs, attrs, escapeAttr, escapeJs, INDENT, textBody } from './markup.ts'
@@ -544,8 +545,8 @@ export function renderNode(
       }
       const srcTok = token(ctx, 'attr', 'image', url)
       const src: Attrs = srcTok ? { ':src': srcTok } : { src: url }
-      // Icons are decorative by default; images get their layer name as alt text.
-      const altText = node.kind === 'svg' ? '' : lastSegment(node.name)
+      // Icons are decorative by default; images get their layer name as alt text (unless it says nothing).
+      const altText = node.kind === 'svg' || isGeneric(node.name) ? '' : lastSegment(node.name)
       const altTok = altText ? token(ctx, 'attr', 'imageAlt', altText) : null
       const alt: Attrs = altTok ? { ':alt': altTok } : { alt: altText }
       // An icon the hover look swaps: the other one waits, hidden, next to it.
@@ -575,8 +576,9 @@ export function renderNode(
       const cl = clickable(node.link, ctx, { stop: insideLink })
       const fit = c.cls.filter((x) => x.startsWith('object-'))
       const wrapper = withPointer({ ...c, cls: c.cls.filter((x) => !x.startsWith('object-')) })
-      const labelTok = token(ctx, 'attr', 'label', lastSegment(node.name))
-      const label: Attrs = labelTok ? { ':aria-label': labelTok } : { 'aria-label': lastSegment(node.name) }
+      const labelText = linkLabel(node, node.link)
+      const labelTok = token(ctx, 'attr', 'label', labelText)
+      const label: Attrs = labelTok ? { ':aria-label': labelTok } : { 'aria-label': labelText }
       return [
         `${pad}<${cl.tag}${attrs(wrapper, { ...idAttr, ...cl.attrs, ...label })}>`,
         ...imgs(['block', 'size-full', ...fit], {}).map((l) => pad + INDENT + l),
@@ -747,6 +749,32 @@ function renderText(node: IRText, c: Classes, ctx: RenderContext, insideLink: bo
     .join('')
   if (!cl) return `<${tag}${attrs(c, idAttr)}>${before}${inner}</${tag}>`
   return `<${cl.tag}${attrs(withPointer(c), { ...idAttr, ...cl.attrs })}>${inner}</${cl.tag}>`
+}
+
+// A layer name that says nothing about it: Figma's own ("Vector 3") or a generic one ("Icon").
+const isGeneric = (name: string) => {
+  const last = lastSegment(name)
+  return isDefaultName(last) || /^(icon|image|img|picture|button|btn|link|shape)(\s+\d+)?$/i.test(last)
+}
+
+// An icon link's name for screen readers: its layer name or, when that says nothing, where it goes
+// ("Cart", "Menu open", "youtube.com").
+function linkLabel(node: IRNode, link: IRLink): string {
+  if (!isGeneric(node.name)) return lastSegment(node.name)
+  const words = (s: string) => {
+    const w = s
+      .replace(/([a-z])([A-Z])/g, '$1 $2')
+      .replace(/[\s\-_—–]+/g, ' ')
+      .trim()
+      .toLowerCase()
+    return w.charAt(0).toUpperCase() + w.slice(1)
+  }
+  if (link.type === 'page') return words(link.route === '/' ? 'home' : (link.route.split('/').pop() ?? ''))
+  if (link.type === 'overlay') return words(lastSegment(link.overlay))
+  if (link.type === 'url') return /^[a-z]+:\/\/(?:www\.)?([^/:?#]+)/i.exec(link.url)?.[1] ?? link.url
+  if (link.type === 'back') return 'Back'
+  if (link.type === 'close') return 'Close'
+  return lastSegment(node.name)
 }
 
 function lastSegment(name: string): string {

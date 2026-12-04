@@ -40,6 +40,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - Photos go through `@nuxt/image` (`<NuxtImg>`): WebP at quality 85, a `srcset` sized from the widths the designs
   draw each image at (`sizes="392px lg:520px"`), and `loading="lazy"` below the first 900px of the page.
   Icons and GIFs stay plain `<img>`; photo backgrounds (`bg-[url()]`) are not optimized yet.
+- Icon links with a generic layer name ("Icon", "Vector 3") are labelled by where they go (`aria-label="Cart"`,
+  "Menu open", "youtube.com"); images with such names get an empty `alt`.
 
 ### Changed
 

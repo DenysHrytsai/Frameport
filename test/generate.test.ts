@@ -160,6 +160,39 @@ test('photos: NuxtImg in WebP, sized from the designs, lazy below the first scre
   assert.ok(JSON.parse(files['package.json']).dependencies['@nuxt/image'])
 })
 
+test('icon links named "Icon" are labelled by where they go', () => {
+  const icon = (id: string, name: string, link: IRDocument['pages'][number]['root']['link']) => ({
+    kind: 'svg' as const,
+    id,
+    name,
+    x: 0,
+    y: 0,
+    width: 24,
+    height: 24,
+    sizing: { h: 'fixed' as const, v: 'fixed' as const },
+    absolute: false,
+    style: {},
+    asset: `svg:${id}`,
+    link,
+  })
+  const doc: IRDocument = {
+    pages: [
+      page('/', 'desktop', [
+        icon('a', 'Header / Icon', { type: 'page', route: '/cart-empty' }),
+        icon('b', 'Vector 3', { type: 'url', url: 'https://www.youtube.com/watch?v=1', newTab: true }),
+        icon('c', 'Basket', { type: 'page', route: '/cart-empty' }),
+      ]),
+      page('/cart-empty', 'desktop'),
+    ],
+    warnings: [],
+  }
+  const assets = { 'svg:a': '/icons/a.svg', 'svg:b': '/icons/b.svg', 'svg:c': '/icons/c.svg' }
+  const index = generateProject(doc, assets, 'shop').files['app/pages/index.vue']
+  assert.match(index, /aria-label="Cart empty"/)
+  assert.match(index, /aria-label="youtube.com"/)
+  assert.match(index, /aria-label="Basket"/)
+})
+
 test('prototype links: NuxtLink, back button, external link', () => {
   const nav = { ...text('Catalog', 16), link: { type: 'page' as const, route: '/catalog' } }
   const back = { ...text('Back', 16), id: 'back', link: { type: 'back' as const } }
