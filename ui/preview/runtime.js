@@ -29,7 +29,8 @@
         URL.createObjectURL(new Blob([data], { type: file.endsWith('.svg') ? 'image/svg+xml' : 'image/png' })),
       ])
       .sort((a, b) => b[0].length - a[0].length)
-    const local = (text) => urls.reduce((t, [from, to]) => t.split(from).join(to), text)
+    // Resized backgrounds (/_ipx/w_…/images/…): here the original file.
+    const local = (text) => urls.reduce((t, [from, to]) => t.split(from).join(to), text.replace(/\/_ipx\/[^/]+(?=\/images\/)/g, ''))
 
     const style = document.createElement('style')
     style.type = 'text/tailwindcss'

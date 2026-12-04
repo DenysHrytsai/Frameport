@@ -278,13 +278,15 @@ export function generateProject(
     if (fontSource(f.family) === 'files' && f.layer)
       warnings.push({ nodeId: f.layer.id, nodeName: f.layer.name, message: fontWarning(f.family) })
   }
-  const files: Record<string, string> = {
-    ...projectFiles(name, fonts, stickyHeader(pages), colors, textStyles, springTheme(roots, overlays)),
-    ...(links.targets.size ? { 'app/utils/scrollToSection.ts': SCROLL_HELPER } : {}),
-    ...renderFiles(pages, overlays, shell, { assets, warnings, registry, links, bodyFont: bodyToken, eager }),
-  }
+  const code = renderFiles(pages, overlays, shell, { assets, warnings, registry, links, bodyFont: bodyToken, eager })
   for (const g of registry.groups.values()) {
-    if (g.used) files[`app/components/ui/${g.name}.vue`] = renderComponent(g)
+    if (g.used) code[`app/components/ui/${g.name}.vue`] = renderComponent(g)
+  }
+  const bgImages = [...new Set(Object.values(code).flatMap((c) => c.match(/\/_ipx\/[^)\]\s,]+/g) ?? []))].sort()
+  const files: Record<string, string> = {
+    ...projectFiles(name, fonts, stickyHeader(pages), colors, textStyles, springTheme(roots, overlays), bgImages),
+    ...(links.targets.size ? { 'app/utils/scrollToSection.ts': SCROLL_HELPER } : {}),
+    ...code,
   }
 
   if (warnings.length) {

@@ -388,7 +388,7 @@ function padding([t, r, b, l]: [number, number, number, number], bleedWidth = 0)
 
 function style(s: IRStyle, node: IRNode, ctx: ClassContext): Classes {
   const out: string[] = []
-  const bg = background(s.fills ?? [], ctx)
+  const bg = background(s.fills ?? [], node, ctx)
   out.push(...bg.cls)
 
   const b = s.border
@@ -449,7 +449,19 @@ function style(s: IRStyle, node: IRNode, ctx: ClassContext): Classes {
 }
 
 // Figma lists paints bottom -> top; CSS lists background layers top -> bottom.
-function background(fills: IRPaint[], ctx: ClassContext): Classes {
+export const IMAGE_QUALITY = 85 // nuxt.config image.quality; bgPhoto spells the same URL out
+
+// A photo background as @nuxt/image's own resized WebP (its URL for <NuxtImg>), at twice the size it
+// is drawn at, for sharp screens; ipx never enlarges. These are prerendered by nuxt.config.
+// ponytail: "cover" on a box much narrower than the photo draws it wider than this; image sizes in
+// the IR would make it exact.
+function bgPhoto(url: string, node: IRNode, crop?: { w: number; h: number }): string {
+  if (/\.(svg|gif)$/.test(url)) return url
+  const w = Math.round(2 * Math.max(node.width / (crop?.w ?? 1), node.height / (crop?.h ?? 1)))
+  return `/_ipx/w_${w}&f_webp&q_${IMAGE_QUALITY}${url}`
+}
+
+function background(fills: IRPaint[], node: IRNode, ctx: ClassContext): Classes {
   if (!fills.length) return { cls: [] }
   const cls: string[] = []
   const layers: { image: string; size: string; position: string }[] = []
@@ -462,7 +474,8 @@ function background(fills: IRPaint[], ctx: ClassContext): Classes {
       layers.unshift({ image: `linear-gradient(${p.angle}deg,${stops})`, size: 'auto', position: 'center' })
     } else {
       const url = ctx.assets[p.asset]
-      if (url) layers.unshift({ image: `url(${url})`, ...(p.crop ? cropped(p.crop) : { size: p.fit, position: 'center' }) })
+      if (url)
+        layers.unshift({ image: `url(${bgPhoto(url, node, p.crop)})`, ...(p.crop ? cropped(p.crop) : { size: p.fit, position: 'center' }) })
     }
   })
 

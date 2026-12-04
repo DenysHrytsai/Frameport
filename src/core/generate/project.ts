@@ -1,7 +1,7 @@
 // Static files of the generated Nuxt 4 + Tailwind v4 project. Pure.
 
 import { fontFile, fontSource } from '../fonts.ts'
-import { fontToken, num } from './tailwind.ts'
+import { fontToken, IMAGE_QUALITY, num } from './tailwind.ts'
 import type { TextToken } from './tokens.ts'
 
 // A text style as Tailwind v4 theme variables: text-<name> sets size, line height, tracking, weight.
@@ -130,6 +130,7 @@ function fontsReadme(fonts: FontUsage[]): string {
 }
 
 // stickyTop: height of a header that stays on screen; anchor links stop below it.
+// bgImages: resized background photos (/_ipx/…): nothing links to them, so they're prerendered by name.
 // colors: named colors from Figma variables/styles, as [name, value] (--color-<name>).
 export function projectFiles(
   name: string,
@@ -138,6 +139,7 @@ export function projectFiles(
   colors: [string, string][] = [],
   textStyles: [string, TextToken][] = [],
   eases: [string, string][] = [],
+  bgImages: string[] = [],
 ): Record<string, string> {
   const body = bodyFont(fonts)
   const google = fonts.filter((f) => fontSource(f.family) === 'google')
@@ -177,9 +179,12 @@ export function projectFiles(
       "  compatibilityDate: '2026-11-17',",
       '  devtools: { enabled: true },',
       "  modules: ['@nuxt/eslint', '@nuxt/image'],",
-      '  image: { quality: 85 },',
+      `  image: { quality: ${IMAGE_QUALITY} },`,
       "  css: ['~/assets/css/main.css'],",
       '  vite: { plugins: [tailwindcss()] },',
+      ...(bgImages.length
+        ? ['  nitro: {', '    prerender: {', '      routes: [', ...bgImages.map((u) => `        '${u}',`), '      ],', '    },', '  },']
+        : []),
       ...(head.length
         ? ['  app: {', '    head: {', '      link: [', ...head.map((l) => `        ${jsObject(l)},`), '      ],', '    },', '  },']
         : []),

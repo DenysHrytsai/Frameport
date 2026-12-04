@@ -160,7 +160,12 @@ test('background layers: solid, gradient, image', () => {
     null,
     'bg-[linear-gradient(90deg,#000000e5_0%,#00000000_100%)]',
   )
-  has(box({ style: { fills: [{ type: 'image', asset: 'image:abc', fit: 'cover' }] } }), null, 'bg-[url(/images/hero.png)]', 'bg-cover')
+  has(
+    box({ style: { fills: [{ type: 'image', asset: 'image:abc', fit: 'cover' }] } }),
+    null,
+    'bg-[url(/_ipx/w_200&f_webp&q_85/images/hero.png)]',
+    'bg-cover',
+  )
 })
 
 test('text style', () => {
@@ -229,7 +234,7 @@ test('a layered background (photo under a dark tint) is classes too', () => {
     },
   })
   const { cls } = nodeClasses(b, null, ctx)
-  assert.ok(cls.includes('bg-[linear-gradient(#0000007d,#0000007d),url(/images/hero.png)]'), cls.join(' '))
+  assert.ok(cls.includes('bg-[linear-gradient(#0000007d,#0000007d),url(/_ipx/w_200&f_webp&q_85/images/hero.png)]'), cls.join(' '))
   assert.ok(cls.includes('bg-size-[auto,cover]') && cls.includes('bg-no-repeat'), cls.join(' '))
 })
 

@@ -545,8 +545,10 @@ export function renderNode(
       }
       const srcTok = token(ctx, 'attr', 'image', url)
       const src: Attrs = srcTok ? { ':src': srcTok } : { src: url }
-      // Icons are decorative by default; images get their layer name as alt text (unless it says nothing).
-      const altText = node.kind === 'svg' || isGeneric(node.name) ? '' : lastSegment(node.name)
+      // Icons are decorative by default; images get their layer name as alt text (unless it says nothing,
+      // or the link it sits in names itself with text: "Basket КОШИК (0)" would say it twice).
+      const besideText = !!parent?.link && parent.children.some((ch) => ch.kind === 'text')
+      const altText = node.kind === 'svg' || besideText || isGeneric(node.name) ? '' : lastSegment(node.name)
       const altTok = altText ? token(ctx, 'attr', 'imageAlt', altText) : null
       const alt: Attrs = altTok ? { ':alt': altTok } : { alt: altText }
       // An icon the hover look swaps: the other one waits, hidden, next to it.

@@ -191,6 +191,13 @@ test('icon links named "Icon" are labelled by where they go', () => {
   assert.match(index, /aria-label="Cart empty"/)
   assert.match(index, /aria-label="youtube.com"/)
   assert.match(index, /aria-label="Basket"/)
+
+  // A picture next to the link's own text says nothing more: alt="", not "Basket КОШИК (0)".
+  const basket = { ...icon('d', 'Basket', undefined), kind: 'image' as const, asset: 'image:d', fit: 'cover' as const }
+  const cart = { ...root([basket, text('КОШИК (0)', 18)]), id: 'cart', link: { type: 'page' as const, route: '/cart-empty' } }
+  const doc2: IRDocument = { pages: [page('/', 'desktop', [cart]), page('/cart-empty', 'desktop')], warnings: [] }
+  const all = Object.values(generateProject(doc2, { 'image:d': '/images/d.png' }, 'shop').files).join('\n')
+  assert.match(all, /<NuxtImg src="\/images\/d\.png" alt=""/)
 })
 
 test('prototype links: NuxtLink, back button, external link', () => {
@@ -796,11 +803,12 @@ test('a cropped background on the mobile design is dropped where the desktop des
   const mobile = page('/', 'mobile', [campaign([photo], 'm')])
   mobile.root.width = 390
   const desktop = page('/', 'desktop', [campaign([{ type: 'solid', color: '#080808' }], 'd')])
-  const section = generateProject({ pages: [mobile, desktop], warnings: [] }, { 'image:p': '/images/p.png' }, 'shop').files[
-    'app/components/sections/HomeCampaign.vue'
-  ]
+  const { files } = generateProject({ pages: [mobile, desktop], warnings: [] }, { 'image:p': '/images/p.png' }, 'shop')
+  const section = files['app/components/sections/HomeCampaign.vue']
   assert.ok(section && !section.includes('style='), section)
-  assert.match(section, /bg-\[url\(\/images\/p\.png\)\][^"]*lg:bg-none/)
+  // A resized WebP, prerendered: nothing links to a background for the crawler to find it.
+  assert.match(section, /bg-\[url\(\/_ipx\/w_3200&f_webp&q_85\/images\/p\.png\)\][^"]*lg:bg-none/)
+  assert.ok(files['nuxt.config.ts'].includes("routes: [\n        '/_ipx/w_3200&f_webp&q_85/images/p.png',"), files['nuxt.config.ts'])
 })
 
 test('an overlay opens with the prototype animation: always mounted, its own v-if inside a Transition', () => {

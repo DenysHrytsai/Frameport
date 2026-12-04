@@ -39,9 +39,10 @@ and versions follow [Semantic Versioning](https://semver.org/).
   The preview loads Google Fonts, so the plugin now asks for access to fonts.googleapis.com and fonts.gstatic.com.
 - Photos go through `@nuxt/image` (`<NuxtImg>`): WebP at quality 85, a `srcset` sized from the widths the designs
   draw each image at (`sizes="392px lg:520px"`), and `loading="lazy"` below the first 900px of the page.
-  Icons and GIFs stay plain `<img>`; photo backgrounds (`bg-[url()]`) are not optimized yet.
+  Icons and GIFs stay plain `<img>`. Photo backgrounds point at @nuxt/image's WebP at twice the box size
+  (`bg-[url(/_ipx/w_880&f_webp&q_85/…)]`), listed in `nitro.prerender.routes` so `nuxt generate` builds them.
 - Icon links with a generic layer name ("Icon", "Vector 3") are labelled by where they go (`aria-label="Cart"`,
-  "Menu open", "youtube.com"); images with such names get an empty `alt`.
+  "Menu open", "youtube.com"); images with such names, or next to the link's own text, get an empty `alt`.
 
 ### Changed
 
