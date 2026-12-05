@@ -455,6 +455,28 @@ test('a page frame that hugs its content still has full-width sections', () => {
   assert.ok(!hero.includes('w-360'), hero)
 })
 
+test('a page wrapped in one frame of its own size: the inner frame is the page', () => {
+  const section = (name: string): IRBox => ({ ...root([text(name, 32), text('Text', 16)]), id: name, name, height: 400 })
+  const p = page('/', 'desktop', [])
+  const inner: IRBox = {
+    ...root([section('Hero'), section('About')]),
+    id: 'inner',
+    name: 'Homepage-Desktop',
+    width: p.root.width,
+    height: p.root.height,
+    style: { fills: [{ type: 'solid', color: '#ffffff' }], clip: true },
+  }
+  p.root = {
+    ...p.root,
+    layout: undefined,
+    children: [{ ...inner, absolute: true }],
+    style: { fills: [{ type: 'solid', color: '#ffffff' }] },
+  }
+  const { files } = generateProject({ pages: [p], warnings: [] }, {}, 'shop')
+  const sections = Object.keys(files).filter((f) => f.startsWith('app/components/sections/'))
+  assert.deepEqual(sections.sort(), ['app/components/sections/HomeAbout.vue', 'app/components/sections/HomeHero.vue'])
+})
+
 test('auto-width text from a prop still never wraps', () => {
   const link = (label: string): IRBox => ({
     ...root([

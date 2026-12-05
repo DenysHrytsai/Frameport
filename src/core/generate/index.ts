@@ -72,6 +72,16 @@ function spacer(id: string, y: number, height: number, width: number): IRBox {
   }
 }
 
+// A page frame holding just one frame of its own size (a copy wrapped to carry prototype links, a
+// "Page" frame around everything): the inner frame is the page. Its look and layout win, the outer
+// frame keeps what the inner one doesn't set. Unwrapped, its sections are found as the page's own.
+export function unwrapFrame(root: IRBox): IRBox {
+  const [only] = root.children
+  if (root.children.length !== 1 || only.kind !== 'box' || only.link || only.role || only.timer || only.hover || only.press) return root
+  if (Math.abs(only.x) > 1 || Math.abs(only.y) > 1 || Math.abs(only.width - root.width) > 1 || only.height < root.height - 1) return root
+  return unwrapFrame({ ...root, children: only.children, layout: only.layout, style: { ...root.style, ...only.style } })
+}
+
 // A plain full-width column wrapping the page's sections ("Body", "Main") is dropped: its
 // sections become the page's own. Otherwise one design's "Body" can't be matched with another
 // design that has the same sections directly in the page, and it ends up one huge component.
@@ -166,7 +176,7 @@ const SCROLL_HELPER = [
 // plain wrapper around the sections.
 const asPage = (p: IRPage): IRPage => ({
   ...p,
-  root: headerFirst(fullWidthSections(unwrapBody(stackPage({ ...p.root, sizing: { ...p.root.sizing, h: 'fixed' } })))),
+  root: headerFirst(fullWidthSections(unwrapBody(stackPage(unwrapFrame({ ...p.root, sizing: { ...p.root.sizing, h: 'fixed' } }))))),
 })
 
 // A header pinned to the top of the screen ("Fix position when scrolling") is listed last by

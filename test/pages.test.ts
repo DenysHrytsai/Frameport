@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { breakpointOf, planPages } from '../src/core/pages.ts'
+import { breakpointOf, pageTitle, planPages } from '../src/core/pages.ts'
 
 test('breakpoint from name segment, else from width', () => {
   assert.equal(breakpointOf('Shop / Mobile / Home', 1440), 'mobile')
@@ -47,7 +47,11 @@ test('home falls back to a frame named Home', () => {
 })
 
 test('home falls back to the first frame, with a warning', () => {
-  const { pages, warnings } = planPages(frames, [])
+  // ("Landing page" is a home page by its name: "Landing".)
+  const { pages, warnings } = planPages(
+    frames.map((f) => ({ ...f, name: f.name.replace('Landing page', 'About') })),
+    [],
+  )
   assert.equal(pages[0].route, '/')
   assert.equal(warnings.length, 1)
 })
@@ -66,4 +70,33 @@ test('duplicate titles on one breakpoint get a suffix', () => {
     ['/', '/catalog', '/catalog-2'],
   )
   assert.equal(warnings.length, 1)
+})
+
+test('page names without the width they are drawn for pair up', () => {
+  assert.equal(pageTitle('Homepage-Desktop · Prototype', 1280), 'Homepage')
+  assert.equal(pageTitle('Homepage-Tab', 768), 'Homepage')
+  assert.equal(pageTitle('Sign Up · Tablet', 768), 'Sign Up')
+  assert.equal(pageTitle('Sign Up Page', 1280), 'Sign Up')
+  assert.equal(pageTitle('Home 1440', 1440), 'Home')
+  assert.equal(pageTitle('Desktop - Home', 1440), 'Home')
+  // Only where the width agrees, and never the whole name.
+  assert.equal(pageTitle('Mobile App', 1440), 'Mobile App')
+  assert.equal(pageTitle('Web Design', 1440), 'Web Design')
+  assert.equal(pageTitle('Page', 1440), 'Page')
+  const { pages } = planPages(
+    [
+      { id: 'd', name: 'Pricing-Desktop', width: 1280 },
+      { id: 't', name: 'Pricing-Tab', width: 768 },
+      { id: 'm', name: 'Pricing · Mobile', width: 320 },
+    ],
+    ['d'],
+  )
+  assert.deepEqual(
+    pages.map((p) => [p.route, p.breakpoint, p.title]),
+    [
+      ['/', 'desktop', 'Pricing'],
+      ['/', 'tablet', 'Pricing'],
+      ['/', 'mobile', 'Pricing'],
+    ],
+  )
 })

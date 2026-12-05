@@ -27,6 +27,17 @@ const RANK: Record<Severity, number> = { error: 0, warning: 1, hint: 2 }
 // Figma's automatic layer names ("Frame 12", "Rectangle 3").
 const DEFAULT_NAME = /^(frame|group|rectangle|ellipse|vector|line|text|image|component|instance|polygon|star|section)( \d+)?$/i
 
+// Letters to add, drop or change to turn a into b.
+function editDistance(a: string, b: string): number {
+  let row = Array.from({ length: b.length + 1 }, (_, j) => j)
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i]
+    for (let j = 1; j <= b.length; j++) next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1))
+    row = next
+  }
+  return row[b.length]
+}
+
 function walk(n: IRNode, visit: (n: IRNode, parent: IRNode | null) => void, parent: IRNode | null = null) {
   visit(n, parent)
   for (const c of childNodes(n)) walk(c, visit, n)
@@ -126,12 +137,15 @@ export function lint(doc: IRDocument): Issue[] {
   for (const p of doc.pages) byRoute.set(p.route, (byRoute.get(p.route) ?? new Set()).add(p.breakpoint))
   const widths = new Set(doc.pages.map((p) => p.breakpoint))
   if (widths.size > 1) {
-    for (const p of doc.pages) {
-      if (byRoute.get(p.route)!.size > 1) continue
+    const alone = doc.pages.filter((p) => byRoute.get(p.route)!.size === 1)
+    // A near miss in another width ("Blog Single" / "Blogs Single", "Careers Single-Tap"): name it.
+    const near = (a: string, b: string) => a.startsWith(`${b}-`) || b.startsWith(`${a}-`) || editDistance(a, b) <= 2
+    for (const p of alone) {
+      const twin = doc.pages.find((q) => !byRoute.get(q.route)!.has(p.breakpoint) && near(p.route, q.route))
       add({
         nodeId: p.id,
         nodeName: p.name,
-        message: `Only a ${p.breakpoint} design: no frame for other widths has the same page name, so this one is used for all.`,
+        message: `Only a ${p.breakpoint} design: no frame for other widths has the same page name, so this one is used for all.${twin ? ` Same page as "${twin.name}" (${twin.breakpoint})? Give both one name.` : ''}`,
         severity: 'warning',
         group: 'Pages',
       })

@@ -43,6 +43,10 @@ and versions follow [Semantic Versioning](https://semver.org/).
   (`bg-[url(/_ipx/w_880&f_webp&q_85/…)]`), listed in `nitro.prerender.routes` so `nuxt generate` builds them.
 - Icon links with a generic layer name ("Icon", "Vector 3") are labelled by where they go (`aria-label="Cart"`,
   "Menu open", "youtube.com"); images with such names, or next to the link's own text, get an empty `alt`.
+- Frames named with their width pair up as one page: "Homepage-Desktop", "Homepage-Tab", "Sign Up · Tablet",
+  "Home 1440" (only where the frame's width agrees), and "Page"/"Screen"/"Prototype" at the end are dropped.
+  A page left with one width names its near miss in Issues ("Same page as "Blog Single" (desktop)?").
+- A page drawn inside one frame of its own size (a wrapper) is unwrapped: its sections are the page's own.
 
 ### Changed
 

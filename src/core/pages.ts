@@ -52,11 +52,31 @@ export function breakpointOf(name: string, width: number): Breakpoint {
   return width < 768 ? 'mobile' : width < 1024 ? 'tablet' : 'desktop'
 }
 
+// Words a page name ends with that say nothing about the page ("Pricing Page", "Home · Prototype").
+const FILLER = new Set(['page', 'screen', 'prototype'])
+const WIDTH_WORDS: Record<string, Breakpoint> = { desktop: 'desktop', tablet: 'tablet', tab: 'tablet', mobile: 'mobile', phone: 'mobile' }
+const SEP = String.raw`[\s\-–—_·•|:]+`
+const LAST = new RegExp(String.raw`^(.+?)${SEP}\(?([\p{L}\d]+)\)?$`, 'u')
+const FIRST = new RegExp(String.raw`^\(?([\p{L}\d]+)\)?${SEP}(.+)$`, 'u')
+
+// The page a frame draws, without the width it's drawn for: "Homepage-Desktop", "Homepage-Tab"
+// and "Homepage · Mobile" are one page, "Home 1440" too. A width word or number is dropped only
+// where the frame's width agrees ("Mobile App" at 1440 keeps its name); filler words at the end too.
+// ("Web" stays: "Web Design" is a page.)
+export function pageTitle(name: string, width: number): string {
+  const drawn = breakpointOf('', width)
+  const isWidth = (w: string) => WIDTH_WORDS[w.toLowerCase()] === drawn || Math.abs(Number(w) - width) <= 1
+  let title = titleOf(name)
+  for (let m = LAST.exec(title); m && (FILLER.has(m[2].toLowerCase()) || isWidth(m[2])); m = LAST.exec(title)) title = m[1]
+  for (let m = FIRST.exec(title); m && isWidth(m[1]); m = FIRST.exec(title)) title = m[2]
+  return title
+}
+
 // Home = the page of the prototype's flow starting point, else a frame called
 // "Home"/"Index"/..., else the first frame. All breakpoints of that page get "/".
 export function planPages(frames: FrameInfo[], startIds: string[]): { pages: PageMeta[]; warnings: IRWarning[] } {
   const warnings: IRWarning[] = []
-  const titles = frames.map((f) => titleOf(f.name))
+  const titles = frames.map((f) => pageTitle(f.name, f.width))
 
   let homeIndex = frames.findIndex((f) => startIds.includes(f.id))
   if (homeIndex < 0) homeIndex = titles.findIndex((t) => HOME_SLUGS.has(slugify(t)))

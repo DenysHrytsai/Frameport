@@ -95,3 +95,26 @@ test('inspect: what a layer becomes', () => {
   assert.equal(describeLayer(find('input:email [email]')).code, '<input type="email" name="email">')
   assert.equal(describeLayer(find('Send')).code, '<NuxtLink to="/thanks">')
 })
+
+test('lint: a page with no twin names its near miss in another width', () => {
+  const page = (id: string, name: string, route: string, breakpoint: 'desktop' | 'tablet' | 'mobile') => ({
+    id,
+    name,
+    title: name,
+    route,
+    breakpoint,
+    root: box(name, [text('x')]),
+  })
+  const issues = lint({
+    pages: [
+      page('d', 'Blog Single', '/blog-single', 'desktop'),
+      page('m', 'Blogs Single', '/blogs-single', 'mobile'),
+      // A typo next to a page that has its other widths already
+      page('cd', 'Careers Single', '/careers-single', 'desktop'),
+      page('cm', 'Careers Single', '/careers-single', 'mobile'),
+      page('ct', 'Careers Single-Tap', '/careers-single-tap', 'tablet'),
+    ],
+    warnings: [],
+  })
+  assert.match(issues.find((i) => i.nodeId === 'm')!.message, /Same page as "Blog Single" \(desktop\)\?/)
+})
