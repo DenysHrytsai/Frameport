@@ -1113,3 +1113,21 @@ test('a hoverable button inside a hoverable card reacts to its own hover only', 
   assert.match(vue, /group-hover\/button:text-\[#ff0000\][^>]*>Buy/) // its label follows the button only
   assert.doesNotMatch(vue, /group-hover:text-\[#ff0000\]/)
 })
+
+test('a hand-placed page with sections centered inside its margins is a column', () => {
+  const section = (name: string, y: number): IRBox => ({
+    ...root([text(name, 32), text('Text', 16)]),
+    id: name,
+    name,
+    x: 111,
+    y,
+    width: 1058,
+    height: 400,
+    absolute: true,
+  })
+  const p = page('/', 'desktop', [])
+  p.root = { ...p.root, layout: undefined, width: 1280, height: 900, children: [section('Hero', 20), section('About', 460)] }
+  const index = generateProject({ pages: [p], warnings: [] }, {}, 'shop').files['app/pages/index.vue']
+  assert.match(index, /class="[^"]*\bflex-col\b[^"]*\bitems-center\b/)
+  assert.ok(!index.includes('h-[900px]'), index)
+})

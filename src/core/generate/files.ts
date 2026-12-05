@@ -395,7 +395,9 @@ export function renderLayout(shell: Shell, base: Base): string {
     if (!shell[which]) return []
     const vs = designs.map((d, i) => {
       const node = d[which]
-      return node ? { node, parent: d.root, parentBleed: true, i } : undefined
+      // In the layout it comes before or after the page, in flow, wherever a hand-placed page had it.
+      const inFlow = node?.absolute && !node.fixed ? { ...node, absolute: false, x: 0, y: 0 } : node
+      return inFlow ? { node: inFlow, parent: d.root, parentBleed: true, i } : undefined
     })
     return [renderVariants(vs, 2, ctx, false, { tag: which, fileRoot: true })]
   }

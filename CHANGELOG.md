@@ -47,6 +47,13 @@ and versions follow [Semantic Versioning](https://semver.org/).
   "Home 1440" (only where the frame's width agrees), and "Page"/"Screen"/"Prototype" at the end are dropped.
   A page left with one width names its near miss in Issues ("Same page as "Blog Single" (desktop)?").
 - A page drawn inside one frame of its own size (a wrapper) is unwrapped: its sections are the page's own.
+- A rotated layer without text (a tilted photo, a decoration) is exported as one picture with the rotation baked in.
+
+### Fixed
+
+- An icon that is one filled vector showed as a filled square: SVGs get no fill, border or shadow classes.
+- Hand-placed pages whose sections sit centered inside page margins become a column too (they stayed
+  absolutely positioned at a fixed height); the layout's header and footer are always in flow.
 
 ### Changed
 

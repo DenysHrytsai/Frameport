@@ -269,3 +269,15 @@ test('equal boxes filling a row become a grid', () => {
   assert.equal(gridColumns({ ...row, children: [card, { ...card, width: 200 }] }), 0)
   assert.equal(gridColumns({ ...row, layout: { ...row.layout!, justify: 'between' } }), 0)
 })
+
+test('an SVG icon gets no fill, border or shadow classes: the file draws them', () => {
+  const icon: IRNode = {
+    ...box({
+      style: { fills: [{ type: 'solid', color: '#7f56d9' }], border: { color: '#000000', width: 1, align: 'inside', dashed: false } },
+    }),
+    kind: 'svg',
+    asset: 'svg:1',
+  } as unknown as IRNode
+  const { cls } = nodeClasses(icon, null, ctx)
+  assert.ok(!cls.some((c) => c.startsWith('bg-') || c.startsWith('border')), cls.join(' '))
+})

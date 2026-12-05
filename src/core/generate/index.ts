@@ -33,7 +33,9 @@ const hasText = (n: IRNode): boolean => n.kind === 'text' || childNodes(n).some(
 // Gaps between the blocks become spacers, so the page looks as designed.
 export function stackPage(root: IRBox): IRBox {
   if (root.layout || !root.children.length) return root
-  const spans = (n: IRNode) => n.x <= 2 && n.x + n.width >= root.width - 2
+  // Full width, or centered in the page and most of its width (sections inside page margins).
+  const centered = (n: IRNode) => n.width >= root.width * 0.75 && Math.abs(n.x - (root.width - n.x - n.width)) <= 2
+  const spans = (n: IRNode) => (n.x <= 2 && n.x + n.width >= root.width - 2) || centered(n)
   const overlaps = (a: IRNode, b: IRNode) => a.y < b.y + b.height - 1 && b.y < a.y + a.height - 1
   const withText = root.children.filter((n) => hasText(n) && spans(n))
   // A full-width layer without text (a row of logos) is a block too, unless it lies under the text blocks.
@@ -53,7 +55,8 @@ export function stackPage(root: IRBox): IRBox {
   // Layer order is kept (it's the paint order); the blocks' slots take the blocks top to bottom.
   let next = 0
   const children = root.children.flatMap((n) => (isBlock(n) ? flow[next++] : [n]))
-  return { ...root, children, layout: { direction: 'col', gap: 0, wrap: false, padding: [0, 0, 0, 0], justify: 'start', align: 'start' } }
+  const align = blocks.some((b) => b.width < root.width - 4) ? 'center' : 'start'
+  return { ...root, children, layout: { direction: 'col', gap: 0, wrap: false, padding: [0, 0, 0, 0], justify: 'start', align } }
 }
 
 function spacer(id: string, y: number, height: number, width: number): IRBox {

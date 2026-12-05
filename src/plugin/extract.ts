@@ -282,6 +282,12 @@ async function extractNode(node: SceneNode, parent: SceneNode | null, warnings: 
 
   if (isSvg(node)) return { kind: 'svg', ...visiblePart(node, base(node, parent, warn, true)), asset: `svg:${node.id}` }
 
+  // A rotated layer without text (a tilted photo, a decoration): one picture of what it covers on
+  // screen, the rotation baked in like an SVG's. Its own look is in the picture too.
+  // ponytail: rotated text still renders unrotated (warned); CSS rotate() when a kit needs it.
+  if ('rotation' in node && Math.abs(node.rotation) > 0.01 && !hasText(node))
+    return { kind: 'image', ...base(node, parent, warn, true), style: {}, asset: `baked:${node.id}`, fit: 'cover' }
+
   if (node.type === 'LINE') return line(node, parent, warn)
 
   if (!BOX_TYPES.has(node.type)) {
@@ -613,6 +619,8 @@ function isSvg(node: SceneNode): boolean {
   }
   return (node as ChildrenMixin).children.every(onlyShapes) && hasVector
 }
+
+const hasText = (n: SceneNode): boolean => n.visible && (n.type === 'TEXT' || ('children' in n && n.children.some(hasText)))
 
 function hasImageFill(node: SceneNode): boolean {
   return 'fills' in node && Array.isArray(node.fills) && node.fills.some((p: Paint) => p.visible !== false && p.type === 'IMAGE')

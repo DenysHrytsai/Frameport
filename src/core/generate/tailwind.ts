@@ -387,6 +387,9 @@ function padding([t, r, b, l]: [number, number, number, number], bleedWidth = 0)
 // ---------- visual style ----------
 
 function style(s: IRStyle, node: IRNode, ctx: ClassContext): Classes {
+  // An SVG draws its own fills, strokes, corners, shadows and blur: as classes they'd be drawn
+  // twice (an icon that is one filled vector became a filled square).
+  if (node.kind === 'svg') return { cls: [] }
   const out: string[] = []
   const bg = background(s.fills ?? [], node, ctx)
   out.push(...bg.cls)
