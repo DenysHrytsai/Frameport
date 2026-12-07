@@ -41,11 +41,11 @@ async function load(key: string): Promise<{ data: Uint8Array | string; ext: stri
   const node = await figma.getNodeByIdAsync(id)
   if (!node || !('exportAsync' in node)) throw new Error('layer not found')
   if (kind === 'svg') return { data: stripNoopMultiply(await node.exportAsync({ format: 'SVG_STRING' })), ext: 'svg', dir: 'icons' }
-  // 2x so raster renders stay sharp on retina screens. A baked layer (rotated) is exactly the box
-  // it covers, the size the page gives it: shadows reaching past it are cut, not squeezed in.
-  const useAbsoluteBounds = kind === 'baked'
+  // 2x so raster renders stay sharp on retina screens. The picture is exactly the layer's box, the
+  // size the page gives it: not cut to what a clipping parent shows (the page clips it the same way),
+  // and a baked (rotated) layer's shadows reaching past it are cut, not squeezed in.
   return {
-    data: await node.exportAsync({ format: 'PNG', constraint: { type: 'SCALE', value: 2 }, useAbsoluteBounds }),
+    data: await node.exportAsync({ format: 'PNG', constraint: { type: 'SCALE', value: 2 }, useAbsoluteBounds: true }),
     ext: 'png',
     dir: 'images',
   }

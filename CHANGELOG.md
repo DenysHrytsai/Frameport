@@ -63,6 +63,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - Text with "Auto" line height got Tailwind's `leading-normal` (1.5), not the font's own spacing.
 - A picture set to "Hug" (a frame with an image fill and nothing inside) had no size; it keeps its
   drawn size.
+- A cropped picture partly hidden by its frame was exported as just the visible part, then stretched
+  over the whole layer (zoomed in); it's exported whole.
 
 ### Changed
 
