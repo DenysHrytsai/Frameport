@@ -396,8 +396,14 @@ export function renderLayout(shell: Shell, base: Base): string {
     const vs = designs.map((d, i) => {
       const node = d[which]
       // In the layout it comes before or after the page, in flow, wherever a hand-placed page had it.
-      const inFlow = node?.absolute && !node.fixed ? { ...node, absolute: false, x: 0, y: 0 } : node
-      return inFlow ? { node: inFlow, parent: d.root, parentBleed: true, i } : undefined
+      // (The layout is a column, whatever the page's own frame was.)
+      if (!node) return undefined
+      if (!node.absolute || node.fixed) return { node, parent: d.root, parentBleed: true, i }
+      const column: IRBox = {
+        ...d.root,
+        layout: { direction: 'col', gap: 0, wrap: false, padding: [0, 0, 0, 0], justify: 'start', align: 'start' },
+      }
+      return { node: { ...node, absolute: false, x: 0, y: 0 }, parent: column, parentBleed: true, i }
     })
     return [renderVariants(vs, 2, ctx, false, { tag: which, fileRoot: true })]
   }

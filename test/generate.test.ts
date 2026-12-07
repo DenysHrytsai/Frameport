@@ -269,6 +269,24 @@ test('overlays: page opens, overlay closes or swaps, Esc and backdrop close', ()
   assert.match(menu, /class="relative w-100 max-w-full max-h-screen overflow-y-auto/)
 })
 
+test('a shared footer drawn hand-placed in the narrow designs goes into the layout in flow', () => {
+  const footer = (id: string): IRBox => ({ ...root([text('© 2026', 14), text('Contacts', 14)]), id, name: 'Footer', height: 200 })
+  const wide = (route: string) => page(route, 'desktop', [{ ...text(route, 64), id: `${route}w` }, footer(`${route}f`)])
+  // The phone designs keep their layers where they were drawn: the footer stays absolute there.
+  const narrow = (route: string) => {
+    const p = page(route, 'mobile', [])
+    const free = { ...text(route, 32), id: `${route}m`, x: 20, y: 100, absolute: true }
+    const f = { ...footer(`${route}mf`), x: 0, y: 600, width: 375, absolute: true }
+    p.root = { ...p.root, width: 375, height: 800, layout: undefined, children: [free, f] }
+    return p
+  }
+  const pages = ['/', '/shop'].flatMap((r) => [wide(r), narrow(r)])
+  const { files } = generateProject({ pages, warnings: [] }, {}, 'shop')
+  const layout = files['app/layouts/default.vue']
+  assert.ok(layout, Object.keys(files).join(' '))
+  assert.ok(!/<footer[^>]*\babsolute\b/.test(layout), layout)
+})
+
 test('shared header and footer move into the layout; other pages opt out', () => {
   const header = (): IRBox => ({
     ...root([text('Logo', 20), { ...text('Shop', 16), link: { type: 'page', route: '/shop' } }]),

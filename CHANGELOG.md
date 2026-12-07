@@ -54,6 +54,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - An icon that is one filled vector showed as a filled square: SVGs get no fill, border or shadow classes.
 - Hand-placed pages whose sections sit centered inside page margins become a column too (they stayed
   absolutely positioned at a fixed height); the layout's header and footer are always in flow.
+- Export failed with "cannot read property 'direction'" when a narrow design drew the shared footer
+  or header by hand: it goes into the layout's column in flow.
 
 ### Changed
 
