@@ -67,6 +67,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
   drawn size.
 - A cropped picture partly hidden by its frame was exported as just the visible part, then stretched
   over the whole layer (zoomed in); it's exported whole.
+- A fixed-height Auto Layout frame whose content runs past it in the design grew to fit the content,
+  pushing what follows down; it keeps its height (other ones still grow, as a minimum).
 
 ### Changed
 

@@ -322,8 +322,10 @@ function flow(node: IRNode, parent: IRBox): string[] {
   if (v === 'fill') out.push(...(!row ? ['flex-1', 'min-h-0'] : stretched ? [] : ['self-stretch']))
   else if (v === 'fixed' && node.kind !== 'text') {
     if (media) out.push(fluidWidth ? `aspect-[${num(node.width)}/${num(node.height)}]` : sp('h', node.height))
-    // Content can grow when the width shrinks, so a laid-out box gets a minimum, not a cap.
-    else if (node.kind === 'box' && node.layout) out.push(sp('min-h', node.height))
+    // Content can grow when the width shrinks, so a laid-out box gets a minimum, not a cap. Unless the
+    // design lets its content run past the frame already: what follows starts at the frame's edge.
+    else if (node.kind === 'box' && node.layout && !node.children.some((c) => !c.absolute && c.y + c.height > node.height + 0.5))
+      out.push(sp('min-h', node.height))
     else out.push(sp('h', node.height))
   }
 

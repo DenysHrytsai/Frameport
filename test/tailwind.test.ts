@@ -336,3 +336,20 @@ test('a radial gradient fill', () => {
   })
   has(glow, null, 'bg-[radial-gradient(50%_75%_at_50%_25%,#e8d9ff_0%,#ffffff00_100%)]')
 })
+
+test('a laid-out box of fixed height grows with its content, unless the design overflows it already', () => {
+  const col = box({
+    width: 400,
+    height: 1000,
+    layout: { direction: 'col', gap: 0, wrap: false, padding: [0, 0, 0, 0], justify: 'start', align: 'start' },
+  })
+  const inner = (childHeight: number) =>
+    box({
+      width: 400,
+      height: 300,
+      layout: { direction: 'col', gap: 0, wrap: false, padding: [0, 0, 0, 0], justify: 'start', align: 'start' },
+      children: [box({ height: childHeight })],
+    })
+  has(inner(200), col, 'min-h-75')
+  has(inner(340), col, 'h-75')
+})
