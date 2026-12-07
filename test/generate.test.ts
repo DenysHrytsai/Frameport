@@ -281,10 +281,15 @@ test('a shared footer drawn hand-placed in the narrow designs goes into the layo
     return p
   }
   const pages = ['/', '/shop'].flatMap((r) => [wide(r), narrow(r)])
+  for (const p of pages) if (p.root.layout) p.root.layout = { ...p.root.layout, gap: 100 }
   const { files } = generateProject({ pages, warnings: [] }, {}, 'shop')
   const layout = files['app/layouts/default.vue']
   assert.ok(layout, Object.keys(files).join(' '))
   assert.ok(!/<footer[^>]*\babsolute\b/.test(layout), layout)
+  // The gap above the footer stays on the page.
+  assert.match(files['app/pages/index.vue'], /class="[^"]*\bpb-25\b/, files['app/pages/index.vue'])
+  // The phone page ends where its footer began (600px), not at the frame's 800px.
+  assert.match(files['app/pages/index.vue'], /class="[^"]*\bh-150\b/, files['app/pages/index.vue'])
 })
 
 test('shared header and footer move into the layout; other pages opt out', () => {
@@ -313,7 +318,7 @@ test('shared header and footer move into the layout; other pages opt out', () =>
 
   assert.match(layout, /<header [^>]*>[\s\S]*<main class="flex flex-1 flex-col">\s*<slot \/>\s*<\/main>[\s\S]*<footer /)
   assert.ok(!files['app/pages/index.vue'].includes('Logo'))
-  assert.match(files['app/pages/index.vue'], /class="relative w-full flex-1/)
+  assert.match(files['app/pages/index.vue'], /class="relative w-full grow/)
   assert.match(files['app/pages/checkout.vue'], /definePageMeta\(\{ layout: false \}\)/)
 })
 

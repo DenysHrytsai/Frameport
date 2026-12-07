@@ -56,6 +56,11 @@ and versions follow [Semantic Versioning](https://semver.org/).
   absolutely positioned at a fixed height); the layout's header and footer are always in flow.
 - Export failed with "cannot read property 'direction'" when a narrow design drew the shared footer
   or header by hand: it goes into the layout's column in flow.
+- A hand-placed page inside the layout shrank to the screen height, the footer landing mid-page;
+  it now ends where its own footer began.
+- The gap above a footer that moved into the layout was lost; it stays as the page's padding.
+- A picture drawn wider than its frame (cropped by it) was capped at the frame's width.
+- Text with "Auto" line height got Tailwind's `leading-normal` (1.5), not the font's own spacing.
 
 ### Changed
 

@@ -156,7 +156,7 @@ export function placementClasses(node: IRNode, parent: IRBox | null, ctx: ClassC
     // A screen narrower than the design squeezes some blocks past its edge; clip them rather than
     // let the whole page scroll sideways (clip, not hidden: sticky elements keep working).
     const clip = clips(node) ? [] : ['overflow-x-clip'] // a clipping frame is overflow-clip already
-    if (ctx.root === 'content') return ['relative', 'w-full', 'flex-1', ...clip] // page content inside a layout's <main>
+    if (ctx.root === 'content') return ['relative', 'w-full', 'grow', ...clip] // page content inside a layout's <main> (grow, not flex-1: a basis of 0 lets a clipped page of fixed height shrink)
     return ['relative', 'w-full', 'min-h-screen', ...clip]
   }
   if (node.absolute) {
@@ -184,6 +184,8 @@ export function ownClasses(node: IRNode, parent: IRBox | null, ctx: ClassContext
 
   if (node.kind === 'text') cls.push(...textBlock(node))
   if (node.kind === 'image') cls.push(node.fit === 'contain' ? 'object-contain' : 'object-cover')
+  // A picture drawn wider than its frame (cropped by it): Tailwind's base caps images at 100%.
+  if ((node.kind === 'image' || node.kind === 'svg') && parent && node.width > parent.width + 0.5) cls.push('max-w-none')
 
   const s = style(node.style, node, ctx)
   // A page clips with overflow: clip, not hidden: a hidden one would hold its sticky header in place
@@ -539,7 +541,8 @@ export function textClasses(t: IRTextStyle, named = true): string[] {
     out.push(WEIGHTS[t.weight] ? `font-${WEIGHTS[t.weight]}` : `font-[${t.weight}]`)
     if (t.italic) out.push('italic')
     out.push(`text-[${num(t.size)}px]`)
-    if (t.lineHeight === 'auto') out.push('leading-normal')
+    if (t.lineHeight === 'auto')
+      out.push('leading-[normal]') // (Tailwind's leading-normal is 1.5, not the font's own)
     else out.push(t.lineHeight.unit === 'px' ? `leading-[${num(t.lineHeight.value)}px]` : `leading-[${num(t.lineHeight.value / 100)}]`)
     if (t.letterSpacing.value) {
       out.push(

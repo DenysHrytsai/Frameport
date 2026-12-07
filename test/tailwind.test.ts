@@ -190,6 +190,19 @@ test('text style', () => {
   ])
 })
 
+test('auto line height is the font own, not the 1.5 of leading-normal', () => {
+  const cls = textClasses({
+    family: 'Inter',
+    weight: 400,
+    italic: false,
+    size: 16,
+    lineHeight: 'auto',
+    letterSpacing: { unit: 'px', value: 0 },
+    color: '#000000',
+  })
+  assert.ok(cls.includes('leading-[normal]'), cls.join(' '))
+})
+
 test('auto-width text does not wrap', () => {
   const t: IRText = {
     kind: 'text',
@@ -280,4 +293,12 @@ test('an SVG icon gets no fill, border or shadow classes: the file draws them', 
   } as unknown as IRNode
   const { cls } = nodeClasses(icon, null, ctx)
   assert.ok(!cls.some((c) => c.startsWith('bg-') || c.startsWith('border')), cls.join(' '))
+})
+
+test('a picture drawn wider than its frame is not capped at 100%', () => {
+  const photo = (width: number) =>
+    ({ ...box({ absolute: true, x: -50, width, height: 500 }), kind: 'image', asset: 'image:abc', fit: 'cover' }) as IRNode
+  const card = box({ width: 400, height: 300 })
+  has(photo(600), card, 'max-w-none')
+  assert.ok(!nodeClasses(photo(300), card, ctx).cls.includes('max-w-none'))
 })

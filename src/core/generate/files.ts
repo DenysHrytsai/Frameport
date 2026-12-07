@@ -335,7 +335,21 @@ export function renderPage(rp: ResponsivePage, shell: Shell | null, base: Base, 
     rp.designs.map((d) => d.root.children),
     base.assets,
   ).filter((row) => !(row[last] && !kept.has(row[last])) && !(inLayout && !row[last] && row.some((n) => n && shell!.taken.has(n))))
-  const roots: IRBox[] = rp.designs.map((d, i) => ({ ...d.root, children: rows.flatMap((r) => (r[i] ? [r[i]!] : [])) }))
+  const roots: IRBox[] = rp.designs.map((d, i) => {
+    const children = rows.flatMap((r) => (r[i] ? [r[i]!] : []))
+    const l = d.root.layout
+    if (!l) {
+      // A hand-placed page drawn with its footer: it ends where the footer (now in the layout) began.
+      const below = d.root.children.filter((n) => !children.includes(n) && n.y + n.height >= d.root.height - 1)
+      return { ...d.root, children, height: Math.min(d.root.height, ...below.map((n) => n.y)) }
+    }
+    if (l.direction !== 'col' || !children.length) return { ...d.root, children }
+    // The gap that kept a block moved into the layout away from the page stays, as padding.
+    const gone = (n?: IRNode) => (n && !children.includes(n) ? l.gap : 0)
+    const [t, r, b, lft] = l.padding
+    const padding: typeof l.padding = [t + gone(d.root.children[0]), r, b + gone(d.root.children.at(-1)), lft]
+    return { ...d.root, children, layout: { ...l, padding } }
+  })
 
   const ctx = context(base, inLayout ? 'content' : 'page', page.root, rp.bps)
   for (const d of rp.designs.slice(1))
