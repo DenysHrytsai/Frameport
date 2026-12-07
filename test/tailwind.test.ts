@@ -302,3 +302,18 @@ test('a picture drawn wider than its frame is not capped at 100%', () => {
   has(photo(600), card, 'max-w-none')
   assert.ok(!nodeClasses(photo(300), card, ctx).cls.includes('max-w-none'))
 })
+
+test('a picture that hugs (nothing inside) keeps its drawn size', () => {
+  const col = box({
+    width: 400,
+    height: 600,
+    layout: { direction: 'col', gap: 0, wrap: false, padding: [0, 0, 0, 0], justify: 'start', align: 'start' },
+  })
+  const photo = {
+    ...box({ width: 330, height: 200, sizing: { h: 'hug', v: 'hug' } }),
+    kind: 'image',
+    asset: 'image:abc',
+    fit: 'cover',
+  } as IRNode
+  has(photo, col, 'w-full', 'aspect-[330/200]')
+})

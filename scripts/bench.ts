@@ -60,6 +60,8 @@ try {
     const page = await browser.newPage({ viewport: { width: shot.width, height: 900 }, deviceScaleFactor: 1 })
     await page.goto(base + shot.route, { waitUntil: 'networkidle' })
     await page.evaluate('document.fonts.ready') // (a string: the root tsconfig has no DOM types)
+    // A full-page shot doesn't scroll: lazy pictures below the first screen would stay empty.
+    await page.evaluate(`Promise.all([...document.images].map((i) => { i.loading = 'eager'; return i.decode().catch(() => {}) }))`)
     const site = PNG.sync.read(await page.screenshot({ fullPage: true, animations: 'disabled' }))
     await page.close()
 

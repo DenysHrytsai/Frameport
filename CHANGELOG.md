@@ -61,6 +61,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - The gap above a footer that moved into the layout was lost; it stays as the page's padding.
 - A picture drawn wider than its frame (cropped by it) was capped at the frame's width.
 - Text with "Auto" line height got Tailwind's `leading-normal` (1.5), not the font's own spacing.
+- A picture set to "Hug" (a frame with an image fill and nothing inside) had no size; it keeps its
+  drawn size.
 
 ### Changed
 

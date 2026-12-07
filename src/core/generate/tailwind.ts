@@ -295,7 +295,9 @@ function flow(node: IRNode, parent: IRBox): string[] {
   const stretched = stretches(parent) // the parent stretches this child across its axis
   const out: string[] = []
   let fluidWidth = false
-  const w = gridColumns(parent) ? 'cell' : widthSizing(node) // a grid cell takes its column's width
+  // (A picture has no content to hug: hugging, it keeps its drawn size.)
+  const hug = (v: string) => (media && v === 'hug' ? 'fixed' : v)
+  const w = gridColumns(parent) ? 'cell' : hug(widthSizing(node)) // a grid cell takes its column's width
 
   // width
   // A hugging box in a column takes its content's width, but never more than the column:
@@ -316,8 +318,9 @@ function flow(node: IRNode, parent: IRBox): string[] {
   }
 
   // height
-  if (node.sizing.v === 'fill') out.push(...(!row ? ['flex-1', 'min-h-0'] : stretched ? [] : ['self-stretch']))
-  else if (node.sizing.v === 'fixed' && node.kind !== 'text') {
+  const v = hug(node.sizing.v)
+  if (v === 'fill') out.push(...(!row ? ['flex-1', 'min-h-0'] : stretched ? [] : ['self-stretch']))
+  else if (v === 'fixed' && node.kind !== 'text') {
     if (media) out.push(fluidWidth ? `aspect-[${num(node.width)}/${num(node.height)}]` : sp('h', node.height))
     // Content can grow when the width shrinks, so a laid-out box gets a minimum, not a cap.
     else if (node.kind === 'box' && node.layout) out.push(sp('min-h', node.height))
