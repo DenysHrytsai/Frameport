@@ -120,6 +120,8 @@ export type IRPaint =
   // IRDocument.tokens); name: the CSS color name the generator gives it (bg-primary).
   | { type: 'solid'; color: string; token?: string; name?: string }
   | { type: 'linear-gradient'; angle: number; stops: { color: string; position: number }[] }
+  // center and radius: fractions of the layer's width and height.
+  | { type: 'radial-gradient'; center: [number, number]; radius: [number, number]; stops: { color: string; position: number }[] }
   // crop: the part of the image the layer shows (Figma "Crop"), as fractions of the image.
   | { type: 'image'; asset: string; fit: 'cover' | 'contain'; crop?: { x: number; y: number; w: number; h: number } }
 

@@ -26,7 +26,7 @@ import {
 } from '../core/ir.ts'
 import { parseNotation } from '../core/notation.ts'
 import { planPages, titleOf } from '../core/pages.ts'
-import { gradientAngle, isNoopMultiply, toHex } from '../core/paint.ts'
+import { gradientAngle, isNoopMultiply, radialGeometry, toHex } from '../core/paint.ts'
 import { pascal } from '../core/slug.ts'
 
 type Warn = (message: string, category?: WarningCategory) => void
@@ -738,6 +738,15 @@ function paints(list: readonly Paint[] | PluginAPI['mixed'], node: SceneNode, wa
       out.push({
         type: 'linear-gradient',
         angle: gradientAngle(p.gradientTransform, node.width, node.height),
+        stops: p.gradientStops.map((s) => ({ color: toHex(s.color, s.color.a * opacity), position: r(s.position) })),
+      })
+    } else if (p.type === 'GRADIENT_RADIAL') {
+      const g = radialGeometry(p.gradientTransform, node.width, node.height)
+      const f = (n: number) => Math.round(n * 10000) / 10000
+      out.push({
+        type: 'radial-gradient',
+        center: [f(g.center[0]), f(g.center[1])],
+        radius: [f(g.radius[0]), f(g.radius[1])],
         stops: p.gradientStops.map((s) => ({ color: toHex(s.color, s.color.a * opacity), position: r(s.position) })),
       })
     } else if (p.type === 'IMAGE') {

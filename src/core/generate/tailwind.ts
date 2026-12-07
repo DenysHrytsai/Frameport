@@ -480,6 +480,11 @@ function background(fills: IRPaint[], node: IRNode, ctx: ClassContext): Classes 
     else if (p.type === 'linear-gradient') {
       const stops = p.stops.map((s) => `${s.color} ${pct(s.position)}`).join(',')
       layers.unshift({ image: `linear-gradient(${p.angle}deg,${stops})`, size: 'auto', position: 'center' })
+    } else if (p.type === 'radial-gradient') {
+      const stops = p.stops.map((s) => `${s.color} ${pct(s.position)}`).join(',')
+      const [rx, ry] = p.radius.map(pct)
+      const [x, y] = p.center.map(pct)
+      layers.unshift({ image: `radial-gradient(${rx} ${ry} at ${x} ${y},${stops})`, size: 'auto', position: 'center' })
     } else {
       const url = ctx.assets[p.asset]
       if (url)

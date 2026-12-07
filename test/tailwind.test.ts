@@ -317,3 +317,22 @@ test('a picture that hugs (nothing inside) keeps its drawn size', () => {
   } as IRNode
   has(photo, col, 'w-full', 'aspect-[330/200]')
 })
+
+test('a radial gradient fill', () => {
+  const glow = box({
+    style: {
+      fills: [
+        {
+          type: 'radial-gradient',
+          center: [0.5, 0.25],
+          radius: [0.5, 0.75],
+          stops: [
+            { color: '#e8d9ff', position: 0 },
+            { color: '#ffffff00', position: 1 },
+          ],
+        },
+      ],
+    },
+  })
+  has(glow, null, 'bg-[radial-gradient(50%_75%_at_50%_25%,#e8d9ff_0%,#ffffff00_100%)]')
+})

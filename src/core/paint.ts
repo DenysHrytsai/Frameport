@@ -16,17 +16,33 @@ export function toHex(c: { r: number; g: number; b: number }, alpha = 1): string
 // convert to a CSS angle (0deg = to top, 90deg = to right).
 // ponytail: stop positions are kept as-is, exact only when the line spans the CSS gradient line.
 export function gradientAngle(t: Transform | number[][], width: number, height: number): number {
-  const [[a, b, c], [d, e, f]] = t
-  const det = a * e - b * d
-  const inv = (u: number, v: number) => ({
-    x: (e * (u - c) - b * (v - f)) / det,
-    y: (-d * (u - c) + a * (v - f)) / det,
-  })
+  const inv = inverse(t)
   const p0 = inv(0, 0.5)
   const p1 = inv(1, 0.5)
   const dx = (p1.x - p0.x) * width
   const dy = (p1.y - p0.y) * height
   return Math.round(((Math.atan2(dx, -dy) * 180) / Math.PI + 360) % 360)
+}
+
+// A point of gradient space back in the node's unit square.
+function inverse(t: Transform | number[][]) {
+  const [[a, b, c], [d, e, f]] = t
+  const det = a * e - b * d
+  return (u: number, v: number) => ({
+    x: (e * (u - c) - b * (v - f)) / det,
+    y: (-d * (u - c) + a * (v - f)) / det,
+  })
+}
+
+// A radial gradient is the circle around (0.5, 0.5) of radius 0.5 in gradient space: back in the
+// node it's an ellipse. Its center and radii as fractions of the node's width and height, for CSS
+// radial-gradient(rx ry at x y).
+// ponytail: CSS can't turn the ellipse, so a rotated one takes its radii's lengths (exact for circles).
+export function radialGeometry(t: Transform | number[][], width: number, height: number) {
+  const inv = inverse(t)
+  const c = inv(0.5, 0.5)
+  const len = (p: { x: number; y: number }) => Math.hypot((p.x - c.x) * width, (p.y - c.y) * height)
+  return { center: [c.x, c.y] as [number, number], radius: [len(inv(1, 0.5)) / width, len(inv(0.5, 1)) / height] as [number, number] }
 }
 
 // White in multiply mode changes nothing underneath (icon sets put it behind every glyph),
