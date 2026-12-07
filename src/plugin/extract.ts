@@ -296,7 +296,14 @@ async function extractNode(node: SceneNode, parent: SceneNode | null, warnings: 
   }
 
   const b = base(node, parent, warn)
-  const children = 'children' in node ? node.children.filter((c) => c.visible) : []
+  let children = 'children' in node ? node.children.filter((c) => c.visible) : []
+  // A mask group: the layers show through the bottom one's shape, and the group is that shape's box.
+  // ponytail: a rectangle or ellipse only (clip + radius); a vector-shaped mask stays a normal layer.
+  const mask = node.type === 'GROUP' ? children[0] : undefined
+  if (mask && 'isMask' in mask && mask.isMask && (mask.type === 'RECTANGLE' || mask.type === 'ELLIPSE') && !mask.rotation) {
+    children = children.slice(1)
+    b.style = { ...b.style, clip: true, radius: style(mask, warn).radius }
+  }
   const fills = b.style.fills ?? []
   const top = fills[fills.length - 1]
 

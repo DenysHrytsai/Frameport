@@ -11,6 +11,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - Layout from Auto Layout, absolute positioning with constraints, full-bleed sections on wide screens.
   Page frames placed by hand (no Auto Layout) become a column; a plain "Body" wrapper is dropped;
   cropped images keep their crop.
+- Mask groups with a rectangle or ellipse mask: the layers are clipped to the mask's shape.
 - `scroll:<layer>` notation: links to a section from overlays and other pages; menus hide where nothing opens them.
 - "Scroll to" links scroll smoothly and leave the address as it is, like the prototype.
 - Interactive components: "While hovering / pressing → Change to" variants become `hover:` / `active:` classes
