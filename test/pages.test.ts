@@ -121,3 +121,20 @@ test('frames named only by their width are one home page', () => {
   assert.deepEqual(warnings, [])
   assert.equal(pageTitle('Pricing - iPad', 1024), 'Pricing')
 })
+
+test('numbered frames: the number is dropped, a home page under the site name is home', () => {
+  const { pages, warnings } = planPages(
+    [
+      { id: 'c', name: '09_Contact', width: 1920 },
+      { id: 'p', name: '04_Product-Page', width: 1920 },
+      { id: 'h', name: '01_ShopLite-Home', width: 1920 },
+    ],
+    [],
+  )
+  assert.deepEqual(
+    pages.map((p) => p.route),
+    ['/contact', '/product', '/'],
+  )
+  assert.equal(warnings.length, 0)
+  assert.equal(pageTitle('404 Page', 1440), '404')
+})

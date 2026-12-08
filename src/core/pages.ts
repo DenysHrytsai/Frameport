@@ -82,7 +82,8 @@ export function pageTitle(name: string, width: number): string {
   // Nothing but the width ("Desktop", "iPad", "Mobile"): a one-page design, drawn per width.
   if (isWidth(title)) return 'Home'
   for (let m = LAST.exec(title); m && (FILLER.has(m[2].toLowerCase()) || isWidth(m[2])); m = LAST.exec(title)) title = m[1]
-  for (let m = FIRST.exec(title); m && isWidth(m[1]); m = FIRST.exec(title)) title = m[2]
+  // A width word or an order number in front ("Mobile - Home", "01_About").
+  for (let m = FIRST.exec(title); m && (isWidth(m[1]) || /^\d{1,2}$/.test(m[1])); m = FIRST.exec(title)) title = m[2]
   return title
 }
 
@@ -94,6 +95,8 @@ export function planPages(frames: FrameInfo[], startIds: string[]): { pages: Pag
 
   let homeIndex = frames.findIndex((f) => startIds.includes(f.id))
   if (homeIndex < 0) homeIndex = titles.findIndex((t) => HOME_SLUGS.has(slugify(t)))
+  // "ShopLite - Home": a home page under the site's name.
+  if (homeIndex < 0) homeIndex = titles.findIndex((t) => HOME_SLUGS.has(slugify(t).split('-').at(-1)!))
   if (homeIndex < 0 && frames.length) {
     homeIndex = 0
     warnings.push({

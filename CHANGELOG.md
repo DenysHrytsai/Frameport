@@ -79,6 +79,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
   its sections unpaired with the other widths; the header becomes one row and the page a column.
 - A picture gallery captioned in one design only was not matched across widths and was drawn twice;
   a section without text is now matched by its pictures.
+- Numbered frames ("01_About") kept the number in the page title and route; a home page named after
+  the site ("ShopLite-Home") was not taken as home when the design has no prototype.
 
 ### Changed
 
