@@ -71,6 +71,10 @@ and versions follow [Semantic Versioning](https://semver.org/).
   pushing what follows down; it keeps its height (other ones still grow, as a minimum).
 - An icon clipped entirely out of view in the design failed to export and showed a placeholder; it's
   an empty box of its size.
+- Frames named only by their width ("Desktop", "iPad", "Mobile") became three pages; they're one home
+  page. iPad and iPhone count as tablet and mobile.
+- A tablet design 1024px wide was never shown (desktop took over at 1024px); the desktop now takes over
+  above it.
 
 ### Changed
 

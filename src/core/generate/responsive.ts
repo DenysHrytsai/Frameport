@@ -49,14 +49,17 @@ export function pairPages(pages: IRPage[]): ResponsivePage[] {
     const designs = [...sorted]
     for (;;) {
       // Tailwind's own split, which is also how designers size their frames: tablet from md (768px),
-      // desktop from lg (1024px). Two designs of one kind split at the midpoint of their widths.
-      const bps = designs.map((d, i) =>
-        !i
-          ? ''
-          : d.breakpoint !== designs[i - 1].breakpoint
-            ? TAKES_OVER[d.breakpoint]
-            : breakpointFor(designs[i - 1].root.width, d.root.width),
-      )
+      // desktop from lg (1024px). Two designs of one kind split at the midpoint of their widths, and
+      // so does a design that would take over at or below the previous one's width (desktop after a
+      // 1024px iPad): each is shown at its own width.
+      const bps = designs.map((d, i) => {
+        if (!i) return ''
+        const prev = designs[i - 1]
+        const own = TAKES_OVER[d.breakpoint]
+        return d.breakpoint !== prev.breakpoint && BREAKPOINTS[bpIndex(own)][1] > prev.root.width
+          ? own
+          : breakpointFor(prev.root.width, d.root.width)
+      })
       const clash = bps.findIndex((bp, i) => i > 1 && bpIndex(bp) <= bpIndex(bps[i - 1]))
       if (clash < 0) return { route, designs, bps }
       designs.splice(clash - 1, 1)

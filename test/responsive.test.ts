@@ -67,6 +67,10 @@ test('pages pair by route: designs narrow to wide, tablet from md, desktop from 
     ['mobile', 'tablet', 'desktop'],
   )
   assert.deepEqual(three.bps, ['', 'md', 'lg'])
+
+  // An iPad drawn 1024px wide: the desktop takes over above it, not at lg (1024px).
+  const ipad = pairPages([page('/', 'desktop', 1440), page('/', 'tablet', 1024), page('/', 'mobile', 390)])[0]
+  assert.deepEqual(ipad.bps, ['', 'md', 'xl'])
 })
 
 test('hidden classes: an element is hidden at the widths of the designs it is not in', () => {

@@ -23,6 +23,8 @@ const BREAKPOINT_WORDS: Record<string, Breakpoint> = {
   tablet: 'tablet',
   desktop: 'desktop',
   web: 'desktop',
+  ipad: 'tablet',
+  iphone: 'mobile',
 }
 
 const HOME_SLUGS = new Set(['home', 'index', 'main', 'homepage', 'landing', 'golovna'])
@@ -54,7 +56,15 @@ export function breakpointOf(name: string, width: number): Breakpoint {
 
 // Words a page name ends with that say nothing about the page ("Pricing Page", "Home · Prototype").
 const FILLER = new Set(['page', 'screen', 'prototype'])
-const WIDTH_WORDS: Record<string, Breakpoint> = { desktop: 'desktop', tablet: 'tablet', tab: 'tablet', mobile: 'mobile', phone: 'mobile' }
+const WIDTH_WORDS: Record<string, Breakpoint> = {
+  desktop: 'desktop',
+  tablet: 'tablet',
+  tab: 'tablet',
+  ipad: 'tablet',
+  mobile: 'mobile',
+  phone: 'mobile',
+  iphone: 'mobile',
+}
 const SEP = String.raw`[\s\-–—_·•|:]+`
 const LAST = new RegExp(String.raw`^(.+?)${SEP}\(?([\p{L}\d]+)\)?$`, 'u')
 const FIRST = new RegExp(String.raw`^\(?([\p{L}\d]+)\)?${SEP}(.+)$`, 'u')
@@ -65,8 +75,12 @@ const FIRST = new RegExp(String.raw`^\(?([\p{L}\d]+)\)?${SEP}(.+)$`, 'u')
 // ("Web" stays: "Web Design" is a page.)
 export function pageTitle(name: string, width: number): string {
   const drawn = breakpointOf('', width)
-  const isWidth = (w: string) => WIDTH_WORDS[w.toLowerCase()] === drawn || Math.abs(Number(w) - width) <= 1
+  // (A tablet is drawn up to 1024px wide and more: an iPad in landscape.)
+  const agrees = (bp?: Breakpoint) => bp === drawn || (bp === 'tablet' && width >= 600 && width < 1200)
+  const isWidth = (w: string) => agrees(WIDTH_WORDS[w.toLowerCase()]) || Math.abs(Number(w) - width) <= 1
   let title = titleOf(name)
+  // Nothing but the width ("Desktop", "iPad", "Mobile"): a one-page design, drawn per width.
+  if (isWidth(title)) return 'Home'
   for (let m = LAST.exec(title); m && (FILLER.has(m[2].toLowerCase()) || isWidth(m[2])); m = LAST.exec(title)) title = m[1]
   for (let m = FIRST.exec(title); m && isWidth(m[1]); m = FIRST.exec(title)) title = m[2]
   return title

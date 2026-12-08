@@ -100,3 +100,24 @@ test('page names without the width they are drawn for pair up', () => {
     ],
   )
 })
+
+test('frames named only by their width are one home page', () => {
+  const { pages, warnings } = planPages(
+    [
+      { id: '1', name: 'Desktop', width: 1440 },
+      { id: '2', name: 'Ipad', width: 1024 },
+      { id: '3', name: 'Mobile', width: 390 },
+    ],
+    [],
+  )
+  assert.deepEqual(
+    pages.map((p) => [p.route, p.breakpoint]),
+    [
+      ['/', 'desktop'],
+      ['/', 'tablet'],
+      ['/', 'mobile'],
+    ],
+  )
+  assert.deepEqual(warnings, [])
+  assert.equal(pageTitle('Pricing - iPad', 1024), 'Pricing')
+})
