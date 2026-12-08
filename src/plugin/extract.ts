@@ -280,7 +280,12 @@ async function extractNode(node: SceneNode, parent: SceneNode | null, warnings: 
 
   if (node.type === 'TEXT') return { kind: 'text', ...base(node, parent, warn), ...text(node, warn) }
 
-  if (isSvg(node)) return { kind: 'svg', ...visiblePart(node, base(node, parent, warn, true)), asset: `svg:${node.id}` }
+  if (isSvg(node)) {
+    // Nothing of it shows in the design (clipped away by a frame): an empty box keeps its place.
+    if ('absoluteRenderBounds' in node && !node.absoluteRenderBounds)
+      return { kind: 'box', ...base(node, parent, warn, true), style: {}, children: [] }
+    return { kind: 'svg', ...visiblePart(node, base(node, parent, warn, true)), asset: `svg:${node.id}` }
+  }
 
   // A rotated layer without text (a tilted photo, a decoration): one picture of what it covers on
   // screen, the rotation baked in like an SVG's. Its own look is in the picture too.

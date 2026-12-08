@@ -69,6 +69,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
   over the whole layer (zoomed in); it's exported whole.
 - A fixed-height Auto Layout frame whose content runs past it in the design grew to fit the content,
   pushing what follows down; it keeps its height (other ones still grow, as a minimum).
+- An icon clipped entirely out of view in the design failed to export and showed a placeholder; it's
+  an empty box of its size.
 
 ### Changed
 
