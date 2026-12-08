@@ -1185,3 +1185,14 @@ test('a hand-placed page with sections centered inside its margins is a column',
   assert.match(index, /class="[^"]*\bflex-col\b[^"]*\bitems-center\b/)
   assert.ok(!index.includes('h-[900px]'), index)
 })
+
+test('a section drawn the same on several pages is one component, named without the page', () => {
+  const section = (name: string, content: string): IRBox => ({ ...root([text(content, 16)]), id: `${name}:${content}`, name, height: 100 })
+  const pages = ['/', '/about'].map((r) =>
+    page(r, 'desktop', [section('Hero', `Welcome to ${r}`), section('Instagram', 'Follow us'), section('Story', `More on ${r}`)]),
+  )
+  const { files } = generateProject({ pages, warnings: [] }, {}, 'shop')
+  assert.ok(files['app/components/sections/Instagram.vue'])
+  assert.ok(!files['app/components/sections/HomeInstagram.vue'])
+  for (const f of ['app/pages/index.vue', 'app/pages/about.vue']) assert.match(files[f], /<SectionsInstagram \/>/)
+})

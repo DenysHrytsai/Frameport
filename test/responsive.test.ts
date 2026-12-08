@@ -192,7 +192,8 @@ test('mergeClasses: named token colors change or reset like values', () => {
 })
 
 test('align: a gallery captioned in one design only still pairs by its pictures', () => {
-  const pic = (asset: string): IRNode => ({ ...box('Photo', []), kind: 'image', asset, fit: 'cover', children: undefined } as unknown as IRNode)
+  const pic = (asset: string): IRNode =>
+    ({ ...box('Photo', []), kind: 'image', asset, fit: 'cover', children: undefined }) as unknown as IRNode
   const mobile = [box('Portfolio', [text('Project name'), pic('a'), pic('b'), pic('c'), pic('d')])]
   const desktop = [box('Frame 56', [pic('a'), pic('b'), pic('c'), pic('d')])]
   assert.equal(align(mobile, desktop, {}).length, 1)

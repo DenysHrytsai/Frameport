@@ -14,6 +14,7 @@ import {
   renderOverlay,
   renderPage,
   type Shell,
+  shareSections,
 } from './files.ts'
 import { bodyFont, type FontUsage, isSymbol, projectFiles } from './project.ts'
 import { pairPages, type ResponsivePage, widest } from './responsive.ts'
@@ -267,7 +268,9 @@ export function collectFonts(roots: IRNode[]): FontUsage[] {
 function renderFiles(pages: ResponsivePage[], overlays: IROverlay[], shell: Shell | null, base: Base): Record<string, string> {
   const files: Record<string, string> = { 'app/app.vue': renderApp(overlays) }
   if (shell) files['app/layouts/default.vue'] = renderLayout(shell, base)
+  base.sections = new Map()
   for (const page of pages) files[pageFile(page.route)] = renderPage(page, shell, base, files)
+  shareSections(files, base.sections)
   for (const o of overlays) files[`app/components/overlays/${o.name}.vue`] = renderOverlay(o, base)
   return files
 }

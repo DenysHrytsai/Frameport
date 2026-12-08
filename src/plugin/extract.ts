@@ -1,5 +1,6 @@
 // Figma nodes -> IR. The only module (besides code.ts/dump.ts) that touches figma.*.
 
+import { linesIn } from '../core/fonts.ts'
 import { SPRING_PRESETS, springEasing } from '../core/generate/spring.ts'
 import {
   childNodes,
@@ -820,39 +821,41 @@ function text(node: TextNode, warn: Warn): Pick<IRText, 'align' | 'maxLines' | '
     'fillStyleId',
     'textStyleId',
   ])
-  return {
-    align: TEXT_ALIGN[node.textAlignHorizontal],
-    ...(node.textTruncation === 'ENDING' && node.maxLines ? { maxLines: node.maxLines } : {}),
-    spans: segments.map((s) => {
-      const style: IRTextStyle = {
-        family: s.fontName.family,
-        weight: s.fontWeight,
-        italic: /italic|oblique/i.test(s.fontName.style),
-        size: r(s.fontSize),
-        lineHeight:
-          s.lineHeight.unit === 'AUTO' ? 'auto' : { unit: s.lineHeight.unit === 'PIXELS' ? 'px' : '%', value: r(s.lineHeight.value) },
-        letterSpacing: { unit: s.letterSpacing.unit === 'PIXELS' ? 'px' : '%', value: r(s.letterSpacing.value) },
-      }
-      const fill = paints(s.fills, node, warn)
-      const color = lastSolid(fill)
-      if (color) style.color = color.color
-      const colorToken = color?.token ?? (fill.length === 1 ? tokenRef(styleRef(s.fillStyleId)) : undefined)
-      if (color && colorToken) style.colorToken = colorToken
-      const textToken = tokenRef(styleRef(s.textStyleId))
-      if (textToken) style.textToken = textToken
-      if (fill.some((p) => p.type !== 'solid')) warn('Only solid text colors are supported.')
-      if (s.textDecoration === 'UNDERLINE') style.decoration = 'underline'
-      if (s.textDecoration === 'STRIKETHROUGH') style.decoration = 'line-through'
-      if (s.textCase === 'UPPER') style.case = 'upper'
-      else if (s.textCase === 'LOWER') style.case = 'lower'
-      else if (s.textCase === 'TITLE') style.case = 'title'
-      else if (s.textCase !== 'ORIGINAL') warn(`Text case ${s.textCase} is not supported yet.`)
-      if (s.hyperlink?.type === 'URL') style.link = { type: 'url', url: s.hyperlink.value, newTab: true }
-      else if (s.hyperlink?.type === 'NODE') {
-        const l = pageLink(s.hyperlink.value, warn)
-        if (l) style.link = l
-      }
-      return { text: s.characters, style }
-    }),
-  }
+  const spans = segments.map((s) => {
+    const style: IRTextStyle = {
+      family: s.fontName.family,
+      weight: s.fontWeight,
+      italic: /italic|oblique/i.test(s.fontName.style),
+      size: r(s.fontSize),
+      lineHeight:
+        s.lineHeight.unit === 'AUTO' ? 'auto' : { unit: s.lineHeight.unit === 'PIXELS' ? 'px' : '%', value: r(s.lineHeight.value) },
+      letterSpacing: { unit: s.letterSpacing.unit === 'PIXELS' ? 'px' : '%', value: r(s.letterSpacing.value) },
+    }
+    const fill = paints(s.fills, node, warn)
+    const color = lastSolid(fill)
+    if (color) style.color = color.color
+    const colorToken = color?.token ?? (fill.length === 1 ? tokenRef(styleRef(s.fillStyleId)) : undefined)
+    if (color && colorToken) style.colorToken = colorToken
+    const textToken = tokenRef(styleRef(s.textStyleId))
+    if (textToken) style.textToken = textToken
+    if (fill.some((p) => p.type !== 'solid')) warn('Only solid text colors are supported.')
+    if (s.textDecoration === 'UNDERLINE') style.decoration = 'underline'
+    if (s.textDecoration === 'STRIKETHROUGH') style.decoration = 'line-through'
+    if (s.textCase === 'UPPER') style.case = 'upper'
+    else if (s.textCase === 'LOWER') style.case = 'lower'
+    else if (s.textCase === 'TITLE') style.case = 'title'
+    else if (s.textCase !== 'ORIGINAL') warn(`Text case ${s.textCase} is not supported yet.`)
+    if (s.hyperlink?.type === 'URL') style.link = { type: 'url', url: s.hyperlink.value, newTab: true }
+    else if (s.hyperlink?.type === 'NODE') {
+      const l = pageLink(s.hyperlink.value, warn)
+      if (l) style.link = l
+    }
+    return { text: s.characters, style }
+  })
+  // "Truncate text" cuts at Max lines, or else at the bottom of a fixed-height box.
+  const fixed = node.textAutoResize === 'NONE' || node.textAutoResize === 'TRUNCATE'
+  const first = spans[0]?.style
+  const fit = fixed && first ? linesIn(node.height, first.size, first.lineHeight) : undefined
+  const maxLines = node.textTruncation === 'ENDING' ? (node.maxLines ?? fit) : undefined
+  return { align: TEXT_ALIGN[node.textAlignHorizontal], ...(maxLines ? { maxLines } : {}), spans }
 }

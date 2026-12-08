@@ -29,3 +29,10 @@ export const fontFile = (family: string, weight: number, italic: boolean) =>
 
 export const fontWarning = (family: string) =>
   `Font "${family}" is not on Google Fonts: put its files into public/fonts/ (see public/fonts/README.md), or the browser shows a fallback font.`
+
+// How many lines a text box of this height shows. ponytail: "auto" line height taken as 1.25 x the
+// font size (most fonts draw 1.2–1.3); a font far outside that can be off by a line.
+export function linesIn(height: number, size: number, lineHeight: 'auto' | { unit: 'px' | '%'; value: number }): number {
+  const line = lineHeight === 'auto' ? size * 1.25 : lineHeight.unit === 'px' ? lineHeight.value : (size * lineHeight.value) / 100
+  return Math.max(1, Math.round(height / line))
+}

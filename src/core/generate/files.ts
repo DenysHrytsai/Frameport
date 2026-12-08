@@ -29,6 +29,7 @@ export interface Base {
   links: Links
   bodyFont?: string // font token of the page text (most texts use it)
   eager?: Set<string> // images on the first screen of their page (the rest load lazily)
+  sections?: Map<string, string> // section file -> its name without the page ("AboutInstagram" -> "Instagram")
 }
 
 // Links that cross files: scroll targets (from any page or overlay) and where overlays can be opened.
@@ -294,6 +295,28 @@ function sfc(script: string[], template: string): string {
   return [...parts, '<template>', template, '</template>', ''].join('\n')
 }
 
+// A section drawn the same on several pages (a newsletter, brand logos) is one component,
+// named without the page.
+export function shareSections(files: Record<string, string>, short: Map<string, string>) {
+  const path = (file: string) => `app/components/sections/${file}.vue`
+  const groups = new Map<string, string[]>()
+  for (const file of short.keys()) groups.set(files[path(file)], [...(groups.get(files[path(file)]) ?? []), file])
+  const used = new Set(Object.keys(files).map((f) => /([^/]+)\.vue$/.exec(f)?.[1] ?? ''))
+  for (const [content, same] of groups) {
+    if (same.length < 2) continue
+    same.forEach((f) => {
+      delete files[path(f)]
+      used.delete(f)
+    })
+    const name = uniqueName(short.get(same[0])!, used)
+    files[path(name)] = content
+    const tags = new Set(same.map((f) => `<${componentTag('Sections', f)} />`))
+    const tag = `<${componentTag('Sections', name)} />`
+    for (const [f, text] of Object.entries(files))
+      if (f.startsWith('app/pages/')) files[f] = text.replace(/<Sections\w+ \/>/g, (t) => (tags.has(t) ? tag : t))
+  }
+}
+
 function uniqueName(base: string, used: Set<string>): string {
   let name = base
   for (let n = 2; used.has(name); n++) name = `${base}${n}`
@@ -377,6 +400,7 @@ export function renderPage(rp: ResponsivePage, shell: Shell | null, base: Base, 
     sctx.anchors = ctx.anchors
     const body = renderRow(row, 1, sctx, { tag: 'section', fileRoot: true })
     files[`app/components/sections/${file}.vue`] = sfc(scriptLines(sctx), body)
+    base.sections?.set(file, sectionFile('', named.name))
     return `${INDENT.repeat(2)}<${componentTag('Sections', file)} />`
   })
 

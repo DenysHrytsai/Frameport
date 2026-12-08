@@ -81,9 +81,15 @@ and versions follow [Semantic Versioning](https://semver.org/).
   a section without text is now matched by its pictures.
 - Numbered frames ("01_About") kept the number in the page title and route; a home page named after
   the site ("ShopLite-Home") was not taken as home when the design has no prototype.
+- Pictures stretched both ways in a row (an Instagram strip) took their photo's own shape, so the row grew;
+  they keep the ratio drawn in the design.
+- "Truncate text" on a fixed-height text box without Max lines showed the whole text; it shows the lines
+  the box holds, ending with "…".
 
 ### Changed
 
+- A section drawn the same on several pages (brand logos, an Instagram strip) is one component named
+  without the page (`SectionsInstagram`), not a copy per page.
 - Leaner generated classes: "Clip content" only where it cuts something, no `items-start` / `w-full` where
   the column stretches its children anyway, and equal cards filling a row become `grid grid-cols-N`.
   Pages look the same at the design widths.

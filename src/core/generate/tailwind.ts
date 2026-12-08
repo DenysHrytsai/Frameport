@@ -319,6 +319,8 @@ function flow(node: IRNode, parent: IRBox): string[] {
 
   // height
   const v = hug(node.sizing.v)
+  // A picture stretched both ways in a row: its drawn ratio sets the row's height, not the photo's own.
+  if (v === 'fill' && row && media && w === 'fill') out.push(`aspect-[${num(node.width)}/${num(node.height)}]`)
   if (v === 'fill') out.push(...(!row ? ['flex-1', 'min-h-0'] : stretched ? [] : ['self-stretch']))
   else if (v === 'fixed' && node.kind !== 'text') {
     if (media) out.push(fluidWidth ? `aspect-[${num(node.width)}/${num(node.height)}]` : sp('h', node.height))

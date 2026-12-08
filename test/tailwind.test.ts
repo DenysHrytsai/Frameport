@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { linesIn } from '../src/core/fonts.ts'
 import { clips, gridColumns, nodeClasses, sp, textClasses } from '../src/core/generate/tailwind.ts'
 import type { IRBox, IRNode, IRText } from '../src/core/ir.ts'
 
@@ -352,4 +353,25 @@ test('a laid-out box of fixed height grows with its content, unless the design o
     })
   has(inner(200), col, 'min-h-75')
   has(inner(340), col, 'h-75')
+})
+
+test('pictures that fill a row both ways keep their drawn ratio', () => {
+  const row = box({
+    width: 500,
+    height: 240,
+    layout: { direction: 'row', gap: 20, wrap: false, padding: [0, 0, 0, 0], justify: 'start', align: 'start' },
+  })
+  const photo = {
+    ...box({ width: 240, height: 240, sizing: { h: 'fill', v: 'fill' } }),
+    kind: 'image',
+    asset: 'image:abc',
+    fit: 'cover',
+  } as IRNode
+  has(photo, row, 'flex-1', 'aspect-[240/240]')
+})
+
+test('a truncated text box shows as many lines as its height holds', () => {
+  assert.equal(linesIn(82, 21, 'auto'), 3)
+  assert.equal(linesIn(48, 16, { unit: 'px', value: 24 }), 2)
+  assert.equal(linesIn(10, 16, { unit: '%', value: 150 }), 1)
 })
