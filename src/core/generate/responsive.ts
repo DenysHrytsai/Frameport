@@ -126,8 +126,11 @@ export function similarity(a: IRNode, b: IRNode, assets: Record<string, string>)
   // Boxes: shared content, plus hints from the layer names ("03 / Catalog" ~ "03 / Catalog — Shirts").
   const ca = contents(a, assets)
   const cb = contents(b, assets)
-  const t = jaccard(words(ca.texts), words(cb.texts))
-  const content = t >= 0 ? t : Math.max(0, jaccard(ca.images, cb.images))
+  // A side without text is matched by its pictures, the other side's words counting as misses
+  // (a gallery captioned in one design only still pairs; a gallery vs a text block doesn't).
+  const all = (c: typeof ca) => new Set([...words(c.texts), ...c.images])
+  const t = ca.texts.size && cb.texts.size ? jaccard(words(ca.texts), words(cb.texts)) : jaccard(all(ca), all(cb))
+  const content = Math.max(0, t)
   const named = Math.max(0, jaccard(nameWords(a.name), nameWords(b.name)))
   const numbered = numberOf(a.name) !== undefined && numberOf(a.name) === numberOf(b.name) ? 1 : 0
   return 0.6 * content + 0.15 * named + 0.25 * numbered

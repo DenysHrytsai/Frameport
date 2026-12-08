@@ -77,6 +77,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
   above it.
 - A hand-placed page whose header is loose layers (a logo, a menu icon) stayed absolutely positioned,
   its sections unpaired with the other widths; the header becomes one row and the page a column.
+- A picture gallery captioned in one design only was not matched across widths and was drawn twice;
+  a section without text is now matched by its pictures.
 
 ### Changed
 
