@@ -31,11 +31,12 @@ const hasText = (n: IRNode): boolean => n.kind === 'text' || childNodes(n).some(
 // their designed heights and overlap as soon as text wraps differently in the browser.
 // Layers without text (background glows, shapes) are decoration: they stay where they were drawn.
 // Gaps between the blocks become spacers, so the page looks as designed.
-export function stackPage(root: IRBox): IRBox {
-  if (root.layout || !root.children.length) return root
+export function stackPage(page: IRBox): IRBox {
+  if (page.layout || !page.children.length) return page
   // Full width, or centered in the page and most of its width (sections inside page margins).
-  const centered = (n: IRNode) => n.width >= root.width * 0.75 && Math.abs(n.x - (root.width - n.x - n.width)) <= 2
-  const spans = (n: IRNode) => (n.x <= 2 && n.x + n.width >= root.width - 2) || centered(n)
+  const centered = (n: IRNode) => n.width >= page.width * 0.75 && Math.abs(n.x - (page.width - n.x - n.width)) <= 2
+  const spans = (n: IRNode) => (n.x <= 2 && n.x + n.width >= page.width - 2) || centered(n)
+  const root = headerRow(page, spans)
   const overlaps = (a: IRNode, b: IRNode) => a.y < b.y + b.height - 1 && b.y < a.y + a.height - 1
   const withText = root.children.filter((n) => hasText(n) && spans(n))
   // A full-width layer without text (a row of logos) is a block too, unless it lies under the text blocks.
@@ -57,6 +58,34 @@ export function stackPage(root: IRBox): IRBox {
   const children = root.children.flatMap((n) => (isBlock(n) ? flow[next++] : [n]))
   const align = blocks.some((b) => b.width < root.width - 4) ? 'center' : 'start'
   return { ...root, children, layout: { direction: 'col', gap: 0, wrap: false, padding: [0, 0, 0, 0], justify: 'start', align } }
+}
+
+// A header drawn as loose layers (a logo here, a menu icon there) above the first section: one
+// full-width row holding them where they are, so the sections below can still stack.
+function headerRow(root: IRBox, spans: (n: IRNode) => boolean): IRBox {
+  const tops = root.children.filter((n) => spans(n) && hasText(n)).map((n) => n.y)
+  if (!tops.length) return root
+  const first = Math.min(...tops)
+  const band = root.children.filter((n) => !spans(n) && n.y + n.height <= first + 1)
+  const height = Math.max(0, ...band.map((n) => n.y + n.height))
+  // ponytail: a header is a logo and a menu (or buttons) in a thin strip at the top; a lone title
+  // drawn freely is not. Taller strips stay a free composition.
+  if (band.length < 2 || !band.some(hasText) || height > 160) return root
+  const row: IRBox = {
+    kind: 'box',
+    id: `${root.id}:header`,
+    name: 'Header',
+    x: 0,
+    y: 0,
+    width: root.width,
+    height,
+    sizing: { h: 'fixed', v: 'fixed' },
+    absolute: true,
+    style: {},
+    children: band,
+  }
+  const at = root.children.indexOf(band[0])
+  return { ...root, children: root.children.flatMap((n, i) => (i === at ? [row] : band.includes(n) ? [] : [n])) }
 }
 
 function spacer(id: string, y: number, height: number, width: number): IRBox {

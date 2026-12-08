@@ -75,6 +75,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
   page. iPad and iPhone count as tablet and mobile.
 - A tablet design 1024px wide was never shown (desktop took over at 1024px); the desktop now takes over
   above it.
+- A hand-placed page whose header is loose layers (a logo, a menu icon) stayed absolutely positioned,
+  its sections unpaired with the other widths; the header becomes one row and the page a column.
 
 ### Changed
 

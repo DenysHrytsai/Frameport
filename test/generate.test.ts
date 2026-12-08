@@ -693,6 +693,37 @@ test('hand-placed page: layers without text stay decoration, full-width blocks w
   )
 })
 
+test('a header drawn as loose layers above the sections becomes one row, and the page a column', () => {
+  const block = (id: string, y: number, height: number, x: number, width: number): IRBox => ({
+    ...root([text(`${id} text`, 16)]),
+    id,
+    name: id,
+    x,
+    y,
+    width,
+    height,
+    absolute: true,
+  })
+  const logo = { ...text('Publish Ninja', 20), id: 'logo', x: 12, y: 23, width: 141, height: 28, absolute: true }
+  const burger: IRBox = { ...root([]), id: 'menu', name: 'Navigation Grid', x: 382, y: 32, width: 37, height: 22, absolute: true }
+  const p = page('/', 'mobile', [
+    block('Footer', 900, 400, 0, 430),
+    block('Services', 300, 500, 32, 367),
+    burger,
+    block('Hero', 75, 200, 22, 387),
+    logo,
+  ])
+  p.root = { ...p.root, width: 430, height: 1300, layout: undefined }
+  const stacked = stackPage(p.root)
+  assert.equal(stacked.layout?.direction, 'col')
+  const header = stacked.children.find((c) => c.name === 'Header') as IRBox
+  assert.deepEqual(
+    header.children.map((c) => c.id),
+    ['menu', 'logo'],
+  )
+  assert.equal(header.height, 54)
+})
+
 test('a plain wrapper around the sections is dropped', () => {
   const section = (id: string): IRBox => ({ ...root([text(`${id} title`, 32), text(`${id} body`, 16)]), id, name: id, height: 600 })
   const body: IRBox = { ...root([section('Navbar'), section('Hero'), section('Features')]), id: 'body', name: 'Body' }
