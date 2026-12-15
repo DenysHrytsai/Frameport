@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { generateProject, parseComponentMap, stackPage, unwrapBody } from '../src/core/generate/index.ts'
 import { googleFontUrl } from '../src/core/generate/project.ts'
 import { escapeText } from '../src/core/generate/vue.ts'
-import type { IRBox, IRDocument, IRPage, IRText } from '../src/core/ir.ts'
+import type { IRBox, IRDocument, IRNode, IRPage, IRText } from '../src/core/ir.ts'
 
 const text = (content: string, size: number): IRText => ({
   kind: 'text',
@@ -472,6 +472,34 @@ test('a header whose link to the page itself is dropped on that page is still th
   for (const to of ['/', '/catalog', '/cart']) assert.match(layout, new RegExp(`<NuxtLink to="${to}"`))
   assert.ok(!layout.includes('v-if'), layout)
   assert.ok(!files['app/pages/cart.vue'].includes('Logo'))
+})
+
+test('a header with variant switches (keys numbered per copy) is still the shared header', () => {
+  // An announcement bar and a theme button: two switches, keyed state1, state2 on one page, state7, state8 on another.
+  const header = (route: string, n: number): IRBox => {
+    const sw = (key: string, a: string, b: string): IRNode => {
+      const msg = (t: string, i: number): IRNode => ({
+        ...text(t, 14),
+        id: `${route}${t}`,
+        timer: { after: 3000, link: { type: 'state', key, value: i } },
+      })
+      return { ...text('x', 14), kind: 'switch', id: `${route}${key}`, key, style: {}, states: [msg(a, 1), msg(b, 0)] } as IRNode
+    }
+    return {
+      ...root([sw(`state${n}`, 'Free delivery', 'Free returns'), text('Logo', 20), sw(`state${n + 1}`, 'Moon', 'Sun')]),
+      id: `${route}h`,
+      name: 'Header',
+      height: 64,
+    }
+  }
+  const doc: IRDocument = {
+    pages: [page('/', 'desktop', [header('/', 1), text('Home', 64)]), page('/shop', 'desktop', [header('/shop', 7), text('Shop', 64)])],
+    warnings: [],
+  }
+  const { files } = generateProject(doc, {}, 'shop')
+  const layout = files['app/layouts/default.vue']
+  assert.ok(layout?.includes('Free delivery'), Object.keys(files).join(', '))
+  assert.ok(!files['app/pages/shop.vue'].includes('Free delivery'))
 })
 
 test('a header pinned to the top (Figma lists it last) is the shared header', () => {
@@ -1072,9 +1100,32 @@ test('colors from Figma variables and styles: named classes and one @theme entry
 
   // A "Set variable mode" button: the drawn (light) value in @theme, the dark one once it's pressed.
   const toggle = { ...text('Dark mode', 16), id: 'toggle', link: { type: 'scheme' as const, scheme: 'dark' as const } }
+  // A moon icon in a frame: an icon-only button, named for screen readers.
+  const moon: IRNode = {
+    ...text('x', 1),
+    kind: 'svg',
+    id: 'moon',
+    name: 'Moon',
+    width: 24,
+    height: 24,
+    style: {},
+    asset: 'svg:moon',
+  } as IRNode
+  const iconButton: IRBox = {
+    ...root([moon]),
+    id: 'theme',
+    name: 'Mode=Light',
+    width: 24,
+    height: 24,
+    link: { type: 'scheme', scheme: 'dark' },
+  }
   const withButton = generateProject(
-    { ...doc, schemes, pages: [{ ...doc.pages[0], root: { ...doc.pages[0].root, children: [...doc.pages[0].root.children, toggle] } }] },
-    {},
+    {
+      ...doc,
+      schemes,
+      pages: [{ ...doc.pages[0], root: { ...doc.pages[0].root, children: [...doc.pages[0].root.children, toggle, iconButton] } }],
+    },
+    { 'svg:moon': '/icons/moon.svg' },
     'shop',
   ).files
   const dark = withButton['app/assets/css/main.css']
@@ -1082,6 +1133,7 @@ test('colors from Figma variables and styles: named classes and one @theme entry
   assert.ok(!/data-scheme[\s\S]*--color-brand-dark/.test(dark), 'a variable without modes stays as it is')
   assert.match(Object.values(withButton).join('\n'), /@click="setScheme\('dark'\)">Dark mode<\/button>/)
   assert.match(withButton['app/utils/setScheme.ts'], /document\.documentElement\.dataset\.scheme = scheme/)
+  assert.match(Object.values(withButton).join('\n'), /<button type="button" aria-label="Dark mode"[^>]*@click="setScheme\('dark'\)"/)
 })
 
 test('an icon in one color variable is painted by CSS, so it changes with the color theme', () => {

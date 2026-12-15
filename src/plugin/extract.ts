@@ -508,14 +508,14 @@ function namePath(node: BaseNode, root: BaseNode): string {
   return names.join('/')
 }
 
+// Texts that differ from the main component's. (Not `instance.overrides`: Figma leaves it empty for
+// some edited instances.)
 async function textOverrides(instance: InstanceNode): Promise<Map<string, string>> {
-  const out = new Map<string, string>()
-  for (const o of instance.overrides) {
-    if (!o.overriddenFields.includes('characters')) continue
-    const n = await figma.getNodeByIdAsync(o.id)
-    if (n?.type === 'TEXT') out.set(namePath(n, instance), n.characters)
-  }
-  return out
+  const main = await instance.getMainComponentAsync()
+  const texts = (root: SceneNode & ChildrenMixin) =>
+    root.findAllWithCriteria({ types: ['TEXT'] }).map((t) => [namePath(t, root), t.characters] as const)
+  const own = new Map(main ? texts(main) : [])
+  return new Map(texts(instance).filter(([path, chars]) => own.get(path) !== chars))
 }
 
 function applyTextOverrides(root: IRNode, overrides: Map<string, string>) {

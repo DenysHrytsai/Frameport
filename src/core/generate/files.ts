@@ -109,11 +109,12 @@ const OVERLAY_STATE = "const overlay = useState<string | null>('overlay', () => 
 
 // ---------- layout detection ----------
 
-// Same design = same IR, ignoring node ids, the block's own position and where its
-// assets came from (identical logos in two frames are different nodes, same file; a missing
-// asset is the same placeholder whatever its node).
+// Same design = same IR, ignoring node ids, variant switch keys (numbered per instance: the same
+// announcement bar in two headers), the block's own position and where its assets came from
+// (identical logos in two frames are different nodes, same file; a missing asset is the same
+// placeholder whatever its node).
 const sameDesign = (assets: Record<string, string>) => (k: string, v: unknown) =>
-  k === 'id' ? undefined : k === 'asset' ? (assets[v as string] ?? '') : v
+  k === 'id' || k === 'key' ? undefined : k === 'asset' ? (assets[v as string] ?? '') : v
 
 function signature(n: IRNode, assets: Record<string, string>): string {
   return JSON.stringify({ ...n, x: 0, y: 0 }, sameDesign(assets))

@@ -166,6 +166,12 @@ export function fillTemplate(g: Group): string {
   // A list item: the root <div> (never a link: see nameGroups) becomes an <li>.
   const template = g.listItem ? g.template.replace(/^(\s*)<div\b/, '$1<li').replace(/<\/div>(\s*)$/, '</li>$1') : g.template
   return template
+    .replace(/ class="([^"]*)mask-\[url\(@@(\d+)@@\)\]([^"]*)"/g, (_, a: string, i: string, b: string) => {
+      // A tinted icon (see renderNode): a prop can't go in a class, so its picture is set by style.
+      const name = g.propNames![+i]
+      if (!name) return ` class="${a}mask-[url(${value(+i)})]${b}"`
+      return ` class="${`${a} ${b}`.trim().replace(/\s+/g, ' ')}" :style="{ maskImage: \`url(\${${name}})\` }"`
+    })
     .replace(/:([\w-]+)="@@(\d+)@@"/g, (_, attr: string, i: string) => {
       const name = g.propNames![+i]
       return name ? `:${attr}="${name}"` : `${attr}="${escapeAttr(value(+i))}"`
@@ -542,7 +548,10 @@ export function renderNode(
       const tag = cl?.tag ?? opts.tag ?? (list ? 'ul' : 'div')
       // (An <hr> has a 1px top border already.)
       const own = tag === 'hr' ? { ...c, cls: c.cls.filter((k) => k !== 'border-t') } : c
-      const open = `${pad}<${tag}${attrs(cl ? withPointer(own) : own, { ...idAttr, ...cl?.attrs })}`
+      // A link of icons only (a theme button, a social icon in a frame): named for screen readers.
+      const wordless = (n: IRNode): boolean => n.kind !== 'text' && childNodes(n).every(wordless)
+      const label: Attrs = node.link && wordless(node) ? { 'aria-label': linkLabel(node, node.link) } : {}
+      const open = `${pad}<${tag}${attrs(cl ? withPointer(own) : own, { ...idAttr, ...cl?.attrs, ...label })}`
       if (!node.children.length && !opts.prepend) return `${open} />`
       const bleed = isBleed(node, parent, parentBleed, ctx.root !== 'overlay')
       const inLink = insideLink || !!node.link
@@ -587,12 +596,12 @@ export function renderNode(
       const fetch: Attrs = photo ? photoAttrs(node, alts, ctx) : {}
       // An icon in one token color: a mask of its shape painted with the color, so it follows the
       // color's light/dark values like text does (an <img> keeps the colors it was exported with).
-      const tint = node.kind === 'svg' && node.color?.token && node.color.name && !swapUrl && !srcTok ? node.color.name : ''
+      const tint = node.kind === 'svg' && node.color?.token && node.color.name && !swapUrl ? node.color.name : ''
       const display = (cls: string[]) => (cls.some((k) => /^(block|inline|flex|grid|hidden|contents)/.test(k)) ? [] : ['block'])
       const imgs = (cls: string[], at: Attrs) =>
         tint
           ? [
-              `<span${attrs({ cls: [...display(cls), ...cls.filter((k) => !k.startsWith('object-')), `bg-${tint}`, `mask-[url(${url})]`, 'mask-contain', 'mask-center', 'mask-no-repeat'] }, { ...at, 'aria-hidden': 'true' })} />`,
+              `<span${attrs({ cls: [...display(cls), ...cls.filter((k) => !k.startsWith('object-')), `bg-${tint}`, `mask-[url(${srcTok ?? url})]`, 'mask-contain', 'mask-center', 'mask-no-repeat'] }, { ...at, 'aria-hidden': 'true' })} />`,
             ]
           : swapUrl
             ? [
@@ -793,6 +802,7 @@ const isGeneric = (name: string) => {
 // An icon link's name for screen readers: its layer name or, when that says nothing, where it goes
 // ("Cart", "Menu open", "youtube.com").
 function linkLabel(node: IRNode, link: IRLink): string {
+  if (link.type === 'scheme') return link.scheme === 'dark' ? 'Dark mode' : 'Light mode'
   if (!isGeneric(node.name)) return lastSegment(node.name)
   const words = (s: string) => {
     const w = s

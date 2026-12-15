@@ -254,6 +254,13 @@ export function projectFiles(
       '   design width. px-page-24/1440: 24px at least, more to center a 1440px design. */',
       ...PAGE_PADDING,
       '',
+      '/* A clickable block is a <button>: its text aligns as in the design, not centered */',
+      '@layer base {',
+      '  button {',
+      '    text-align: inherit;',
+      '  }',
+      '}',
+      '',
       ...(local.length ? ['/* Fonts not on Google Fonts: files in public/fonts/ */', ...local.flatMap(fontFaceCss)] : []),
       ...(['dark', 'light'] as const).flatMap((scheme) => {
         const vars = colors.filter((c) => c[2]?.scheme === scheme).map(([n, , o]) => `    --color-${n}: ${o!.value};`)
