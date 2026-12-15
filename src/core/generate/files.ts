@@ -545,11 +545,15 @@ const POSITION: Record<IROverlay['position'], string[]> = {
   manual: ['items-start', 'justify-start'],
 }
 
+const SCREEN_HEIGHT = 568 // the shortest phone frame Figma offers (iPhone SE)
+
 // An overlay: teleported to <body>, fixed over the page, closes on Esc (and on backdrop click if set).
 export function renderOverlay(o: IROverlay, base: Base): string {
   const ctx = context(base, 'overlay', null)
   // "Manual": placed where the designer put it over the frame (a dropdown under the header).
   ctx.overlayFull = o.offset?.full
+  // Pinned to a top or bottom edge and as tall as a phone screen: a drawer, as tall as any screen.
+  ctx.overlayScreen = o.position !== 'center' && o.position !== 'manual' && o.root.sizing.v !== 'hug' && o.root.height >= SCREEN_HEIGHT
   const at = o.offset
     ? [...(o.offset.y > 0 ? [sp('mt', o.offset.y)] : []), ...(!o.offset.full && o.offset.x > 0 ? [sp('ml', o.offset.x)] : [])]
     : []

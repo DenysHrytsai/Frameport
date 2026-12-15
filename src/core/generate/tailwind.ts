@@ -33,6 +33,7 @@ export interface ClassContext {
   assets: Record<string, string> // asset key -> public URL
   root?: 'page' | 'overlay' | 'content' // what the root node is; default page
   overlayFull?: boolean // an overlay as wide as the screen it opens over (a dropdown menu)
+  overlayScreen?: boolean // an overlay as tall as the screen it opens over (a side drawer)
   bodyFont?: string // font token set on the page (--font-sans): texts in it need no font-* class
 }
 
@@ -162,8 +163,11 @@ export function nodeClasses(node: IRNode, parent: IRBox | null, ctx: ClassContex
 // these to the place it's used (they arrive through the `class` attribute).
 export function placementClasses(node: IRNode, parent: IRBox | null, ctx: ClassContext, parentBleed = false): string[] {
   if (!parent) {
-    if (ctx.root === 'overlay')
-      return ['relative', ...(ctx.overlayFull ? ['w-full'] : [sp('w', node.width), 'max-w-full']), 'max-h-screen', 'overflow-y-auto']
+    if (ctx.root === 'overlay') {
+      // A fixed height stays (a panel spreading its content top to bottom needs it); never past the screen.
+      const h = ctx.overlayScreen ? ['h-screen'] : node.sizing.v === 'hug' ? [] : [sp('h', node.height)]
+      return ['relative', ...(ctx.overlayFull ? ['w-full'] : [sp('w', node.width), 'max-w-full']), ...h, 'max-h-screen', 'overflow-y-auto']
+    }
     // A screen narrower than the design squeezes some blocks past its edge; clip them rather than
     // let the whole page scroll sideways (clip, not hidden: sticky elements keep working).
     const clip = clips(node) ? [] : ['overflow-x-clip'] // a clipping frame is overflow-clip already

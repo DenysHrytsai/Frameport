@@ -999,6 +999,34 @@ test('an overlay opens with the prototype animation: always mounted, its own v-i
   assert.match(overlay, /<div v-if="overlay === 'Menu'" role="dialog"/)
 })
 
+test('an overlay keeps its height; a screen-tall one at an edge fills any screen', () => {
+  const open = (o: string) => ({ ...text(o, 16), id: `open-${o}`, link: { type: 'overlay' as const, overlay: o } })
+  const overlay = (name: string, position: 'top-right' | 'center', height: number) => ({
+    id: name,
+    name,
+    position,
+    closeOnOutside: true,
+    root: {
+      ...root([text('Your bag', 16)]),
+      id: name.toLowerCase(),
+      width: 440,
+      height,
+      sizing: { h: 'fixed' as const, v: 'fixed' as const },
+    },
+  })
+  const { files } = generateProject(
+    {
+      pages: [page('/', 'desktop', [text('Title', 64), open('Cart'), open('Dialog')])],
+      overlays: [overlay('Cart', 'top-right', 900), overlay('Dialog', 'center', 900)],
+      warnings: [],
+    },
+    {},
+    'shop',
+  )
+  assert.match(files['app/components/overlays/Cart.vue'], /class="relative w-110 max-w-full h-screen max-h-screen/)
+  assert.match(files['app/components/overlays/Dialog.vue'], /class="relative w-110 max-w-full h-225 max-h-screen/)
+})
+
 test('colors from Figma variables and styles: named classes and one @theme entry each', () => {
   const t = text('Buy now', 16)
   const label: IRText = {

@@ -20,6 +20,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - Backgrounds (cropped photos, photo + tint, gradients) are Tailwind classes, so each design width can change or drop them.
 - "Fix position when scrolling" headers stick to the top (anchors stop below them); "Manual" overlays open where they were placed.
 - Overlays open and close with the prototype's animation (Dissolve, Move in / Slide in from a side), duration and easing.
+  A fixed-height overlay keeps its height; one as tall as a phone screen at a top or bottom edge (a drawer) fills the screen.
 - Color tokens: colors from Figma color variables and styles get their names (`bg-primary`), defined once in `@theme`.
 - Text style tokens: Figma text styles become `text-<style>` (size, line height, tracking, weight in `@theme`).
 - [docs/preparing-designs.md](docs/preparing-designs.md): how to set up a design so the site comes out like the prototype.
