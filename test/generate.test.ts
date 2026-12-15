@@ -73,7 +73,7 @@ test('three designs: tablet classes behind md:, desktop behind lg:, each layer h
   const index = files['app/pages/index.vue']
 
   assert.match(index, /<h1 class="[^"]*text-\[32px\][^"]*md:text-\[48px\][^"]*lg:text-\[88px\][^"]*">Big title<\/h1>/)
-  assert.equal(index.match(/Big title/g)?.length, 1, 'matching text rendered once')
+  assert.equal(index.split('<template>')[1].match(/Big title/g)?.length, 1, 'matching text rendered once')
   assert.match(index, /<p class="[^"]*lg:hidden[^"]*">Burger<\/p>/)
   assert.match(index, /<p class="[^"]*max-md:hidden[^"]*">Tablet note<\/p>/)
   assert.match(index, /<p class="[^"]*max-lg:hidden[^"]*">Nav<\/p>/)
@@ -109,6 +109,24 @@ test('generates a Nuxt project with pages, fonts and headings', () => {
   assert.match(index, /<h1 [^>]*>Big title<\/h1>/)
   assert.match(index, /<p [^>]*>Body &#123;&#123; x &#125;&#125; &lt;b&gt;<\/p>/)
   assert.ok(!files['FRAMEPORT_WARNINGS.md'])
+})
+
+test('lighthouse basics: page language, compressed files, a description, no skipped heading level', () => {
+  const long = `Футболки з принтами пісень ${'і '.repeat(90)}кінець`
+  const doc: IRDocument = {
+    pages: [page('/', 'desktop', [text('Музика. Речі.', 64), text('Каталог', 30), text('Нові пісні', 40), text(long, 16)])],
+    warnings: [],
+  }
+  const { files } = generateProject(doc, {}, 'shop')
+  assert.match(files['nuxt.config.ts'], /compressPublicAssets: true/)
+  assert.match(files['nuxt.config.ts'], /htmlAttrs: \{ lang: 'uk' \}/)
+
+  const index = files['app/pages/index.vue']
+  const about = /name: 'description', content: "([^"]*)"/.exec(index)?.[1] ?? ''
+  assert.ok(about.startsWith('Футболки з принтами') && about.endsWith('…') && about.length <= 161, about)
+  // 30px right after the h1 would be an h3 by size (a 40px heading is the h2): it can't skip a level.
+  assert.match(index, /<h2 [^>]*>Каталог<\/h2>/)
+  assert.match(index, /<h2 [^>]*>Нові пісні<\/h2>/)
 })
 
 test('missing assets become placeholders with a warning', () => {

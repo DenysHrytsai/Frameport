@@ -129,9 +129,19 @@ function fontsReadme(fonts: FontUsage[]): string {
   ].join('\n')
 }
 
+// ponytail: the language guessed from the letters of the texts (uk, pl, other Cyrillic → ru, else en);
+// a language setting in the panel when a design needs another.
+export function guessLang(text: string): string {
+  if (/[іїєґ]/i.test(text)) return 'uk'
+  if (/[а-яё]/i.test(text)) return 'ru'
+  if (/[ąćęłńśźż]/i.test(text)) return 'pl'
+  return 'en'
+}
+
 // stickyTop: height of a header that stays on screen; anchor links stop below it.
 // bgImages: resized background photos (/_ipx/…): nothing links to them, so they're prerendered by name.
 // colors: named colors from Figma variables/styles, as [name, value] (--color-<name>).
+// lang: the <html lang> (guessLang).
 export function projectFiles(
   name: string,
   fonts: FontUsage[],
@@ -140,6 +150,7 @@ export function projectFiles(
   textStyles: [string, TextToken][] = [],
   eases: [string, string][] = [],
   bgImages: string[] = [],
+  lang = 'en',
 ): Record<string, string> {
   const body = bodyFont(fonts)
   const google = fonts.filter((f) => fontSource(f.family) === 'google')
@@ -182,12 +193,17 @@ export function projectFiles(
       `  image: { quality: ${IMAGE_QUALITY} },`,
       "  css: ['~/assets/css/main.css'],",
       '  vite: { plugins: [tailwindcss()] },',
-      ...(bgImages.length
-        ? ['  nitro: {', '    prerender: {', '      routes: [', ...bgImages.map((u) => `        '${u}',`), '      ],', '    },', '  },']
-        : []),
-      ...(head.length
-        ? ['  app: {', '    head: {', '      link: [', ...head.map((l) => `        ${jsObject(l)},`), '      ],', '    },', '  },']
-        : []),
+      // Built JS and CSS also as .br/.gz files, sent compressed to browsers that take them.
+      '  nitro: {',
+      '    compressPublicAssets: true,',
+      ...(bgImages.length ? ['    prerender: {', '      routes: [', ...bgImages.map((u) => `        '${u}',`), '      ],', '    },'] : []),
+      '  },',
+      '  app: {',
+      '    head: {',
+      `      htmlAttrs: { lang: '${lang}' },`,
+      ...(head.length ? ['      link: [', ...head.map((l) => `        ${jsObject(l)},`), '      ],'] : []),
+      '    },',
+      '  },',
       '})',
       '',
     ].join('\n'),

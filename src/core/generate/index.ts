@@ -16,7 +16,7 @@ import {
   type Shell,
   shareSections,
 } from './files.ts'
-import { bodyFont, type FontUsage, isSymbol, projectFiles } from './project.ts'
+import { bodyFont, type FontUsage, guessLang, isSymbol, projectFiles } from './project.ts'
 import { pairPages, type ResponsivePage, widest } from './responsive.ts'
 import { springTheme } from './spring.ts'
 import { fontToken } from './tailwind.ts'
@@ -26,6 +26,7 @@ import type { Registry } from './vue.ts'
 export { usedPages } from './responsive.ts'
 
 const hasText = (n: IRNode): boolean => n.kind === 'text' || childNodes(n).some(hasText)
+const textOf = (n: IRNode): string => (n.kind === 'text' ? n.spans.map((s) => s.text).join('') : childNodes(n).map(textOf).join(' '))
 
 // A page frame without auto layout whose content blocks span its width and sit one under another
 // (header, content, footer placed by hand) is a column. Kept absolute, the blocks would keep
@@ -329,7 +330,16 @@ export function generateProject(
   }
   const bgImages = [...new Set(Object.values(code).flatMap((c) => c.match(/\/_ipx\/[^)\]\s,]+/g) ?? []))].sort()
   const files: Record<string, string> = {
-    ...projectFiles(name, fonts, stickyHeader(pages), colors, textStyles, springTheme(roots, overlays), bgImages),
+    ...projectFiles(
+      name,
+      fonts,
+      stickyHeader(pages),
+      colors,
+      textStyles,
+      springTheme(roots, overlays),
+      bgImages,
+      guessLang(roots.map(textOf).join(' ')),
+    ),
     ...(links.targets.size ? { 'app/utils/scrollToSection.ts': SCROLL_HELPER } : {}),
     ...code,
   }

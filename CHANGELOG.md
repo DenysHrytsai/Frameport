@@ -90,6 +90,9 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Lighthouse basics in the generated site: built JS and CSS are served compressed (`compressPublicAssets`),
+  `<html lang>` is guessed from the texts, every page gets a meta description (its longest text), and
+  heading levels never skip one (a title right after the `h1` is an `h2`).
 - A section drawn the same on several pages (brand logos, an Instagram strip) is one component named
   without the page (`SectionsInstagram`), not a copy per page.
 - Leaner generated classes: "Clip content" only where it cuts something, no `items-start` / `w-full` where

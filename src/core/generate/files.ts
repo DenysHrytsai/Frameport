@@ -14,6 +14,7 @@ import {
   finalizeGroup,
   type Group,
   hasBigHeadings,
+  headingLevels,
   largestText,
   type NodeOptions,
   type Registry,
@@ -261,6 +262,7 @@ export function detectShell(pages: IRPage[], assets: Record<string, string>): Sh
 
 function context(base: Base, root: RenderContext['root'], page: IRNode | null, bps = ['']): RenderContext {
   const h1 = page ? largestText(page) : null
+  const big = page ? hasBigHeadings(page, h1) : true
   return {
     bps,
     assets: base.assets,
@@ -270,7 +272,8 @@ function context(base: Base, root: RenderContext['root'], page: IRNode | null, b
     registry: base.registry,
     root,
     h1,
-    bigHeadings: page ? hasBigHeadings(page, h1) : true,
+    bigHeadings: big,
+    headings: page ? headingLevels(page, h1, big) : undefined,
     anchors: page ? anchorsFor(page, base.links.targets) : new Map(),
     pageAnchors: base.links.anchors,
     merged: base.links.merged,
@@ -339,6 +342,21 @@ function sectionFile(page: string, name: string): string {
 }
 
 // ---------- files ----------
+
+// What search engines show under the page title: its longest text (a paragraph, as a rule),
+// cut to 160 characters.
+function description(root: IRNode): string | undefined {
+  const texts: string[] = []
+  const walk = (n: IRNode) => (n.kind === 'text' ? texts.push(n.spans.map((s) => s.text).join('')) : childNodes(n).forEach(walk))
+  walk(root)
+  const text = texts
+    .reduce((a, t) => (t.length > a.length ? t : a), '')
+    .replace(/\s+/g, ' ')
+    .trim()
+  if (text.length <= 160) return text || undefined
+  const cut = text.lastIndexOf(' ', 159)
+  return `${text.slice(0, cut > 0 ? cut : 159)}…`
+}
 
 // A page: all its designs (mobile, tablet, desktop…), merged into one responsive page (responsive.ts).
 export function renderPage(rp: ResponsivePage, shell: Shell | null, base: Base, files: Record<string, string>): string {
@@ -411,7 +429,11 @@ export function renderPage(rp: ResponsivePage, shell: Shell | null, base: Base, 
   // A splash screen: "After delay" on the frame itself.
   const timer = rp.designs.find((d) => d.root.timer)?.root.timer
   if (timer) addTimer(ctx, timer)
-  return sfc(scriptLines(ctx, [`useHead({ title: ${JSON.stringify(page.title)} })`, ...meta]), template)
+  const about = description(roots[0])
+  const head = about
+    ? `useHead({ title: ${JSON.stringify(page.title)}, meta: [{ name: 'description', content: ${JSON.stringify(about)} }] })`
+    : `useHead({ title: ${JSON.stringify(page.title)} })`
+  return sfc(scriptLines(ctx, [head, ...meta]), template)
 }
 
 export function renderLayout(shell: Shell, base: Base): string {

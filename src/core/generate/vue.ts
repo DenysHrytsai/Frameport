@@ -25,6 +25,7 @@ export interface RenderContext extends ClassContext {
   warnings: IRWarning[]
   h1: IRText | null // the single <h1> of the page
   bigHeadings?: boolean // the page has 32px+ headings besides the h1 (they are the h2s)
+  headings?: Map<IRText, number> // heading levels of the page's texts, in reading order (headingLevels)
   anchors: Map<string, string> // node id -> element id, for "Scroll to" targets on this page
   pageAnchors: Map<string, { id: string; route: string }> // the same for every page (links from overlays, other pages)
   merged: Map<string, string[]> // node id -> ids of the layers merged with it across designs (filled while rendering)
@@ -789,10 +790,29 @@ const textSize = (n: IRText) => Math.max(...n.spans.map((s) => s.style.size))
 
 function textTag(node: IRText, ctx: RenderContext): string {
   if (node === ctx.h1) return 'h1'
+  const level = ctx.headings?.get(node)
+  if (level) return `h${level}`
   const size = textSize(node)
   if (size < 24) return 'p'
   // No level is skipped: without a 32px+ heading on the page, 24px+ ones are the h2s.
   return size >= 32 || !ctx.bigHeadings ? 'h2' : 'h3'
+}
+
+// The levels as textTag gives them, read in page order: a heading is never more than one level
+// below the one before it (a 30px title right after the h1 is an h2, not an h3).
+export function headingLevels(root: IRNode, h1: IRText | null, big: boolean): Map<IRText, number> {
+  const levels = new Map<IRText, number>()
+  let last = 1
+  const walk = (n: IRNode) => {
+    if (n.kind !== 'text') return childNodes(n).forEach(walk)
+    if (n === h1) last = 1
+    else if (textSize(n) >= 24) {
+      last = Math.min(textSize(n) >= 32 || !big ? 2 : 3, last + 1)
+      levels.set(n, last)
+    }
+  }
+  walk(root)
+  return levels
 }
 
 // Whether the page has a 32px+ text besides its h1.
