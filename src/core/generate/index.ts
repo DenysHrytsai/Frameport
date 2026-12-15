@@ -20,7 +20,7 @@ import { bodyFont, type FontUsage, guessLang, isSymbol, projectFiles } from './p
 import { pairPages, type ResponsivePage, widest } from './responsive.ts'
 import { springTheme } from './spring.ts'
 import { fontToken } from './tailwind.ts'
-import { nameTokens } from './tokens.ts'
+import { nameTokens, type ThemeColor } from './tokens.ts'
 import type { Registry } from './vue.ts'
 
 export { usedPages } from './responsive.ts'
@@ -205,6 +205,15 @@ const SCROLL_HELPER = [
   '',
 ].join('\n')
 
+// app/utils/setScheme.ts of a project with "Set variable mode" buttons: the page takes the other
+// colors (main.css, [data-scheme]) and keeps them across pages, like the prototype.
+const SCHEME_HELPER = [
+  "export function setScheme(scheme: 'light' | 'dark') {",
+  '  document.documentElement.dataset.scheme = scheme',
+  '}',
+  '',
+].join('\n')
+
 // Page frames as pages render them: full width whatever their Figma sizing (a frame that hugs
 // its content must not pass "hug" on to its sections), stacked when placed by hand, without a
 // plain wrapper around the sections.
@@ -341,12 +350,14 @@ export function generateProject(
     if (g.used) code[`app/components/ui/${g.name}.vue`] = renderComponent(g)
   }
   const bgImages = [...new Set(Object.values(code).flatMap((c) => c.match(/\/_ipx\/[^)\]\s,]+/g) ?? []))].sort()
+  // Like the prototype: the colors as drawn; another mode only through a "Set variable mode" button.
+  const schemeButton = Object.values(code).some((c) => c.includes('setScheme('))
   const files: Record<string, string> = {
     ...projectFiles(
       name,
       fonts,
       stickyHeader(pages),
-      colors,
+      schemeButton ? colors : colors.map(([n, v]): ThemeColor => [n, v]),
       textStyles,
       springTheme(roots, overlays),
       bgImages,
@@ -354,6 +365,7 @@ export function generateProject(
       named.pages.some((p) => p.transition),
     ),
     ...(links.targets.size ? { 'app/utils/scrollToSection.ts': SCROLL_HELPER } : {}),
+    ...(schemeButton ? { 'app/utils/setScheme.ts': SCHEME_HELPER } : {}),
     ...code,
   }
 

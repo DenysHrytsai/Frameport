@@ -1063,17 +1063,28 @@ test('colors from Figma variables and styles: named classes and one @theme entry
   assert.match(all, /text-text-on-primary/)
   assert.match(all, /bg-\[#9a7bc4\]/)
   assert.ok(!all.includes('bg-[#7d5ba6]'), 'the token color is never written as a value')
-  assert.ok(!css.includes('prefers-color-scheme'), 'no light and dark modes in Figma: none on the site')
+  assert.ok(!css.includes('data-scheme'), 'no light and dark modes in Figma: none on the site')
 
-  // Light and Dark modes: the drawn (light) value in @theme, the dark one when the screen is set to dark.
-  const dark = generateProject({ ...doc, schemes: { 'var:p': { light: '#7d5ba6', dark: '#c9b3ff' } } }, {}, 'shop').files[
-    'app/assets/css/main.css'
-  ]
-  assert.match(dark, /@media \(prefers-color-scheme: dark\) \{\n {2}:root \{\n {4}--color-primary: #c9b3ff;\n {2}\}\n\}/)
-  assert.ok(!/scheme: dark[\s\S]*--color-brand-dark/.test(dark), 'a variable without modes stays as it is')
+  // Light and Dark modes without a button that sets them: the site shows the colors as drawn, like the prototype.
+  const schemes = { 'var:p': { light: '#7d5ba6', dark: '#c9b3ff' } }
+  const drawn = generateProject({ ...doc, schemes }, {}, 'shop').files
+  assert.ok(!drawn['app/assets/css/main.css'].includes('#c9b3ff') && !drawn['app/utils/setScheme.ts'])
+
+  // A "Set variable mode" button: the drawn (light) value in @theme, the dark one once it's pressed.
+  const toggle = { ...text('Dark mode', 16), id: 'toggle', link: { type: 'scheme' as const, scheme: 'dark' as const } }
+  const withButton = generateProject(
+    { ...doc, schemes, pages: [{ ...doc.pages[0], root: { ...doc.pages[0].root, children: [...doc.pages[0].root.children, toggle] } }] },
+    {},
+    'shop',
+  ).files
+  const dark = withButton['app/assets/css/main.css']
+  assert.match(dark, /:root\[data-scheme='dark'\] \{\n {2}--color-primary: #c9b3ff;\n\}/)
+  assert.ok(!/data-scheme[\s\S]*--color-brand-dark/.test(dark), 'a variable without modes stays as it is')
+  assert.match(Object.values(withButton).join('\n'), /@click="setScheme\('dark'\)">Dark mode<\/button>/)
+  assert.match(withButton['app/utils/setScheme.ts'], /document\.documentElement\.dataset\.scheme = scheme/)
 })
 
-test('an icon in one color variable is painted by CSS, so it follows light and dark', () => {
+test('an icon in one color variable is painted by CSS, so it changes with the color theme', () => {
   const icon = (id: string, color?: { color: string; token?: string }) => ({
     kind: 'svg' as const,
     id,
@@ -1101,7 +1112,6 @@ test('an icon in one color variable is painted by CSS, so it follows light and d
     /<span aria-hidden="true" class="[^"]*bg-text mask-\[url\(\/icons\/bag\.svg\)\] mask-contain mask-center mask-no-repeat" \/>/,
   )
   assert.match(vue, /<img [^>]*src="\/icons\/logo\.svg"/, 'an icon without a color variable stays an image')
-  assert.match(files['app/assets/css/main.css'], /--color-text: #f3f2ee;/)
 })
 
 test('text styles from Figma: text-<style> classes and @theme size, line height, tracking, weight', () => {

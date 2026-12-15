@@ -133,6 +133,8 @@ export type IRLink =
   | { type: 'close' } // close the current overlay
   | { type: 'scroll'; target: string } // node id on the same page
   | { type: 'state'; key: string; value: number } // show state `value` of switch `key`
+  // "Set variable mode" to a light or dark mode: the site's colors switch; `also`: the click's other action
+  | { type: 'scheme'; scheme: 'light' | 'dark'; also?: IRLink }
 
 export interface IRStyle {
   fills?: IRPaint[] // bottom to top, as in Figma

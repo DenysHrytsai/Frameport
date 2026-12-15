@@ -150,9 +150,12 @@ under **Settings → Your components** (one per line; saved in the Figma file). 
 Figma component `Button` then become `<UButton>` with their text inside, placed as drawn; the
 look is your component's. Variant properties aren't passed as props yet.
 
-**Light and dark.** A color variable collection with modes named *Light* and *Dark*: the mode
-the frames are drawn in is the site's, the other one applies when the screen is set to it
-(`prefers-color-scheme`). A design without such modes gets no dark theme.
+**Light and dark.** A color variable collection with modes named *Light* and *Dark*, and a
+button with the prototype action *Set variable mode* → *Dark* (and one back to *Light*): the
+site shows the mode the frames are drawn in, and the button switches it, as in the prototype.
+The button can also change its own variant (a moon that becomes a sun) in the same click.
+Without such a button the site keeps the drawn colors, whatever the visitor's system theme.
+Icons drawn in one color variable change color with the theme.
 
 **Scrolling inside a frame.** Prototype → *Overflow scrolling* (horizontal, vertical, both) on a
 frame with *Clip content*: a carousel scrolls with the wheel or a swipe, without a scrollbar.

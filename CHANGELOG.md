@@ -63,7 +63,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
   (plugins can't export videos; the panel says where).
 - Overflow scrolling (horizontal, vertical, both): the frame scrolls and swipes natively, without a scrollbar;
   its children keep their size.
-- Light and Dark modes of color variables: the drawn mode in `@theme`, the other under `prefers-color-scheme`.
+- Light and Dark modes of color variables, switched by the prototype's "Set variable mode" buttons
+  (`setScheme()`, `:root[data-scheme]`); without such a button the site keeps the drawn colors.
   Icons drawn in one color variable are painted by CSS (a mask), so they change with the theme too.
   Nothing is added when the design has no such modes.
 - Your components: in Settings, "Button = UButton" per line (saved in the Figma file) turns instances of a

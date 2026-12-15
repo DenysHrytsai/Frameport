@@ -57,6 +57,12 @@ function linkInfo(link: IRLink): LayerInfo {
         code: `<button @click="${link.key} = ${link.value}">`,
         rows: [['Shows', `variant ${link.value + 1}`]],
       }
+    case 'scheme':
+      return {
+        becomes: 'Theme button',
+        code: `<button @click="setScheme('${link.scheme}')">`,
+        rows: [['Switches to', `${link.scheme} mode`]],
+      }
   }
 }
 

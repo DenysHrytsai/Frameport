@@ -220,6 +220,8 @@ function action(link: IRLink, ctx: RenderContext): string {
       return `${link.key} = ${link.value}`
     case 'scroll':
       return scrollCall(link.target)
+    case 'scheme':
+      return `setScheme(${escapeJs(link.scheme)})${link.also ? `; ${action(link.also, ctx)}` : ''}`
   }
 }
 
@@ -273,8 +275,10 @@ function scrollCall(href: string): string {
 //  - asHandler: a <div> with a click handler, used when the element contains other links,
 //    because links can't be nested in HTML. Inner links then stop the click from bubbling.
 function clickable(link: IRLink, ctx: RenderContext, { asHandler = false, stop = false } = {}): Clickable {
-  if (link.type === 'overlay' || link.type === 'close') ctx.usesOverlay = true
-  if (link.type === 'state') ctx.states.add(link.key)
+  for (const l of [link, link.type === 'scheme' ? link.also : undefined]) {
+    if (l?.type === 'overlay' || l?.type === 'close') ctx.usesOverlay = true
+    if (l?.type === 'state') ctx.states.add(l.key)
+  }
   // Scroll targets become hrefs: "#features" on this page; from an overlay or another page, the
   // target's page with the anchor ("/#features": the router goes there and scrolls).
   if (link.type === 'scroll') {

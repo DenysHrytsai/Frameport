@@ -259,11 +259,9 @@ export function projectFiles(
         const vars = colors.filter((c) => c[2]?.scheme === scheme).map(([n, , o]) => `    --color-${n}: ${o!.value};`)
         return vars.length
           ? [
-              `/* The design's ${scheme} mode (Figma variable modes), when the screen is set to it */`,
-              `@media (prefers-color-scheme: ${scheme}) {`,
-              '  :root {',
-              ...vars,
-              '  }',
+              `/* The design's ${scheme} mode (Figma variable modes), set by the prototype's "Set variable mode" buttons */`,
+              `:root[data-scheme='${scheme}'] {`,
+              ...vars.map((v) => v.slice(2)),
               '}',
               '',
             ]

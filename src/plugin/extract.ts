@@ -60,6 +60,9 @@ const tokenRef = (ref: string | undefined) => {
 // A paint bound to a color variable, or a layer's color style when it has a single solid paint.
 const styleRef = (id: string | typeof figma.mixed | undefined) => (typeof id === 'string' && id ? `style:${id}` : undefined)
 
+// Variable modes named light or dark ("Light", "Dark mode"), for "Set variable mode" clicks.
+let schemeModes = new Map<string, 'light' | 'dark'>()
+
 let switches: { setId: string; key: string; states: Map<string, number> }[] = []
 let switchCount = 0
 
@@ -239,6 +242,12 @@ export async function extractDocument(useSelection = true): Promise<IRDocument> 
   switches = []
   tokenRefs = new Set()
   switchCount = 0
+  schemeModes = new Map()
+  for (const c of await figma.variables.getLocalVariableCollectionsAsync())
+    for (const m of c.modes) {
+      const scheme = /dark/i.test(m.name) ? 'dark' : /light/i.test(m.name) ? 'light' : undefined
+      if (scheme) schemeModes.set(m.modeId, scheme)
+    }
 
   const pages: IRPage[] = []
   const transitions = pageTransitions(frames)
@@ -274,7 +283,7 @@ export async function extractDocument(useSelection = true): Promise<IRDocument> 
 }
 
 // Color variables whose collection has a light and a dark mode (by name: "Light", "Dark mode"):
-// the value in each, so the site follows the screen's light or dark setting.
+// the value in each, so the prototype's "Set variable mode" buttons can switch them.
 async function colorSchemes(): Promise<NonNullable<IRDocument['schemes']>> {
   const out: NonNullable<IRDocument['schemes']> = {}
   const valueIn = async (id: string, scheme: RegExp, depth = 0): Promise<string | undefined> => {
@@ -615,7 +624,23 @@ function timer(node: SceneNode, warn: Warn): IRBase['timer'] {
   return undefined
 }
 
+// A click can also "Set variable mode": to a light or dark mode, the site's colors switch with it.
 function actionLink(actions: Action[], warn: Warn): IRLink | undefined {
+  const mode = actions.find((a): a is Extract<Action, { type: 'SET_VARIABLE_MODE' }> => a.type === 'SET_VARIABLE_MODE')
+  const link = navigationLink(
+    actions.filter((a) => a !== mode),
+    warn,
+  )
+  if (!mode) return link
+  const scheme = mode.variableModeId ? schemeModes.get(mode.variableModeId) : undefined
+  if (!scheme) {
+    warn('"Set variable mode" is supported for light and dark modes only; skipped.', 'prototype')
+    return link
+  }
+  return { type: 'scheme', scheme, ...(link ? { also: link } : {}) }
+}
+
+function navigationLink(actions: Action[], warn: Warn): IRLink | undefined {
   for (const a of actions) {
     if (a.type === 'BACK') return { type: 'back' }
     if (a.type === 'CLOSE') return { type: 'close' }
