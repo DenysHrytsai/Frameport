@@ -20,6 +20,7 @@ import {
   type IRShadow,
   type IRState,
   type IRStyle,
+  type IRSvg,
   type IRSwitch,
   type IRText,
   type IRTextStyle,
@@ -336,7 +337,8 @@ async function extractNode(node: SceneNode, parent: SceneNode | null, warnings: 
     // Nothing of it shows in the design (clipped away by a frame): an empty box keeps its place.
     if ('absoluteRenderBounds' in node && !node.absoluteRenderBounds)
       return { kind: 'box', ...base(node, parent, warn, true), style: {}, children: [] }
-    return { kind: 'svg', ...visiblePart(node, base(node, parent, warn, true)), asset: `svg:${node.id}` }
+    const color = iconColor(node)
+    return { kind: 'svg', ...visiblePart(node, base(node, parent, warn, true)), asset: `svg:${node.id}`, ...(color ? { color } : {}) }
   }
 
   // A rotated layer without text (a tilted photo, a decoration): one picture of what it covers on
@@ -710,6 +712,28 @@ function isSvg(node: SceneNode): boolean {
     return false
   }
   return (node as ChildrenMixin).children.every(onlyShapes) && hasVector
+}
+
+// An icon drawn in one color variable, solid and opaque, without effects: its color, so CSS can
+// paint the shape and follow the variable's modes (light/dark). Anything else keeps its exported colors.
+function iconColor(node: SceneNode): IRSvg['color'] {
+  let found: SolidPaint | undefined
+  const same = (n: SceneNode): boolean => {
+    if (!n.visible) return true
+    if (('opacity' in n && n.opacity < 1) || ('effects' in n && n.effects.some((e) => e.visible))) return false
+    if ('blendMode' in n && !['NORMAL', 'PASS_THROUGH'].includes(n.blendMode)) return false
+    const paints = [...('fills' in n && Array.isArray(n.fills) ? (n.fills as Paint[]) : []), ...('strokes' in n ? n.strokes : [])].filter(
+      (p) => p.visible !== false,
+    )
+    for (const p of paints) {
+      if (p.type !== 'SOLID' || (p.opacity ?? 1) < 1 || (p.blendMode && p.blendMode !== 'NORMAL') || !p.boundVariables?.color) return false
+      if (found && found.boundVariables?.color?.id !== p.boundVariables.color.id) return false
+      found = p
+    }
+    return !('children' in n) || n.children.every(same)
+  }
+  if (!same(node) || !found?.boundVariables?.color) return undefined
+  return { color: toHex(found.color, 1), token: tokenRef(`var:${found.boundVariables.color.id}`) }
 }
 
 const hasText = (n: SceneNode): boolean => n.visible && (n.type === 'TEXT' || ('children' in n && n.children.some(hasText)))

@@ -32,6 +32,8 @@ function colored(n: IRNode, visit: (c: Colored, set: (name: string) => void, rol
         visit({ color: style.color, token: style.colorToken, name: style.colorName }, (name) => (style.colorName = name), 'text')
     }
   }
+  const icon = n.kind === 'svg' ? n.color : undefined
+  if (icon) visit(icon, (name) => (icon.name = name), 'text')
   if (n.kind === 'box') {
     n.children.forEach((c) => colored(c, visit))
     if (n.hover) colored(n.hover.node, visit)

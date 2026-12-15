@@ -1045,6 +1045,37 @@ test('colors from Figma variables and styles: named classes and one @theme entry
   assert.ok(!/scheme: dark[\s\S]*--color-brand-dark/.test(dark), 'a variable without modes stays as it is')
 })
 
+test('an icon in one color variable is painted by CSS, so it follows light and dark', () => {
+  const icon = (id: string, color?: { color: string; token?: string }) => ({
+    kind: 'svg' as const,
+    id,
+    name: 'Icon',
+    x: 0,
+    y: 0,
+    width: 24,
+    height: 24,
+    sizing: { h: 'fixed' as const, v: 'fixed' as const },
+    absolute: false,
+    style: {},
+    asset: `svg:${id}`,
+    ...(color ? { color } : {}),
+  })
+  const doc: IRDocument = {
+    pages: [page('/', 'desktop', [text('Title', 64), icon('bag', { color: '#121212', token: 'var:t' }), icon('logo')])],
+    warnings: [],
+    tokens: { 'var:t': 'text' },
+    schemes: { 'var:t': { light: '#121212', dark: '#f3f2ee' } },
+  }
+  const { files } = generateProject(doc, { 'svg:bag': '/icons/bag.svg', 'svg:logo': '/icons/logo.svg' }, 'shop')
+  const vue = Object.values(files).join('\n')
+  assert.match(
+    vue,
+    /<span aria-hidden="true" class="[^"]*bg-text mask-\[url\(\/icons\/bag\.svg\)\] mask-contain mask-center mask-no-repeat" \/>/,
+  )
+  assert.match(vue, /<img [^>]*src="\/icons\/logo\.svg"/, 'an icon without a color variable stays an image')
+  assert.match(files['app/assets/css/main.css'], /--color-text: #f3f2ee;/)
+})
+
 test('text styles from Figma: text-<style> classes and @theme size, line height, tracking, weight', () => {
   const styled = (content: string, size: number, token?: string): IRText => {
     const t = text(content, size)

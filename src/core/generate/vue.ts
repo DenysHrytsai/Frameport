@@ -581,13 +581,21 @@ export function renderNode(
       const photo = node.kind === 'image' && !/\.(svg|gif)$/.test(url)
       const tag = photo ? 'NuxtImg' : 'img'
       const fetch: Attrs = photo ? photoAttrs(node, alts, ctx) : {}
+      // An icon in one token color: a mask of its shape painted with the color, so it follows the
+      // color's light/dark values like text does (an <img> keeps the colors it was exported with).
+      const tint = node.kind === 'svg' && node.color?.token && node.color.name && !swapUrl && !srcTok ? node.color.name : ''
+      const display = (cls: string[]) => (cls.some((k) => /^(block|inline|flex|grid|hidden|contents)/.test(k)) ? [] : ['block'])
       const imgs = (cls: string[], at: Attrs) =>
-        swapUrl
+        tint
           ? [
-              `<${tag}${attrs({ cls: [...cls, `${swap!.variant}:hidden`] }, { ...at, ...src, ...alt, ...fetch })} />`,
-              `<${tag}${attrs({ cls: [...cls.filter((k) => k !== 'block'), 'hidden', `${swap!.variant}:block`] }, { ...swapSrc, ...alt, ...fetch })} />`,
+              `<span${attrs({ cls: [...display(cls), ...cls.filter((k) => !k.startsWith('object-')), `bg-${tint}`, `mask-[url(${url})]`, 'mask-contain', 'mask-center', 'mask-no-repeat'] }, { ...at, 'aria-hidden': 'true' })} />`,
             ]
-          : [`<${tag}${attrs({ cls }, { ...at, ...src, ...alt, ...fetch })} />`]
+          : swapUrl
+            ? [
+                `<${tag}${attrs({ cls: [...cls, `${swap!.variant}:hidden`] }, { ...at, ...src, ...alt, ...fetch })} />`,
+                `<${tag}${attrs({ cls: [...cls.filter((k) => k !== 'block'), 'hidden', `${swap!.variant}:block`] }, { ...swapSrc, ...alt, ...fetch })} />`,
+              ]
+            : [`<${tag}${attrs({ cls }, { ...at, ...src, ...alt, ...fetch })} />`]
       if (!node.link)
         return imgs(c.cls, idAttr)
           .map((l) => pad + l)

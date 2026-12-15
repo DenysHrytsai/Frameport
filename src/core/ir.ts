@@ -250,6 +250,8 @@ export interface IRImage extends IRBase {
 export interface IRSvg extends IRBase {
   kind: 'svg'
   asset: string
+  // Drawn in one color from a color variable: CSS can paint it, so it follows the variable's modes.
+  color?: { color: string; token?: string; name?: string }
 }
 
 // A component instance whose variants change on click ("Change to"): one state per variant,
