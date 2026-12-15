@@ -11,6 +11,7 @@ export type UiToCode =
   | { type: 'preview' } // the project with its images, for the site preview
   | { type: 'check' } // re-run the page checks
   | { type: 'focus'; nodeId: string } // select a layer and zoom to it
+  | { type: 'components'; text: string } // the team's components, "Figma name = Component" per line
   | { type: 'resize'; width: number; height: number; save?: boolean } // save: the drag ended
 
 // One route of the project and the frames merged into it, widest first.
@@ -54,3 +55,4 @@ export type CodeToUi =
   | { type: 'thumb'; id: string; png: Uint8Array } // preview of a frame, after a check
   | { type: 'preview'; files: Record<string, string>; assets: Record<string, Uint8Array | string> } // assets: public/…
   | { type: 'selection'; count: number; layer: SelectedLayer | null }
+  | { type: 'settings'; components: string } // saved in the file, on start

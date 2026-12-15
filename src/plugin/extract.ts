@@ -4,9 +4,11 @@ import { linesIn } from '../core/fonts.ts'
 import { SPRING_PRESETS, springEasing } from '../core/generate/spring.ts'
 import {
   childNodes,
+  type IRAnimation,
   type IRBase,
   type IRBorder,
   type IRBox,
+  type IRCell,
   type IRDocument,
   type IRLayout,
   type IRLink,
@@ -21,14 +23,15 @@ import {
   type IRSwitch,
   type IRText,
   type IRTextStyle,
+  type IRTrack,
   type IRWarning,
   type Sizing,
   type WarningCategory,
 } from '../core/ir.ts'
 import { parseNotation } from '../core/notation.ts'
 import { planPages, titleOf } from '../core/pages.ts'
-import { gradientAngle, isNoopMultiply, radialGeometry, toHex } from '../core/paint.ts'
-import { pascal } from '../core/slug.ts'
+import { conicGeometry, gradientAngle, isNoopMultiply, radialGeometry, toHex } from '../core/paint.ts'
+import { pascal, slugify } from '../core/slug.ts'
 
 type Warn = (message: string, category?: WarningCategory) => void
 
@@ -133,6 +136,21 @@ function overlayOpenings(frames: FrameNode[], overlays: FrameNode[]): Map<string
   return out
 }
 
+// How the prototype brings each page in: the transition of the first link (or timer) leading to it.
+function pageTransitions(frames: FrameNode[]): Map<string, IRAnimation> {
+  const out = new Map<string, IRAnimation>()
+  for (const frame of frames)
+    for (const n of [frame, ...frame.findAll((n) => 'reactions' in n && n.reactions.length > 0)])
+      for (const a of clickActions(n, SWITCH_TRIGGERS)) {
+        if (a.type !== 'NODE' || !a.destinationId || navigationOf(a) !== 'NAVIGATE' || out.has(a.destinationId)) continue
+        const animation = overlayAnimation(a.transition)
+        if (animation) out.set(a.destinationId, animation)
+      }
+  return out
+}
+
+const SCROLL = { NONE: undefined, HORIZONTAL: 'x', VERTICAL: 'y', BOTH: 'both' } as const
+
 // Figma's direction is where the overlay moves: "Move in ←" (LEFT) comes in from the right.
 const FROM = { LEFT: 'right', RIGHT: 'left', TOP: 'bottom', BOTTOM: 'top' } as const
 const EASING: Record<string, string> = {
@@ -222,8 +240,10 @@ export async function extractDocument(useSelection = true): Promise<IRDocument> 
   switchCount = 0
 
   const pages: IRPage[] = []
+  const transitions = pageTransitions(frames)
   for (let i = 0; i < frames.length; i++) {
-    pages.push({ ...plan.pages[i], root: (await extractNode(frames[i], null, warnings)) as IRBox })
+    const transition = transitions.get(frames[i].id)
+    pages.push({ ...plan.pages[i], root: (await extractNode(frames[i], null, warnings)) as IRBox, ...(transition ? { transition } : {}) })
   }
 
   const overlays: IROverlay[] = []
@@ -247,7 +267,38 @@ export async function extractDocument(useSelection = true): Promise<IRDocument> 
     })
   }
 
-  return { pages, overlays, warnings, tokens: await tokenNames() }
+  const tokens = await tokenNames()
+  const schemes = await colorSchemes()
+  return { pages, overlays, warnings, tokens, ...(Object.keys(schemes).length ? { schemes } : {}) }
+}
+
+// Color variables whose collection has a light and a dark mode (by name: "Light", "Dark mode"):
+// the value in each, so the site follows the screen's light or dark setting.
+async function colorSchemes(): Promise<NonNullable<IRDocument['schemes']>> {
+  const out: NonNullable<IRDocument['schemes']> = {}
+  const valueIn = async (id: string, scheme: RegExp, depth = 0): Promise<string | undefined> => {
+    const v = await figma.variables.getVariableByIdAsync(id)
+    const c = v && (await figma.variables.getVariableCollectionByIdAsync(v.variableCollectionId))
+    if (!v || !c || depth > 5) return undefined
+    const mode = c.modes.find((m) => scheme.test(m.name))?.modeId ?? c.defaultModeId
+    const value = v.valuesByMode[mode]
+    if (typeof value === 'object' && 'type' in value && value.type === 'VARIABLE_ALIAS') return valueIn(value.id, scheme, depth + 1)
+    return typeof value === 'object' && 'r' in value ? toHex(value, 'a' in value ? value.a : 1) : undefined
+  }
+  for (const ref of tokenRefs) {
+    if (!ref.startsWith('var:')) continue
+    try {
+      const v = await figma.variables.getVariableByIdAsync(ref.slice(4))
+      const c = v && (await figma.variables.getVariableCollectionByIdAsync(v.variableCollectionId))
+      if (!c?.modes.some((m) => /dark/i.test(m.name)) || !c.modes.some((m) => /light/i.test(m.name))) continue
+      const light = await valueIn(v!.id, /light/i)
+      const dark = await valueIn(v!.id, /dark/i)
+      if (light && dark && light !== dark) out[ref] = { light, dark }
+    } catch {
+      // not readable from this file
+    }
+  }
+  return out
 }
 
 // Figma names of the color variables and styles used ("Colors/Primary"); the generator turns them
@@ -290,7 +341,7 @@ async function extractNode(node: SceneNode, parent: SceneNode | null, warnings: 
 
   // A rotated layer without text (a tilted photo, a decoration): one picture of what it covers on
   // screen, the rotation baked in like an SVG's. Its own look is in the picture too.
-  // ponytail: rotated text still renders unrotated (warned); CSS rotate() when a kit needs it.
+  // Rotated text keeps being text and turns with CSS rotate (base).
   if ('rotation' in node && Math.abs(node.rotation) > 0.01 && !hasText(node))
     return { kind: 'image', ...base(node, parent, warn, true), style: {}, asset: `baked:${node.id}`, fit: 'cover' }
 
@@ -316,7 +367,14 @@ async function extractNode(node: SceneNode, parent: SceneNode | null, warnings: 
   // A leaf whose top fill is an image is an <img>, not a box with a background.
   if (!children.length && top?.type === 'image') {
     const rest = fills.slice(0, -1)
-    return { kind: 'image', ...b, style: { ...b.style, fills: rest.length ? rest : undefined }, asset: top.asset, fit: top.fit }
+    return {
+      kind: 'image',
+      ...b,
+      style: { ...b.style, fills: rest.length ? rest : undefined },
+      asset: top.asset,
+      fit: top.fit,
+      ...(top.video ? { video: top.video } : {}),
+    }
   }
 
   // "Fix position when scrolling": the frame's last children (the top of the layer list) stay put.
@@ -329,7 +387,7 @@ async function extractNode(node: SceneNode, parent: SceneNode | null, warnings: 
     if (n && all.indexOf(c) >= fixedFrom) n.fixed = true
     if (n) kids.push(n)
   }
-  const box: IRBox = { kind: 'box', ...b, layout: layout(node, warn), children: kids }
+  const box: IRBox = { kind: 'box', ...b, layout: layout(node), children: kids }
   if (node.type === 'INSTANCE') {
     const main = await node.getMainComponentAsync()
     if (main) box.component = main.parent?.type === 'COMPONENT_SET' ? main.parent.name : main.name
@@ -466,19 +524,23 @@ function base(node: SceneNode, parent: SceneNode | null, warn: Warn, baked = fal
   const box = node.absoluteBoundingBox ?? { x: 0, y: 0, width: node.width, height: node.height }
   const pbox = parent?.absoluteBoundingBox
 
-  // SVG exports bake rotation in, so their size is the bounding box.
-  if (!baked && 'rotation' in node && Math.abs(node.rotation) > 0.01)
-    warn('Rotation is not supported yet; the layer is rendered unrotated.')
+  // SVG exports bake rotation in, so their size is the bounding box. Otherwise the layer keeps its own
+  // size and turns around its center, which is the bounding box's center.
+  // ponytail: in auto layout CSS lays it out unturned (Figma uses the turned box); children of a turned
+  // frame are placed by their page positions.
+  const rotation = !baked && 'rotation' in node && Math.abs(node.rotation) > 0.01 ? -node.rotation : 0
+  const dx = rotation ? (box.width - node.width) / 2 : 0
+  const dy = rotation ? (box.height - node.height) / 2 : 0
 
-  const parentHasLayout = !!parent && 'layoutMode' in parent && (parent.layoutMode === 'HORIZONTAL' || parent.layoutMode === 'VERTICAL')
+  const parentHasLayout = !!parent && 'layoutMode' in parent && parent.layoutMode !== 'NONE'
   const positioning = 'layoutPositioning' in node ? node.layoutPositioning : 'AUTO'
   const absolute = !!parent && (!parentHasLayout || positioning === 'ABSOLUTE')
 
   return {
     id: node.id,
     name: node.name,
-    x: pbox ? r(box.x - pbox.x) : 0,
-    y: pbox ? r(box.y - pbox.y) : 0,
+    x: pbox ? r(box.x - pbox.x + dx) : 0,
+    y: pbox ? r(box.y - pbox.y + dy) : 0,
     width: r(baked ? box.width : node.width),
     height: r(baked ? box.height : node.height),
     sizing: { h: sizing(node, 'layoutSizingHorizontal'), v: sizing(node, 'layoutSizingVertical') },
@@ -489,10 +551,27 @@ function base(node: SceneNode, parent: SceneNode | null, warn: Warn, baked = fal
       ? { constraints: { h: CONSTRAINT[node.constraints.horizontal], v: CONSTRAINT[node.constraints.vertical] } }
       : {}),
     ...('opacity' in node && node.opacity < 1 ? { opacity: r(node.opacity) } : {}),
+    ...(rotation ? { rotation: r(rotation) } : {}),
     style: style(node, warn),
     link: link(node, warn),
     timer: timer(node, warn),
     role: role(node, warn),
+    ...(!absolute && parent && 'layoutMode' in parent && parent.layoutMode === 'GRID' && 'gridRowAnchorIndex' in node
+      ? { cell: cell(node as SceneNode & GridChildrenMixin) }
+      : {}),
+  }
+}
+
+const SELF = { MIN: 'start', CENTER: 'center', MAX: 'end', AUTO: 'auto' } as const
+
+function cell(n: SceneNode & GridChildrenMixin): IRCell {
+  return {
+    row: n.gridRowAnchorIndex,
+    col: n.gridColumnAnchorIndex,
+    rowSpan: n.gridRowSpan,
+    colSpan: n.gridColumnSpan,
+    justify: SELF[n.gridChildHorizontalAlign],
+    align: SELF[n.gridChildVerticalAlign],
   }
 }
 
@@ -651,11 +730,25 @@ const JUSTIFY = {
 } as const
 const ALIGN = { MIN: 'start', CENTER: 'center', MAX: 'end', BASELINE: 'baseline' } as const
 
-function layout(node: SceneNode, warn: Warn): IRLayout | undefined {
+function layout(node: SceneNode): IRLayout | undefined {
   if (!('layoutMode' in node) || node.layoutMode === 'NONE') return undefined
+  const padding = [node.paddingTop, node.paddingRight, node.paddingBottom, node.paddingLeft].map(r) as IRLayout['padding']
   if (node.layoutMode === 'GRID') {
-    warn('Grid auto layout is not supported yet; children are positioned absolutely.')
-    return undefined
+    const track = (t: GridTrackSize): IRTrack => ({
+      type: t.type === 'FLEX' ? 'flex' : t.type === 'FIXED' ? 'fixed' : 'hug',
+      value: r(t.value ?? 1),
+    })
+    const grid = { cols: node.gridColumnSizes.map(track), rows: node.gridRowSizes.map(track) }
+    return {
+      direction: 'row',
+      gap: r(node.gridColumnGap),
+      crossGap: r(node.gridRowGap),
+      wrap: true,
+      padding,
+      justify: 'start',
+      align: 'start',
+      grid,
+    }
   }
   const wrap = node.layoutWrap === 'WRAP'
   return {
@@ -663,7 +756,7 @@ function layout(node: SceneNode, warn: Warn): IRLayout | undefined {
     gap: node.primaryAxisAlignItems.startsWith('SPACE_') ? 0 : r(node.itemSpacing), // spacing is automatic
     ...(wrap ? { crossGap: r(node.counterAxisSpacing ?? 0) } : {}),
     wrap,
-    padding: [node.paddingTop, node.paddingRight, node.paddingBottom, node.paddingLeft].map(r) as IRLayout['padding'],
+    padding,
     justify: JUSTIFY[node.primaryAxisAlignItems],
     align: ALIGN[node.counterAxisAlignItems],
   }
@@ -722,7 +815,11 @@ function style(node: SceneNode, warn: Warn): IRStyle {
     if (shadows.length) s.shadows = shadows
   }
 
-  if ('clipsContent' in node && node.clipsContent && 'children' in node && node.children.length) s.clip = true
+  if ('clipsContent' in node && node.clipsContent && 'children' in node && node.children.length) {
+    s.clip = true
+    const scroll = 'overflowDirection' in node ? SCROLL[node.overflowDirection] : undefined
+    if (scroll) s.scroll = scroll
+  }
   return s
 }
 
@@ -755,6 +852,20 @@ function paints(list: readonly Paint[] | PluginAPI['mixed'], node: SceneNode, wa
         radius: [f(g.radius[0]), f(g.radius[1])],
         stops: p.gradientStops.map((s) => ({ color: toHex(s.color, s.color.a * opacity), position: r(s.position) })),
       })
+    } else if (p.type === 'GRADIENT_ANGULAR') {
+      const g = conicGeometry(p.gradientTransform, node.width, node.height)
+      const f = (n: number) => Math.round(n * 10000) / 10000
+      out.push({
+        type: 'conic-gradient',
+        center: [f(g.center[0]), f(g.center[1])],
+        angle: g.angle,
+        stops: p.gradientStops.map((s) => ({ color: toHex(s.color, s.color.a * opacity), position: r(s.position) })),
+      })
+    } else if (p.type === 'VIDEO') {
+      // Plugins can't read the video itself: the layer as drawn is the poster, the file comes later.
+      const video = `/videos/${slugify(titleOf(node.name)) || 'video'}.mp4`
+      warn(`Video: put the file at public${video} (plugins can't export videos).`)
+      out.push({ type: 'image', asset: `node:${node.id}`, fit: p.scaleMode === 'FIT' ? 'contain' : 'cover', video })
     } else if (p.type === 'IMAGE') {
       if (!p.imageHash) continue
       const leaf = !('children' in node) || node.children.length === 0
@@ -838,7 +949,9 @@ function text(node: TextNode, warn: Warn): Pick<IRText, 'align' | 'maxLines' | '
     if (color && colorToken) style.colorToken = colorToken
     const textToken = tokenRef(styleRef(s.textStyleId))
     if (textToken) style.textToken = textToken
-    if (fill.some((p) => p.type !== 'solid')) warn('Only solid text colors are supported.')
+    const top = fill.at(-1)
+    if (top?.type.endsWith('-gradient')) style.gradient = top
+    else if (fill.some((p) => p.type === 'image')) warn('Image text fills are not supported; the text keeps its color.')
     if (s.textDecoration === 'UNDERLINE') style.decoration = 'underline'
     if (s.textDecoration === 'STRIKETHROUGH') style.decoration = 'line-through'
     if (s.textCase === 'UPPER') style.case = 'upper'

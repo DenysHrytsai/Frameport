@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { BookOpen, Download, SlidersHorizontal } from 'lucide-vue-next'
-import { computed, ref, shallowRef } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 import type { Issue } from '../src/core/lint.ts'
 import type { ProjectView, SelectedLayer } from '../src/core/messages.ts'
 import IconButton from './components/IconButton.vue'
@@ -36,6 +36,13 @@ const settingsOpen = ref(false)
 const name = ref('')
 const selectionOnly = ref(false)
 const bench = ref(false) // Figma screenshots of the frames in the zip, for scripts/bench.ts
+const components = ref('') // the team's components, saved in the Figma file
+let savedComponents = ''
+watch(components, (text) => {
+  if (text === savedComponents) return
+  savedComponents = text
+  send({ type: 'components', text })
+})
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 const summary = computed(() => {
@@ -111,6 +118,10 @@ onMessage(async (msg) => {
       return
     case 'thumb':
       thumbs.value = { ...thumbs.value, [msg.id]: URL.createObjectURL(new Blob([msg.png as BlobPart], { type: 'image/png' })) }
+      return
+    case 'settings':
+      savedComponents = msg.components
+      components.value = msg.components
       return
     case 'selection':
       layer.value = msg.layer
@@ -204,6 +215,7 @@ const tabCount = (id: (typeof TABS)[number]['id']) =>
         v-model:name="name"
         v-model:selection="selectionOnly"
         v-model:bench="bench"
+        v-model:components="components"
         :placeholder="project.name"
         @dump="dump"
       />

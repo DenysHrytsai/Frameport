@@ -1,6 +1,6 @@
 // Assembles Vue files: pages, sections, the shared layout, overlays, app.vue, UI components. Pure.
 
-import { childNodes, type IRBox, type IRLink, type IRNode, type IROverlay, type IRPage, type IRWarning } from '../ir.ts'
+import { childNodes, type IRAnimation, type IRBox, type IRLink, type IRNode, type IROverlay, type IRPage, type IRWarning } from '../ir.ts'
 import { isDefaultName, nameSegments } from '../pages.ts'
 import { pascal, slugify } from '../slug.ts'
 import { type Attrs, attrs, escapeJs, INDENT } from './markup.ts'
@@ -31,6 +31,7 @@ export interface Base {
   bodyFont?: string // font token of the page text (most texts use it)
   eager?: Set<string> // images on the first screen of their page (the rest load lazily)
   sections?: Map<string, string> // section file -> its name without the page ("AboutInstagram" -> "Instagram")
+  own?: Record<string, string> // Figma component name -> the team's component (parseComponentMap)
 }
 
 // Links that cross files: scroll targets (from any page or overlay) and where overlays can be opened.
@@ -268,6 +269,7 @@ function context(base: Base, root: RenderContext['root'], page: IRNode | null, b
     assets: base.assets,
     bodyFont: base.bodyFont,
     eager: base.eager,
+    own: base.own,
     warnings: base.warnings,
     registry: base.registry,
     root,
@@ -410,7 +412,8 @@ export function renderPage(rp: ResponsivePage, shell: Shell | null, base: Base, 
   // -> <SectionsCatalogIntro>), which would make tag names hard to predict.
   const used = new Set<string>()
   const lines = rows.map((row) => {
-    const isSection = row.some((n) => n?.kind === 'box' && n.children.length)
+    // (A team component is theirs, not a section.)
+    const isSection = row.some((n) => n?.kind === 'box' && n.children.length && !(n.component && base.own?.[n.component]))
     if (!isSection) return renderRow(row, 2, ctx, {})
     const named = [...row].reverse().find(Boolean)!
     const file = uniqueName(sectionFile(page.title, named.name), used)
@@ -425,7 +428,9 @@ export function renderPage(rp: ResponsivePage, shell: Shell | null, base: Base, 
   const rootCls = mergeChain(roots.map((r, i) => ({ cls: nodeClasses(r, null, ctx).cls, bp: rp.bps[i] })))
   const open = `${INDENT}<div${attrs({ cls: rootCls })}`
   const template = lines.length ? [`${open}>`, ...lines, `${INDENT}</div>`].join('\n') : `${open} />`
-  const meta = shell && !inLayout ? ['definePageMeta({ layout: false })'] : []
+  const transition = rp.designs.find((d) => d.transition)?.transition
+  const pageMeta = [...(shell && !inLayout ? ['layout: false'] : []), ...(transition ? [pageTransition(transition)] : [])]
+  const meta = pageMeta.length ? [`definePageMeta({ ${pageMeta.join(', ')} })`] : []
   // A splash screen: "After delay" on the frame itself.
   const timer = rp.designs.find((d) => d.root.timer)?.root.timer
   if (timer) addTimer(ctx, timer)
@@ -434,6 +439,16 @@ export function renderPage(rp: ResponsivePage, shell: Shell | null, base: Base, 
     ? `useHead({ title: ${JSON.stringify(page.title)}, meta: [{ name: 'description', content: ${JSON.stringify(about)} }] })`
     : `useHead({ title: ${JSON.stringify(page.title)} })`
   return sfc(scriptLines(ctx, [head, ...meta]), template)
+}
+
+// The prototype's transition into the page, as Nuxt's pageTransition (Vue <Transition> classes): the
+// old page goes at once and the new one fades or slides in.
+// ponytail: Smart animate is a fade; going back plays the same entrance instead of reversing it.
+function pageTransition(a: IRAnimation): string {
+  const shift = { left: '-translate-x-full', right: 'translate-x-full', top: '-translate-y-full', bottom: 'translate-y-full' }
+  const active = [a.kind === 'fade' ? 'transition-opacity' : 'transition-transform', `duration-[${a.duration}ms]`, easeClass(a.easing)]
+  const from = a.kind === 'fade' ? 'opacity-0' : shift[a.from ?? 'right']
+  return `pageTransition: { mode: 'out-in', duration: { enter: ${a.duration}, leave: 0 }, enterActiveClass: '${active.join(' ')}', enterFromClass: '${from}' }`
 }
 
 export function renderLayout(shell: Shell, base: Base): string {

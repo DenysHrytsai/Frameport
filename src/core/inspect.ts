@@ -64,6 +64,7 @@ function layoutText(n: IRNode): string {
   if (n.kind !== 'box') return ''
   if (!n.layout) return n.children.length ? 'No auto layout, positioned by hand' : 'Shape'
   const l = n.layout
+  if (l.grid) return `Grid auto layout, ${l.grid.cols.length} × ${l.grid.rows.length}${l.gap ? `, gap ${l.gap}` : ''}`
   return `Auto layout, ${l.direction === 'row' ? 'horizontal' : 'vertical'}${l.gap ? `, gap ${l.gap}` : ''}`
 }
 
@@ -125,9 +126,11 @@ export function describeLayer(e: Entry): LayerInfo {
         becomes: section ? 'Section' : n.component ? `Instance of ${short(n.component, 24)}` : 'Container',
         code: section
           ? '<section>'
-          : n.layout
-            ? `<div class="flex${n.layout.direction === 'col' ? ' flex-col' : ''}">`
-            : '<div class="relative">',
+          : n.layout?.grid
+            ? `<div class="grid grid-cols-${n.layout.grid.cols.length}">`
+            : n.layout
+              ? `<div class="flex${n.layout.direction === 'col' ? ' flex-col' : ''}">`
+              : '<div class="relative">',
         rows: [['Layout', layoutText(n)]],
       }
     }

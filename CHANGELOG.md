@@ -52,6 +52,20 @@ and versions follow [Semantic Versioning](https://semver.org/).
   A page left with one width names its near miss in Issues ("Same page as "Blog Single" (desktop)?").
 - A page drawn inside one frame of its own size (a wrapper) is unwrapped: its sections are the page's own.
 - A rotated layer without text (a tilted photo, a decoration) is exported as one picture with the rotation baked in.
+  Rotated text and frames with text stay live and turn with `rotate-*`.
+- Grid auto layout becomes CSS grid: `grid-cols-*` (or each track: fixed, fill, hug), gaps, `col-span-*` / `row-span-*`,
+  `col-start-*` only where CSS wouldn't place a child in its cell by itself, alignment inside the cell.
+- Page transitions from the prototype (Dissolve, Smart animate as a fade, Move in / Slide in / Push from a side)
+  play when the page opens, with their duration and easing (Nuxt `pageTransition`).
+- Gradient text (`bg-clip-text`), angular gradients (`conic-gradient`).
+- Video fills: a muted looping `<video>` with the drawn frame as its poster; the file goes to `public/videos/`
+  (plugins can't export videos; the panel says where).
+- Overflow scrolling (horizontal, vertical, both): the frame scrolls and swipes natively, without a scrollbar;
+  its children keep their size.
+- Light and Dark modes of color variables: the drawn mode in `@theme`, the other under `prefers-color-scheme`.
+  Nothing is added when the design has no such modes.
+- Your components: in Settings, "Button = UButton" per line (saved in the Figma file) turns instances of a
+  Figma component into the team's own component, placed as drawn, with its text inside.
 
 ### Fixed
 

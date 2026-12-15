@@ -45,6 +45,17 @@ export function radialGeometry(t: Transform | number[][], width: number, height:
   return { center: [c.x, c.y] as [number, number], radius: [len(inv(1, 0.5)) / width, len(inv(0.5, 1)) / height] as [number, number] }
 }
 
+// An angular gradient turns around (0.5, 0.5) of gradient space, starting along its x axis. Back in
+// the node: its center (fractions of width and height) and start direction, for CSS
+// conic-gradient(from <angle> at x y) (0deg = up, clockwise).
+export function conicGeometry(t: Transform | number[][], width: number, height: number) {
+  const inv = inverse(t)
+  const c = inv(0.5, 0.5)
+  const p = inv(1, 0.5)
+  const angle = Math.round(((Math.atan2((p.x - c.x) * width, -(p.y - c.y) * height) * 180) / Math.PI + 360) % 360)
+  return { center: [c.x, c.y] as [number, number], angle }
+}
+
 // White in multiply mode changes nothing underneath (icon sets put it behind every glyph),
 // but drawn as a normal fill it's an opaque white square.
 export const isNoopMultiply = (blendMode: string | undefined, hex: string) => blendMode === 'MULTIPLY' && /^#ffffff/i.test(hex)

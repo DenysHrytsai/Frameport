@@ -291,10 +291,22 @@ export function firstScreen(roots: IRBox[]): Set<string> {
   return ids
 }
 
+// The team's components, one per line: "Button = UButton" (Figma component = component in code).
+export function parseComponentMap(text: string): Record<string, string> {
+  const out: Record<string, string> = {}
+  for (const line of text.split('\n')) {
+    const [figma, tag] = line.split('=').map((s) => s.trim())
+    if (figma && tag && /^[A-Za-z][\w.-]*$/.test(tag)) out[figma] = tag
+  }
+  return out
+}
+
+// own: Figma component name -> the team's component its instances become (parseComponentMap).
 export function generateProject(
   doc: IRDocument,
   assets: Record<string, string>,
   name: string,
+  own: Record<string, string> = {},
 ): { files: Record<string, string>; warnings: IRWarning[] } {
   // One page per route; with several designs (mobile, tablet, desktop) it's responsive.
   const warnings: IRWarning[] = [...doc.warnings]
@@ -316,7 +328,7 @@ export function generateProject(
 
   // Two passes over the same files: first count repeated blocks, then render with components.
   const registry: Registry = { mode: 'collect', groups: new Map(), parentOf: new Map(), lists: new Set() }
-  renderFiles(pages, overlays, shell, { assets, warnings: [], registry, links, bodyFont: bodyToken, eager })
+  renderFiles(pages, overlays, shell, { assets, warnings: [], registry, links, bodyFont: bodyToken, eager, own })
   nameGroups(registry)
   registry.mode = 'render'
 
@@ -324,7 +336,7 @@ export function generateProject(
     if (fontSource(f.family) === 'files' && f.layer)
       warnings.push({ nodeId: f.layer.id, nodeName: f.layer.name, message: fontWarning(f.family) })
   }
-  const code = renderFiles(pages, overlays, shell, { assets, warnings, registry, links, bodyFont: bodyToken, eager })
+  const code = renderFiles(pages, overlays, shell, { assets, warnings, registry, links, bodyFont: bodyToken, eager, own })
   for (const g of registry.groups.values()) {
     if (g.used) code[`app/components/ui/${g.name}.vue`] = renderComponent(g)
   }
@@ -339,6 +351,7 @@ export function generateProject(
       springTheme(roots, overlays),
       bgImages,
       guessLang(roots.map(textOf).join(' ')),
+      named.pages.some((p) => p.transition),
     ),
     ...(links.targets.size ? { 'app/utils/scrollToSection.ts': SCROLL_HELPER } : {}),
     ...code,

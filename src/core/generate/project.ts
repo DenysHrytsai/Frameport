@@ -2,7 +2,7 @@
 
 import { fontFile, fontSource } from '../fonts.ts'
 import { fontToken, IMAGE_QUALITY, num } from './tailwind.ts'
-import type { TextToken } from './tokens.ts'
+import type { TextToken, ThemeColor } from './tokens.ts'
 
 // A text style as Tailwind v4 theme variables: text-<name> sets size, line height, tracking, weight.
 function textTheme(name: string, t: TextToken): string[] {
@@ -141,16 +141,17 @@ export function guessLang(text: string): string {
 // stickyTop: height of a header that stays on screen; anchor links stop below it.
 // bgImages: resized background photos (/_ipx/…): nothing links to them, so they're prerendered by name.
 // colors: named colors from Figma variables/styles, as [name, value] (--color-<name>).
-// lang: the <html lang> (guessLang).
+// lang: the <html lang> (guessLang). pageTransitions: some page has the prototype's transition.
 export function projectFiles(
   name: string,
   fonts: FontUsage[],
   stickyTop = 0,
-  colors: [string, string][] = [],
+  colors: ThemeColor[] = [],
   textStyles: [string, TextToken][] = [],
   eases: [string, string][] = [],
   bgImages: string[] = [],
   lang = 'en',
+  pageTransitions = false,
 ): Record<string, string> {
   const body = bodyFont(fonts)
   const google = fonts.filter((f) => fontSource(f.family) === 'google')
@@ -199,6 +200,9 @@ export function projectFiles(
       ...(bgImages.length ? ['    prerender: {', '      routes: [', ...bgImages.map((u) => `        '${u}',`), '      ],', '    },'] : []),
       '  },',
       '  app: {',
+      // Nuxt wraps a page in <Transition> only when it has one, and a freshly mounted <Transition>
+      // doesn't play: every page gets one (without CSS: instant) so the pages' own can play.
+      ...(pageTransitions ? ["    pageTransition: { name: 'page', mode: 'out-in' },"] : []),
       '    head: {',
       `      htmlAttrs: { lang: '${lang}' },`,
       ...(head.length ? ['      link: [', ...head.map((l) => `        ${jsObject(l)},`), '      ],'] : []),
@@ -251,6 +255,20 @@ export function projectFiles(
       ...PAGE_PADDING,
       '',
       ...(local.length ? ['/* Fonts not on Google Fonts: files in public/fonts/ */', ...local.flatMap(fontFaceCss)] : []),
+      ...(['dark', 'light'] as const).flatMap((scheme) => {
+        const vars = colors.filter((c) => c[2]?.scheme === scheme).map(([n, , o]) => `    --color-${n}: ${o!.value};`)
+        return vars.length
+          ? [
+              `/* The design's ${scheme} mode (Figma variable modes), when the screen is set to it */`,
+              `@media (prefers-color-scheme: ${scheme}) {`,
+              '  :root {',
+              ...vars,
+              '  }',
+              '}',
+              '',
+            ]
+          : []
+      }),
       '/* "Scroll to" links from the prototype */',
       'html {',
       '  scroll-behavior: smooth;',

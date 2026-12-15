@@ -145,11 +145,26 @@ type scale the design doesn't have. The font most of the text uses is the page f
 - **Images** keep their fill mode and *Crop*. Vector layers become SVG files; what lies outside
   the page frame is cut off, as in Figma.
 
+**Your own components.** If the team already has a `Button` in code, write `Button = UButton`
+under **Settings → Your components** (one per line; saved in the Figma file). Instances of the
+Figma component `Button` then become `<UButton>` with their text inside, placed as drawn; the
+look is your component's. Variant properties aren't passed as props yet.
+
+**Light and dark.** A color variable collection with modes named *Light* and *Dark*: the mode
+the frames are drawn in is the site's, the other one applies when the screen is set to it
+(`prefers-color-scheme`). A design without such modes gets no dark theme.
+
+**Scrolling inside a frame.** Prototype → *Overflow scrolling* (horizontal, vertical, both) on a
+frame with *Clip content*: a carousel scrolls with the wheel or a swipe, without a scrollbar.
+
+**Video.** A video fill becomes a muted looping `<video>`; plugins can't export the file, so put
+it where the panel says (`public/videos/<layer>.mp4`).
+
 ## Not carried over yet
 
-- Masks, rotated layers (rendered unrotated), Grid auto layout (placed by hand instead).
-- *Smart animate* (plays as Dissolve), *After delay* → *Scroll to*, drag, key
-  triggers, animations between pages, prototype variables and conditions.
-- Video.
+- Masks other than a rectangle or ellipse.
+- *Smart animate* (plays as Dissolve), *After delay* → *Scroll to*, mouse drag (swipe and wheel
+  work), key triggers, going back plays the page's entrance again, prototype variables and
+  conditions (app logic is the developer's part).
 
 The panel lists what applies to the current page, under **Issues**.

@@ -91,8 +91,11 @@ function cssNames(uses: Uses, taken: Set<string>): Map<string, { name: string; v
   return out
 }
 
+// A theme color: [name, value as drawn, its value in the other color scheme (light or dark)].
+export type ThemeColor = [string, string, { scheme: 'light' | 'dark'; value: string }?]
+
 // Names the token colors and text styles of the document (a copy); returns the @theme entries.
-export function nameTokens(doc: IRDocument): { doc: IRDocument; colors: [string, string][]; textStyles: [string, TextToken][] } {
+export function nameTokens(doc: IRDocument): { doc: IRDocument; colors: ThemeColor[]; textStyles: [string, TextToken][] } {
   const tokens = doc.tokens ?? {}
   const out = copy(doc)
   const roots: IRNode[] = [...out.pages.map((p) => p.root), ...(out.overlays ?? []).map((o) => o.root)]
@@ -126,9 +129,19 @@ export function nameTokens(doc: IRDocument): { doc: IRDocument; colors: [string,
     })
   }
   const plain = plainColors(roots, colors, taken)
+  // A variable with light and dark modes: the design draws one, the other follows the screen's setting.
+  const other = new Map<string, ThemeColor[2]>()
+  for (const [ref, s] of Object.entries(doc.schemes ?? {})) {
+    const t = colors.get(tokens[ref] ?? '')
+    if (t?.value === s.light) other.set(t.name, { scheme: 'dark', value: s.dark })
+    else if (t?.value === s.dark) other.set(t.name, { scheme: 'light', value: s.light })
+  }
   return {
     doc: out,
-    colors: [...[...colors.values()].map((t): [string, string] => [t.name, t.value]), ...plain],
+    colors: [
+      ...[...colors.values()].map((t): ThemeColor => (other.has(t.name) ? [t.name, t.value, other.get(t.name)] : [t.name, t.value])),
+      ...plain,
+    ],
     textStyles: [...textStyles.values()].map((t) => [t.name, JSON.parse(t.value) as TextToken]),
   }
 }

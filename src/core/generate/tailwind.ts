@@ -13,7 +13,18 @@
 //  - auto layout: horizontal padding grows to max(pad, (100% - W)/2 + pad)
 //  - absolute children: positioned from the center; full-width layers stretch.
 
-import { childNodes, type IRBorder, type IRBox, type IRNode, type IRPaint, type IRStyle, type IRText, type IRTextStyle } from '../ir.ts'
+import {
+  childNodes,
+  type IRBorder,
+  type IRBox,
+  type IRCell,
+  type IRNode,
+  type IRPaint,
+  type IRStyle,
+  type IRText,
+  type IRTextStyle,
+  type IRTrack,
+} from '../ir.ts'
 import { springName } from './spring.ts'
 
 // ponytail: a variant switch is rendered as its states (see vue.ts), never as an element itself.
@@ -107,7 +118,7 @@ export function clips(box: IRNode): boolean {
 // columns. 0: not a grid.
 export function gridColumns(box: IRNode): number {
   const l = box.kind === 'box' ? box.layout : undefined
-  if (box.kind !== 'box' || !l || l.direction !== 'row' || l.justify !== 'start' || l.gap < 0) return 0
+  if (box.kind !== 'box' || !l || l.grid || l.direction !== 'row' || l.justify !== 'start' || l.gap < 0) return 0
   const kids = box.children.filter((c) => !c.absolute)
   const w = kids[0]?.width
   if (kids.length < 2 || !kids.every((c) => c.kind === 'box' && c.sizing.h === 'fixed' && same(c.width, w))) return 0
@@ -193,6 +204,8 @@ export function ownClasses(node: IRNode, parent: IRBox | null, ctx: ClassContext
   cls.push(...(parent || ctx.root === 'overlay' ? s.cls : s.cls.map((c) => (c === 'overflow-hidden' ? 'overflow-clip' : c))))
   if (node.opacity !== undefined)
     cls.push(Number.isInteger(node.opacity * 100) ? `opacity-${node.opacity * 100}` : `opacity-[${node.opacity}]`)
+  const turn = node.rotation
+  if (turn) cls.push(Number.isInteger(turn) ? `${turn < 0 ? '-' : ''}rotate-${Math.abs(turn)}` : `rotate-[${num(turn)}deg]`)
   if (node.minWidth !== undefined) cls.push(sp('min-w', node.minWidth))
   if (node.maxWidth !== undefined) cls.push(sp('max-w', node.maxWidth))
   if (node.minHeight !== undefined) cls.push(sp('min-h', node.minHeight))
@@ -290,6 +303,7 @@ function axis(
 
 function flow(node: IRNode, parent: IRBox): string[] {
   const layout = parent.layout!
+  if (layout.grid) return cellClasses(node, parent)
   const row = layout.direction === 'row'
   const media = node.kind === 'image' || node.kind === 'svg'
   const stretched = stretches(parent) // the parent stretches this child across its axis
@@ -331,6 +345,67 @@ function flow(node: IRNode, parent: IRBox): string[] {
     else out.push(sp('h', node.height))
   }
 
+  // Inside a scroller nothing is squeezed: what doesn't fit scrolls.
+  if (parent.style.scroll) return [...out.filter((c) => c !== 'min-w-0' && c !== 'min-h-0'), 'shrink-0']
+  return out
+}
+
+// ---------- grid auto layout ----------
+
+// Tracks as Tailwind: grid-cols-3 for equal shares, else each track spelled out ([200px_minmax(0,1fr)]).
+// ponytail: a hugging track becomes auto, close to Figma's fit-content.
+function tracks(prefix: string, ts: IRTrack[]): string {
+  if (ts.every((t) => t.type === 'flex' && t.value === 1)) return `${prefix}-${ts.length}`
+  const size = (t: IRTrack) => (t.type === 'fixed' ? `${num(t.value)}px` : t.type === 'hug' ? 'auto' : `minmax(0,${num(t.value)}fr)`)
+  return arb(prefix, ts.map(size).join(' '))
+}
+
+// Whether CSS places the children where Figma has them by itself: row by row, in child order,
+// each at the first free cell its span fits (so no col-start/row-start is needed).
+export function autoPlaced(box: IRBox): boolean {
+  const cols = box.layout!.grid!.cols.length
+  const taken = new Set<string>()
+  const free = (r: number, c: number, rs: number, cs: number) => {
+    for (let i = 0; i < rs; i++) for (let j = 0; j < cs; j++) if (taken.has(`${r + i},${c + j}`)) return false
+    return true
+  }
+  let r = 0
+  let c = 0
+  for (const { cell } of box.children) {
+    if (!cell) continue
+    if (cell.colSpan > cols) return false
+    while (c + cell.colSpan > cols || !free(r, c, cell.rowSpan, cell.colSpan)) if (++c + cell.colSpan > cols) [r, c] = [r + 1, 0]
+    if (r !== cell.row || c !== cell.col) return false
+    for (let i = 0; i < cell.rowSpan; i++) for (let j = 0; j < cell.colSpan; j++) taken.add(`${r + i},${c + j}`)
+    c += cell.colSpan
+  }
+  return true
+}
+
+// A child of a Grid auto layout: its cell, spans, and size and alignment inside the cell. Filling
+// the cell is CSS's default (stretch); a picture is told so, as it would keep its own size.
+function cellClasses(node: IRNode, parent: IRBox): string[] {
+  const c = node.cell
+  if (!c) return []
+  const out = autoPlaced(parent) ? [] : [`col-start-${c.col + 1}`, `row-start-${c.row + 1}`]
+  if (c.colSpan > 1) out.push(`col-span-${c.colSpan}`)
+  if (c.rowSpan > 1) out.push(`row-span-${c.rowSpan}`)
+  const media = node.kind === 'image' || node.kind === 'svg'
+  const self = (a: IRCell['align']) => (a === 'auto' ? 'start' : a)
+  const h = media && node.sizing.h === 'hug' ? 'fixed' : node.sizing.h
+  const v = media && node.sizing.v === 'hug' ? 'fixed' : node.sizing.v
+  if (h === 'fill') {
+    if (media) out.push('w-full')
+  } else {
+    if (h === 'fixed') out.push(sp('w', node.width), 'max-w-full')
+    if (h === 'hug' || self(c.justify) !== 'start') out.push(`justify-self-${self(c.justify)}`)
+  }
+  if (v === 'fill') {
+    if (media) out.push('h-full')
+  } else {
+    if (v === 'fixed' && node.kind !== 'text') out.push(sp(node.kind === 'box' && node.layout ? 'min-h' : 'h', node.height))
+    if (v === 'hug' || self(c.align) !== 'start') out.push(`self-${self(c.align)}`)
+  }
   return out
 }
 
@@ -338,6 +413,16 @@ function flow(node: IRNode, parent: IRBox): string[] {
 
 function layout(box: IRBox, bleed: boolean): string[] {
   const l = box.layout!
+  if (l.grid) {
+    const gaps = l.gap === l.crossGap ? [sp('gap', l.gap)] : [sp('gap-x', l.gap), sp('gap-y', l.crossGap ?? 0)]
+    return [
+      'grid',
+      tracks('grid-cols', l.grid.cols),
+      ...(l.grid.rows.some((t) => t.type === 'fixed') ? [tracks('grid-rows', l.grid.rows)] : []),
+      ...gaps.filter((g) => !/-0$/.test(g)),
+      ...padding(innerPadding(l.padding, box.style.border), bleed ? box.width : 0),
+    ]
+  }
   const row = l.direction === 'row'
   const cols = gridColumns(box)
   const out = cols ? ['grid', `grid-cols-${cols}`] : ['flex']
@@ -455,7 +540,9 @@ function style(s: IRStyle, node: IRNode, ctx: ClassContext): Classes {
   // ponytail: Figma blur radius ~ 2x CSS blur(); halved as an approximation.
   if (s.blur) out.push(`blur-[${num(s.blur / 2)}px]`)
   if (s.backdropBlur) out.push(`backdrop-blur-[${num(s.backdropBlur / 2)}px]`)
-  if (clips(node)) out.push('overflow-hidden')
+  // Overflow scrolling: scrolls with the wheel, swipes on touch screens; no scrollbar, as in the prototype.
+  if (s.scroll) out.push({ x: 'overflow-x-auto', y: 'overflow-y-auto', both: 'overflow-auto' }[s.scroll], '[scrollbar-width:none]')
+  else if (clips(node)) out.push('overflow-hidden')
 
   return { cls: out }
 }
@@ -473,6 +560,17 @@ function bgPhoto(url: string, node: IRNode, crop?: { w: number; h: number }): st
   return `/_ipx/w_${w}&f_webp&q_${IMAGE_QUALITY}${url}`
 }
 
+// A gradient paint as a CSS image.
+function gradientImage(p: IRPaint): string | undefined {
+  if (!('stops' in p)) return undefined
+  const stops = p.stops.map((s) => `${s.color} ${pct(s.position)}`).join(',')
+  if (p.type === 'linear-gradient') return `linear-gradient(${p.angle}deg,${stops})`
+  const [x, y] = p.center.map(pct)
+  if (p.type === 'conic-gradient') return `conic-gradient(from ${p.angle}deg at ${x} ${y},${stops})`
+  const [rx, ry] = p.radius.map(pct)
+  return `radial-gradient(${rx} ${ry} at ${x} ${y},${stops})`
+}
+
 function background(fills: IRPaint[], node: IRNode, ctx: ClassContext): Classes {
   if (!fills.length) return { cls: [] }
   const cls: string[] = []
@@ -481,15 +579,8 @@ function background(fills: IRPaint[], node: IRNode, ctx: ClassContext): Classes 
   fills.forEach((p, i) => {
     if (p.type === 'solid' && i === 0) cls.push(`bg-${colorValue(p.color, p.name)}`)
     else if (p.type === 'solid') layers.unshift({ image: `linear-gradient(${p.color},${p.color})`, size: 'auto', position: 'center' })
-    else if (p.type === 'linear-gradient') {
-      const stops = p.stops.map((s) => `${s.color} ${pct(s.position)}`).join(',')
-      layers.unshift({ image: `linear-gradient(${p.angle}deg,${stops})`, size: 'auto', position: 'center' })
-    } else if (p.type === 'radial-gradient') {
-      const stops = p.stops.map((s) => `${s.color} ${pct(s.position)}`).join(',')
-      const [rx, ry] = p.radius.map(pct)
-      const [x, y] = p.center.map(pct)
-      layers.unshift({ image: `radial-gradient(${rx} ${ry} at ${x} ${y},${stops})`, size: 'auto', position: 'center' })
-    } else {
+    else if (p.type !== 'image') layers.unshift({ image: gradientImage(p)!, size: 'auto', position: 'center' })
+    else {
       const url = ctx.assets[p.asset]
       if (url)
         layers.unshift({ image: `url(${bgPhoto(url, node, p.crop)})`, ...(p.crop ? cropped(p.crop) : { size: p.fit, position: 'center' }) })
@@ -562,7 +653,10 @@ export function textClasses(t: IRTextStyle, named = true): string[] {
       )
     }
   }
-  if (t.color) out.push(`text-${colorValue(t.color, t.colorName)}`)
+  // A gradient fill: the background drawn through the letters.
+  const g = t.gradient && gradientImage(t.gradient)
+  if (g) out.push(arb('bg', g), 'bg-clip-text', 'text-transparent')
+  else if (t.color) out.push(`text-${colorValue(t.color, t.colorName)}`)
   if (t.decoration) out.push(t.decoration === 'underline' ? 'underline' : 'line-through')
   if (t.case) out.push(t.case === 'upper' ? 'uppercase' : t.case === 'lower' ? 'lowercase' : 'capitalize')
   return out

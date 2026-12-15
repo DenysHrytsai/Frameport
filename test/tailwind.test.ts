@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { linesIn } from '../src/core/fonts.ts'
 import { clips, gridColumns, nodeClasses, sp, textClasses } from '../src/core/generate/tailwind.ts'
-import type { IRBox, IRNode, IRText } from '../src/core/ir.ts'
+import type { IRBox, IRNode, IRText, IRTrack } from '../src/core/ir.ts'
 
 const ctx = { assets: { 'image:abc': '/images/hero.png' } }
 
@@ -45,6 +45,62 @@ test('auto layout -> flex', () => {
     layout: { direction: 'col', gap: 0, wrap: false, padding: [0, 0, 0, 0], justify: 'start', align: 'start' },
   })
   has(b, parent, 'flex', 'flex-col', 'gap-4', 'py-6', 'px-8', 'justify-between', 'items-center')
+})
+
+test('grid auto layout -> CSS grid: tracks, gaps, spans, placement only where the order differs', () => {
+  const flex: IRTrack = { type: 'flex', value: 1 }
+  const cell = (row: number, col: number, colSpan = 1) => ({
+    row,
+    col,
+    rowSpan: 1,
+    colSpan,
+    justify: 'auto' as const,
+    align: 'auto' as const,
+  })
+  const card = (id: string, c: ReturnType<typeof cell>, over: Partial<IRBox> = {}) =>
+    box({ id, sizing: { h: 'fill', v: 'fill' }, cell: c, ...over })
+  const grid = (children: IRBox[], cols = [flex, flex, flex]) =>
+    box({
+      width: 960,
+      height: 600,
+      children,
+      layout: {
+        direction: 'row',
+        gap: 24,
+        crossGap: 24,
+        wrap: true,
+        padding: [0, 0, 0, 0],
+        justify: 'start',
+        align: 'start',
+        grid: { cols, rows: [flex, flex] },
+      },
+    })
+
+  // In order: CSS puts each card where Figma has it.
+  const wide = card('a', cell(0, 0, 2))
+  const ordered = grid([wide, card('b', cell(0, 2)), card('c', cell(1, 0))])
+  has(ordered, null, 'grid', 'grid-cols-3', 'gap-6')
+  const cls = has(wide, ordered, 'col-span-2')
+  assert.ok(!cls.some((c) => c.startsWith('col-start') || c.startsWith('w-')), cls.join(' '))
+
+  // Out of order (or a gap left empty): every card names its cell.
+  const late = card('b', cell(1, 2), { sizing: { h: 'fixed', v: 'hug' }, width: 120 })
+  const shuffled = grid([card('a', cell(0, 1)), late])
+  has(late, shuffled, 'col-start-3', 'row-start-2', 'w-30', 'self-start')
+
+  // Unequal columns are spelled out.
+  has(
+    grid(
+      [],
+      [
+        { type: 'fixed', value: 240 },
+        { type: 'flex', value: 2 },
+        { type: 'hug', value: 1 },
+      ],
+    ),
+    null,
+    'grid-cols-[240px_minmax(0,2fr)_auto]',
+  )
 })
 
 test('full-bleed: wide-screen padding keeps content centered at design width', () => {
@@ -189,6 +245,51 @@ test('text style', () => {
     'text-[#ffffff]',
     'uppercase',
   ])
+})
+
+test('overflow scrolling: the frame scrolls without a scrollbar, its cards keep their width', () => {
+  const card = box({ id: 'c', width: 300, height: 200 })
+  const strip = box({
+    width: 360,
+    height: 200,
+    style: { clip: true, scroll: 'x' },
+    children: [card, { ...card, id: 'd', x: 316 }],
+    layout: { direction: 'row', gap: 16, wrap: false, padding: [0, 0, 0, 0], justify: 'start', align: 'start' },
+  })
+  const cls = has(strip, null, 'overflow-x-auto', '[scrollbar-width:none]')
+  assert.ok(!cls.includes('overflow-hidden'), cls.join(' '))
+  const kid = has(card, strip, 'w-75', 'shrink-0')
+  assert.ok(!kid.includes('min-w-0'), kid.join(' '))
+})
+
+test('gradient text, angular gradients and turned layers', () => {
+  const stops = [
+    { color: '#ff0000', position: 0 },
+    { color: '#0000ff', position: 1 },
+  ]
+  const style = {
+    family: 'Inter',
+    weight: 400,
+    italic: false,
+    size: 16,
+    lineHeight: 'auto' as const,
+    letterSpacing: { unit: 'px' as const, value: 0 },
+  }
+  const text = textClasses({ ...style, color: '#000000', gradient: { type: 'linear-gradient', angle: 90, stops } })
+  assert.ok(
+    text.includes('bg-[linear-gradient(90deg,#ff0000_0%,#0000ff_100%)]') &&
+      text.includes('bg-clip-text') &&
+      text.includes('text-transparent'),
+  )
+  assert.ok(!text.includes('text-[#000000]'), 'the flat color would paint over the gradient')
+
+  has(
+    box({ style: { fills: [{ type: 'conic-gradient', center: [0.5, 0.5], angle: 90, stops }] } }),
+    null,
+    'bg-[conic-gradient(from_90deg_at_50%_50%,#ff0000_0%,#0000ff_100%)]',
+  )
+  has(box({ rotation: -12 }), null, '-rotate-12')
+  has(box({ rotation: 7.5 }), null, 'rotate-[7.5deg]')
 })
 
 test('auto line height is the font own, not the 1.5 of leading-normal', () => {

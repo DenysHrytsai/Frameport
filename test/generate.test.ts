@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { generateProject, stackPage, unwrapBody } from '../src/core/generate/index.ts'
+import { generateProject, parseComponentMap, stackPage, unwrapBody } from '../src/core/generate/index.ts'
 import { googleFontUrl } from '../src/core/generate/project.ts'
 import { escapeText } from '../src/core/generate/vue.ts'
 import type { IRBox, IRDocument, IRPage, IRText } from '../src/core/ir.ts'
@@ -111,6 +111,25 @@ test('generates a Nuxt project with pages, fonts and headings', () => {
   assert.ok(!files['FRAMEPORT_WARNINGS.md'])
 })
 
+test('a page comes in the way the prototype brings it: slide from a side or fade', () => {
+  const slide = {
+    ...page('/about', 'desktop'),
+    transition: { kind: 'move' as const, from: 'right' as const, duration: 300, easing: 'ease-out' },
+  }
+  const fade = { ...page('/contact', 'desktop'), transition: { kind: 'fade' as const, duration: 200, easing: 'ease-in-out' } }
+  const { files } = generateProject({ pages: [page('/', 'desktop'), slide, fade], warnings: [] }, {}, 'shop')
+  assert.match(
+    files['app/pages/about.vue'],
+    /definePageMeta\(\{ pageTransition: \{ mode: 'out-in', duration: \{ enter: 300, leave: 0 \}, enterActiveClass: 'transition-transform duration-\[300ms\] ease-out', enterFromClass: 'translate-x-full' \} \}\)/,
+  )
+  assert.match(
+    files['app/pages/contact.vue'],
+    /enterActiveClass: 'transition-opacity duration-\[200ms\] ease-in-out', enterFromClass: 'opacity-0'/,
+  )
+  assert.ok(!files['app/pages/index.vue'].includes('pageTransition'), 'no transition in the prototype: none on the site')
+  assert.match(files['nuxt.config.ts'], /pageTransition: \{ name: 'page', mode: 'out-in' \}/)
+})
+
 test('lighthouse basics: page language, compressed files, a description, no skipped heading level', () => {
   const long = `Футболки з принтами пісень ${'і '.repeat(90)}кінець`
   const doc: IRDocument = {
@@ -148,6 +167,56 @@ test('missing assets become placeholders with a warning', () => {
   assert.equal(warnings.length, 1)
   assert.ok(files['FRAMEPORT_WARNINGS.md'])
   assert.match(files['app/pages/index.vue'], /bg-\[#d4d4d8\]/)
+})
+
+test('instances of the team components become theirs: placed as drawn, the text inside', () => {
+  assert.deepEqual(parseComponentMap('Button = UButton\n\nCard=my-card\nbad = <x>'), { Button: 'UButton', Card: 'my-card' })
+  const label = { ...text('Buy now', 16), id: 'l' }
+  const button: IRBox = {
+    ...root([label]),
+    id: 'b',
+    name: 'Button',
+    component: 'Button',
+    width: 160,
+    height: 48,
+    style: { fills: [{ type: 'solid', color: '#7d5ba6' }] },
+  }
+  const icon: IRBox = { ...root([]), id: 'i', name: 'Icon', component: 'Icon', width: 24, height: 24 }
+  const { files } = generateProject({ pages: [page('/', 'desktop', [button, icon])], warnings: [] }, {}, 'shop', {
+    Button: 'UButton',
+    Icon: 'AppIcon',
+  })
+  const index = files['app/pages/index.vue']
+  assert.match(index, /<UButton( class="[^"]*")?>Buy now<\/UButton>/)
+  assert.match(index, /<AppIcon( class="[^"]*")? \/>/)
+  assert.ok(!index.includes('#7d5ba6'), 'the team component brings its own look')
+})
+
+test('a video fill plays muted in a loop, its drawn frame as the poster', () => {
+  const video = {
+    kind: 'image' as const,
+    id: 'v',
+    name: 'Hero video',
+    x: 0,
+    y: 0,
+    width: 640,
+    height: 360,
+    sizing: { h: 'fixed' as const, v: 'fixed' as const },
+    absolute: false,
+    style: {},
+    asset: 'node:v',
+    fit: 'cover' as const,
+    video: '/videos/hero-video.mp4',
+  }
+  const { files } = generateProject(
+    { pages: [page('/', 'desktop', [video])], warnings: [] },
+    { 'node:v': '/images/hero-video.png' },
+    'shop',
+  )
+  assert.match(
+    files['app/pages/index.vue'],
+    /<video :src="'\/videos\/hero-video.mp4'" poster="\/images\/hero-video.png" autoplay muted loop playsinline class="[^"]*object-cover/,
+  )
 })
 
 test('photos: NuxtImg in WebP, sized from the designs, lazy below the first screen', () => {
@@ -966,6 +1035,14 @@ test('colors from Figma variables and styles: named classes and one @theme entry
   assert.match(all, /text-text-on-primary/)
   assert.match(all, /bg-\[#9a7bc4\]/)
   assert.ok(!all.includes('bg-[#7d5ba6]'), 'the token color is never written as a value')
+  assert.ok(!css.includes('prefers-color-scheme'), 'no light and dark modes in Figma: none on the site')
+
+  // Light and Dark modes: the drawn (light) value in @theme, the dark one when the screen is set to dark.
+  const dark = generateProject({ ...doc, schemes: { 'var:p': { light: '#7d5ba6', dark: '#c9b3ff' } } }, {}, 'shop').files[
+    'app/assets/css/main.css'
+  ]
+  assert.match(dark, /@media \(prefers-color-scheme: dark\) \{\n {2}:root \{\n {4}--color-primary: #c9b3ff;\n {2}\}\n\}/)
+  assert.ok(!/scheme: dark[\s\S]*--color-brand-dark/.test(dark), 'a variable without modes stays as it is')
 })
 
 test('text styles from Figma: text-<style> classes and @theme size, line height, tracking, weight', () => {

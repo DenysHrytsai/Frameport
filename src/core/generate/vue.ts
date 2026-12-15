@@ -4,7 +4,7 @@ import { childNodes, type IRBox, type IRLink, type IRNode, type IRPaint, type IR
 import { isDefaultName } from '../pages.ts'
 import { slugify } from '../slug.ts'
 import { renderField } from './fields.ts'
-import { type Attrs, attrs, escapeAttr, escapeJs, INDENT, textBody } from './markup.ts'
+import { type Attrs, attrs, escapeAttr, escapeJs, escapeText, INDENT, textBody } from './markup.ts'
 import { alignAll, hiddenClasses, mergeable, mergeChain, mergeClasses } from './responsive.ts'
 import {
   type ClassContext,
@@ -20,6 +20,8 @@ import {
 } from './tailwind.ts'
 
 export { escapeText } from './markup.ts'
+
+const textOf = (n: IRNode): string => (n.kind === 'text' ? n.spans.map((s) => s.text).join('') : childNodes(n).map(textOf).join(' '))
 
 export interface RenderContext extends ClassContext {
   warnings: IRWarning[]
@@ -41,6 +43,7 @@ export interface RenderContext extends ClassContext {
   props?: PropCollector // set while rendering a component template: content becomes props
   bps: string[] // responsive: breakpoint prefix where each design of the page takes over ("" for the base)
   eager?: Set<string> // images on the first screen of their page (the rest load lazily)
+  own?: Record<string, string> // Figma component name -> the team's own component that replaces its instances
 }
 
 // A layer as drawn in one design of a responsive page (design i of ctx.bps), with its place there.
@@ -436,6 +439,15 @@ export function renderNode(
   const replacement = ctx.replace.get(node.id)
   if (replacement) return replacement(node, parent, depth)
 
+  // An instance of a component the team has in code already: theirs, placed as drawn, its text inside.
+  // ponytail: variant properties aren't passed as props; the IR would need them.
+  const own = node.kind === 'box' && node.component ? ctx.own?.[node.component] : undefined
+  if (own) {
+    const label = escapeText(textOf(node).replace(/\s+/g, ' ').trim())
+    const open = `${pad}<${own}${attrs({ cls: placementClasses(node, parent, ctx, parentBleed) })}`
+    return label ? `${open}>${label}</${own}>` : `${open} />`
+  }
+
   // A layout layer drawn on some pages only (the current menu item's underline): shown on their routes.
   const routes = ctx.shownOn?.get(node.id)
   if (routes && !opts.attrs?.['v-if']) {
@@ -543,6 +555,12 @@ export function renderNode(
       if (!url) {
         if (!ctx.props) ctx.warnings.push({ nodeId: node.id, nodeName: node.name, message: 'Asset is missing; rendered as a placeholder.' })
         return `${pad}<div${attrs({ ...c, cls: [...c.cls, 'bg-[#d4d4d8]'] }, idAttr)} />`
+      }
+      // A video: plays muted in a loop like Figma's, its first frame showing until it loads. The file is
+      // added later: bound, the build doesn't look for it (a plain src is bundled as an import).
+      if (node.kind === 'image' && node.video) {
+        const media = { ...idAttr, ':src': escapeJs(node.video), poster: url, autoplay: null, muted: null, loop: null, playsinline: null }
+        return `${pad}<video${attrs(c, media)} />`
       }
       const srcTok = token(ctx, 'attr', 'image', url)
       const src: Attrs = srcTok ? { ':src': srcTok } : { src: url }

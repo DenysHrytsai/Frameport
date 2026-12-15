@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { gradientAngle, isNoopMultiply, radialGeometry, stripNoopMultiply, toHex } from '../src/core/paint.ts'
+import { conicGeometry, gradientAngle, isNoopMultiply, radialGeometry, stripNoopMultiply, toHex } from '../src/core/paint.ts'
 
 test('toHex', () => {
   assert.equal(toHex({ r: 1, g: 1, b: 1 }), '#ffffff')
@@ -99,4 +99,30 @@ test('radialGeometry', () => {
     100,
   )
   near(g.radius, [0.5, 0.5])
+})
+
+test('conicGeometry: center and start direction of an angular gradient', () => {
+  // Figma's default starts along the gradient's x axis: to the right, 90deg in CSS.
+  const g = conicGeometry(
+    [
+      [1, 0, 0],
+      [0, 1, 0],
+    ],
+    200,
+    100,
+  )
+  assert.deepEqual(g.center, [0.5, 0.5])
+  assert.equal(g.angle, 90)
+  // Turned a quarter: it starts downwards.
+  assert.equal(
+    conicGeometry(
+      [
+        [0, 1, 0],
+        [-1, 0, 1],
+      ],
+      100,
+      100,
+    ).angle,
+    180,
+  )
 })

@@ -9,6 +9,8 @@ export interface IRDocument {
   overlays?: IROverlay[] // frames opened by "Open overlay"; not pages
   warnings: IRWarning[]
   tokens?: Record<string, string> // color variable/style reference ("var:<id>", "style:<id>") -> its Figma name
+  // Color variables with Light and Dark modes: their value in each ("var:<id>" -> colors).
+  schemes?: Record<string, { light: string; dark: string }>
 }
 
 export type OverlayPosition =
@@ -28,7 +30,7 @@ export interface IROverlay {
   // "Manual" position: where it was placed over the frame of the button opening it; full: as wide as that frame.
   offset?: { x: number; y: number; full: boolean }
   // How it appears (the prototype's transition); none: instantly. Closing plays it backwards.
-  animation?: { kind: 'fade' | 'move'; from?: 'left' | 'right' | 'top' | 'bottom'; duration: number; easing: string }
+  animation?: IRAnimation
   backdrop?: string // color behind the overlay
   closeOnOutside: boolean
   root: IRBox
@@ -44,6 +46,14 @@ export interface IRWarning {
   category?: WarningCategory // default: unsupported
 }
 
+// A prototype transition: fade (Dissolve, Smart animate) or move in from a side; duration in ms.
+export interface IRAnimation {
+  kind: 'fade' | 'move'
+  from?: 'left' | 'right' | 'top' | 'bottom'
+  duration: number
+  easing: string
+}
+
 export interface IRPage {
   id: string
   name: string // full frame name, e.g. "Shop / Desktop / Product — Blue shirt"
@@ -51,6 +61,7 @@ export interface IRPage {
   route: string // "/" or "/product-blue-shirt"
   breakpoint: Breakpoint
   root: IRBox
+  transition?: IRAnimation // how the prototype brings this page in (the first link to it with one)
 }
 
 export type IRNode = IRBox | IRText | IRImage | IRSvg | IRSwitch
@@ -81,11 +92,29 @@ export interface IRBase {
   absolute: boolean // out of flow: parent has no auto layout, or "ignore auto layout" is on
   constraints?: { h: Constraint; v: Constraint } // only for absolute nodes
   opacity?: number
+  rotation?: number // degrees, clockwise as in CSS; x, y, width, height are the unrotated box
   style: IRStyle
   link?: IRLink // from the prototype: what a click does
   timer?: { after: number; link: IRLink } // "After delay" (ms): what happens once the frame or variant is shown that long
   role?: IRRole // from the layer-name notation (docs/notation.md)
   fixed?: boolean // "Fix position when scrolling": stays in place while the page scrolls
+  cell?: IRCell // the place in a Grid auto layout parent
+}
+
+// Where a child of a Grid auto layout sits: anchor cell (from 0), spans, and its alignment in the cell.
+export interface IRCell {
+  row: number
+  col: number
+  rowSpan: number
+  colSpan: number
+  justify: 'start' | 'center' | 'end' | 'auto'
+  align: 'start' | 'center' | 'end' | 'auto'
+}
+
+// A row or column of a Grid auto layout: a share of the free space (fr), pixels, or its content's size.
+export interface IRTrack {
+  type: 'flex' | 'fixed' | 'hug'
+  value: number
 }
 
 // Input types a text field can take (input:email…): they change the keyboard and what the browser shows.
@@ -113,6 +142,7 @@ export interface IRStyle {
   blur?: number
   backdropBlur?: number
   clip?: boolean
+  scroll?: 'x' | 'y' | 'both' // the prototype's overflow scrolling: the content scrolls (or is swiped) inside
 }
 
 export type IRPaint =
@@ -122,8 +152,10 @@ export type IRPaint =
   | { type: 'linear-gradient'; angle: number; stops: { color: string; position: number }[] }
   // center and radius: fractions of the layer's width and height.
   | { type: 'radial-gradient'; center: [number, number]; radius: [number, number]; stops: { color: string; position: number }[] }
+  // Figma's angular gradient: from angle (CSS degrees) around center (fractions of width and height).
+  | { type: 'conic-gradient'; center: [number, number]; angle: number; stops: { color: string; position: number }[] }
   // crop: the part of the image the layer shows (Figma "Crop"), as fractions of the image.
-  | { type: 'image'; asset: string; fit: 'cover' | 'contain'; crop?: { x: number; y: number; w: number; h: number } }
+  | { type: 'image'; asset: string; fit: 'cover' | 'contain'; crop?: { x: number; y: number; w: number; h: number }; video?: string }
 
 export interface IRBorder {
   color: string
@@ -151,6 +183,8 @@ export interface IRLayout {
   padding: [number, number, number, number] // [t, r, b, l]
   justify: 'start' | 'center' | 'end' | 'between' | 'around' | 'evenly'
   align: 'start' | 'center' | 'end' | 'baseline'
+  // Grid auto layout: children in cells (IRBase.cell); gap is between columns, crossGap between rows.
+  grid?: { cols: IRTrack[]; rows: IRTrack[] }
 }
 
 export interface IRBox extends IRBase {
@@ -192,6 +226,7 @@ export interface IRTextStyle {
   lineHeight: 'auto' | { unit: 'px' | '%'; value: number }
   letterSpacing: { unit: 'px' | '%'; value: number }
   color?: string
+  gradient?: IRPaint // a gradient text fill (on top of any color)
   colorToken?: string // as IRPaint.token / name
   colorName?: string
   textToken?: string // the Figma text style ("style:<id>"); textName: its CSS name (text-heading-h2)
@@ -207,6 +242,9 @@ export interface IRImage extends IRBase {
   kind: 'image'
   asset: string
   fit: 'cover' | 'contain'
+  // A video fill: its file in public/ ("/videos/hero.mp4"), which the user adds (plugins can't read
+  // videos); the asset is its first frame as the poster.
+  video?: string
 }
 
 export interface IRSvg extends IRBase {

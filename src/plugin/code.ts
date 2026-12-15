@@ -1,4 +1,4 @@
-import { generateProject, pageFile, usedPages } from '../core/generate/index.ts'
+import { generateProject, pageFile, parseComponentMap, usedPages } from '../core/generate/index.ts'
 import { describeLayer, indexLayers, type LayerIndex } from '../core/inspect.ts'
 import type { IRDocument, IRPage } from '../core/ir.ts'
 import { type Issue, lint } from '../core/lint.ts'
@@ -24,6 +24,9 @@ function send(msg: CodeToUi) {
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
+// The team's components ("Button = UButton" per line), kept in the file so the whole team shares them.
+const ownComponents = () => parseComponentMap(figma.root.getPluginData('components'))
+
 // ---------- export ----------
 
 const defaultName = () => slugify(figma.root.name) || 'frameport-site'
@@ -40,7 +43,7 @@ async function build(selection: boolean, name: string) {
   )
 
   send({ type: 'progress', message: 'Generating code…' })
-  return { doc, assets: assets.files, ...generateProject(doc, assets.paths, name) }
+  return { doc, assets: assets.files, ...generateProject(doc, assets.paths, name, ownComponents()) }
 }
 
 async function exportProject({ name: given, selection = false, bench = false }: Extract<UiToCode, { type: 'export' }>) {
@@ -106,7 +109,7 @@ function projectView(doc: IRDocument): ProjectView {
   copy.pages = usedPages(copy.pages)
   const roots = [...copy.pages.map((p) => p.root), ...(copy.overlays ?? []).map((o) => o.root)]
   const name = defaultName()
-  const { files } = generateProject(copy, previewPaths(roots), name)
+  const { files } = generateProject(copy, previewPaths(roots), name, ownComponents())
 
   const issuesOf = new Map<string, number>() // route or overlay name -> issues inside it
   for (const i of issues) {
@@ -188,7 +191,10 @@ async function start() {
       else if (msg.type === 'dump') send({ type: 'dump', json: await dumpSelection() })
       else if (msg.type === 'check') await check()
       else if (msg.type === 'focus') await focus(msg.nodeId)
-      else if (msg.type === 'resize') {
+      else if (msg.type === 'components') {
+        figma.root.setPluginData('components', msg.text)
+        await check()
+      } else if (msg.type === 'resize') {
         const size = clampSize(msg)
         figma.ui.resize(size.width, size.height)
         if (msg.save) await figma.clientStorage.setAsync('size', size)
@@ -198,6 +204,7 @@ async function start() {
     }
   }
 
+  send({ type: 'settings', components: figma.root.getPluginData('components') })
   figma.on('selectionchange', sendSelection)
   figma.on('currentpagechange', () => void check())
   await check()

@@ -7,6 +7,7 @@ defineEmits<{ dump: [] }>()
 const name = defineModel<string>('name', { required: true })
 const selection = defineModel<boolean>('selection', { required: true })
 const bench = defineModel<boolean>('bench', { required: true })
+const components = defineModel<string>('components', { required: true })
 </script>
 
 <template>
@@ -33,6 +34,19 @@ const bench = defineModel<boolean>('bench', { required: true })
       title="Bench screenshots"
       hint="Add Figma screenshots of the frames to the zip, to compare them with the site."
     />
+
+    <h2 class="px-4 pt-2 pb-2 font-semibold">Your components</h2>
+    <label class="block px-4 pb-3">
+      <span class="text-fg-secondary">Instances of these Figma components become yours in the code, with their text inside.</span>
+      <textarea
+        v-model.lazy="components"
+        rows="3"
+        spellcheck="false"
+        placeholder="Button = UButton"
+        class="mt-1 block w-full resize-y rounded-[5px] bg-bg-secondary px-2 py-1 font-mono text-fg outline-none placeholder:text-fg-tertiary focus:outline-1 focus:outline-brand"
+      />
+      <span class="mt-1 block text-[10px] text-fg-tertiary">One per line: Figma component = component. Saved in this file.</span>
+    </label>
 
     <h2 class="px-4 pt-2 pb-2 font-semibold">Developer</h2>
     <div class="flex items-center gap-2.5 px-4">
