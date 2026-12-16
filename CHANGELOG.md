@@ -122,6 +122,10 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Text drawn without Figma text styles gets a type scale when a size is used often: `text-h1`…`text-h6`,
+  `text-body`, `text-small`, `text-caption`, `text-tiny` (a longer scale is named by size, `text-56`), with
+  the weight as a class (`font-bold text-body`) instead of `text-[16px] leading-[1.5] tracking-[…]`.
+
 - Standard Tailwind classes where a value has one: spacing in 2px steps (`gap-2.5`, `py-3.5`), the radius
   scale (`rounded-md`, `rounded-lg`), pixel line heights (`leading-6.5`), durations and delays
   (`duration-200`). Other values stay arbitrary.
@@ -133,6 +137,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - Circles get `rounded-full` instead of `rounded-[50%]`.
 - A page's own Overflow scrolling adds no scroll box: the page scrolls as the window does.
 - A fully transparent fill (a hotspot's) adds no background class and no color token.
+- A line break typed as a carriage return in Figma no longer breaks the generated template (typecheck).
 - Lighthouse basics in the generated site: built JS and CSS are served compressed (`compressPublicAssets`),
   `<html lang>` is guessed from the texts, every page gets a meta description (its longest text), and
   heading levels never skip one (a title right after the `h1` is an `h2`).

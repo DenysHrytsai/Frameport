@@ -234,6 +234,7 @@ export interface IRTextStyle {
   colorName?: string
   textToken?: string // the Figma text style ("style:<id>"); textName: its CSS name (text-heading-h2)
   textName?: string
+  textWeight?: boolean // textName is a step of a type scale: the weight is a class of its own
   decoration?: 'underline' | 'line-through'
   case?: 'upper' | 'lower' | 'title'
   link?: IRLink // text hyperlink

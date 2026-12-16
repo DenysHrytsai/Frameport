@@ -668,11 +668,13 @@ const WEIGHTS: Record<number, string> = {
 // false gives the values themselves, for comparing or merging with a design that has no token.
 export function textClasses(t: IRTextStyle, named = true): string[] {
   const out = [`font-${fontToken(t.family)}`]
+  const weight = WEIGHTS[t.weight] ? `font-${WEIGHTS[t.weight]}` : `font-[${t.weight}]`
   if (named && t.textName) {
+    if (t.textWeight) out.push(weight)
     if (t.italic) out.push('italic')
     out.push(`text-${t.textName}`)
   } else {
-    out.push(WEIGHTS[t.weight] ? `font-${WEIGHTS[t.weight]}` : `font-[${t.weight}]`)
+    out.push(weight)
     if (t.italic) out.push('italic')
     out.push(`text-[${num(t.size)}px]`)
     if (t.lineHeight === 'auto')

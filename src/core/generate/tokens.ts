@@ -4,7 +4,7 @@
 
 import type { IRDocument, IRNode, IRTextStyle } from '../ir.ts'
 import { slugify } from '../slug.ts'
-import { isRule } from './tailwind.ts'
+import { isRule, num } from './tailwind.ts'
 
 // "Colors/Brand/Primary 500" -> "brand-primary-500": the group word "color(s)" says nothing in --color-*.
 export function colorName(figmaName: string): string {
@@ -61,7 +61,7 @@ export interface TextToken {
   size: number
   lineHeight: IRTextStyle['lineHeight']
   letterSpacing: IRTextStyle['letterSpacing']
-  weight: number
+  weight?: number // (a step of a type scale has none: the weight is a class)
 }
 const textValue = (s: IRTextStyle) =>
   JSON.stringify({ size: s.size, lineHeight: s.lineHeight, letterSpacing: s.letterSpacing, weight: s.weight } satisfies TextToken)
@@ -131,6 +131,7 @@ export function nameTokens(doc: IRDocument): { doc: IRDocument; colors: ThemeCol
     })
   }
   const plain = plainColors(roots, colors, taken)
+  const plainStyles = plainTexts(roots, textStyles, taken)
   // A variable with light and dark modes: the design draws one, the other follows the screen's setting.
   const other = new Map<string, ThemeColor[2]>()
   for (const [ref, s] of Object.entries(doc.schemes ?? {})) {
@@ -144,8 +145,56 @@ export function nameTokens(doc: IRDocument): { doc: IRDocument; colors: ThemeCol
       ...[...colors.values()].map((t): ThemeColor => (other.has(t.name) ? [t.name, t.value, other.get(t.name)] : [t.name, t.value])),
       ...plain,
     ],
-    textStyles: [...textStyles.values()].map((t) => [t.name, JSON.parse(t.value) as TextToken]),
+    textStyles: [...[...textStyles.values()].map((t): [string, TextToken] => [t.name, JSON.parse(t.value)]), ...plainStyles],
   }
+}
+
+// Text drawn without a text style: a type scale, one step per size used often, holding that size's
+// most used line height and tracking (its weight stays a class: font-bold). The most used size is body,
+// bigger ones h1…h6 (largest first), smaller ones small, caption, tiny; a longer scale than HTML's
+// headings is named by size (text-56). Text of that size with another line height or tracking keeps
+// its plain values. Returns the new @theme entries.
+function plainTexts(roots: IRNode[], named: Map<string, { name: string; value: string }>, taken: Set<string>): [string, TextToken][] {
+  const step = (s: IRTextStyle) => JSON.stringify({ size: s.size, lineHeight: s.lineHeight, letterSpacing: s.letterSpacing })
+  const sizes = new Map<number, Map<string, number>>() // size -> step -> uses
+  for (const root of roots)
+    texts(root, (s) => {
+      if (s.textName) return
+      const steps = sizes.get(s.size) ?? new Map<string, number>()
+      steps.set(step(s), (steps.get(step(s)) ?? 0) + 1)
+      sizes.set(s.size, steps)
+    })
+  const total = (steps: Map<string, number>) => [...steps.values()].reduce((a, b) => a + b, 0)
+  const often = [...sizes].filter(([, steps]) => total(steps) >= MIN_USES)
+  if (!often.length) return []
+  const body = often.reduce((a, b) => (total(b[1]) > total(a[1]) ? b : a))[0]
+  const smaller = ['small', 'caption', 'tiny']
+  const names = new Map<string, string>()
+  const theme: [string, TextToken][] = []
+  const bigger = often.filter(([size]) => size > body).sort((a, b) => b[0] - a[0])
+  const below = often.filter(([size]) => size < body).sort((a, b) => b[0] - a[0])
+  const bySize = bigger.length > 6 || below.length > smaller.length
+  const ranked: [string, Map<string, number>][] = bySize
+    ? [...bigger, ...often.filter(([size]) => size === body), ...below].map(([size, steps]) => [num(size).replace('.', '-'), steps])
+    : [
+        ...bigger.map(([, steps], i): [string, Map<string, number>] => [`h${i + 1}`, steps]),
+        ['body', often.find(([size]) => size === body)![1]],
+        ...below.map(([, steps], i): [string, Map<string, number>] => [smaller[i], steps]),
+      ]
+  for (const [base, steps] of ranked) {
+    const value = [...steps].sort((a, b) => b[1] - a[1])[0][0]
+    let name = base
+    for (let i = 2; taken.has(name); i++) name = `${base}-${i}`
+    taken.add(name)
+    names.set(value, name)
+    theme.push([name, JSON.parse(value)])
+  }
+  for (const root of roots)
+    texts(root, (s) => {
+      const name = !s.textName && names.get(step(s))
+      if (name) Object.assign(s, { textName: name, textWeight: true })
+    })
+  return theme
 }
 
 const ROLE_NAMES: Record<Role, string> = { text: 'ink', fill: 'surface', border: 'line' }

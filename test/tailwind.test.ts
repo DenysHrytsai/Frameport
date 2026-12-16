@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { linesIn } from '../src/core/fonts.ts'
+import { escapeAttr, escapeJs, textBody } from '../src/core/generate/markup.ts'
 import { clips, gridColumns, nodeClasses, sp, textClasses } from '../src/core/generate/tailwind.ts'
 import type { IRBox, IRNode, IRText, IRTrack } from '../src/core/ir.ts'
 
@@ -527,4 +528,11 @@ test('a truncated text box shows as many lines as its height holds', () => {
   assert.equal(linesIn(82, 21, 'auto'), 3)
   assert.equal(linesIn(48, 16, { unit: 'px', value: 24 }), 2)
   assert.equal(linesIn(10, 16, { unit: '%', value: 150 }), 1)
+})
+
+test('a carriage return in Figma text is a line break, never a raw one in an attribute or a string', () => {
+  assert.equal(escapeAttr('Track\rOrder'), 'Track&#10;Order')
+  assert.equal(escapeAttr('a\r\nb\nc'), 'a&#10;b&#10;c')
+  assert.equal(textBody('a\rb'), 'a<br />b')
+  assert.equal(escapeJs("it's\r1"), "'it\\'s\\n1'")
 })

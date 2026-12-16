@@ -1322,6 +1322,45 @@ test('copies named after their content are items of their list: Chips -> Chip, C
   assert.ok(files['app/components/ui/Chip.vue'] || files['app/components/ui/CategoryItem.vue'], names)
 })
 
+test('text without styles, used often: a type scale of h1, h2…, body, small… with the weight as a class', () => {
+  const many = (size: number, n: number) => Array.from({ length: n }, (_, i) => ({ ...text(`T${size}-${i}`, size), id: `t${size}-${i}` }))
+  const doc: IRDocument = {
+    pages: [page('/', 'desktop', [...many(48, 3), ...many(32, 3), ...many(16, 6), ...many(12, 3), ...many(20, 1)])],
+    warnings: [],
+  }
+  const { files } = generateProject(doc, {}, 'shop')
+  const css = files['app/assets/css/main.css']
+  for (const [name, size] of [
+    ['body', 16],
+    ['h1', 48],
+    ['h2', 32],
+    ['small', 12],
+  ])
+    assert.ok(css.includes(`--text-${name}: ${size}px;`), `${name}: ${css}`)
+  assert.ok(!css.includes('--text-body--font-weight'), css)
+  const index = files['app/pages/index.vue']
+  assert.ok(/font-bold text-body/.test(index) && index.includes('text-h2') && !index.includes('text-[16px]'), index)
+  assert.ok(index.includes('text-[20px]'), 'a size used once stays a value') // a one-off is not a step of the scale
+
+  // A longer scale than h1…h6 is named by size.
+  const sizes = [72, 64, 56, 48, 40, 36, 32, 16]
+  const long = generateProject(
+    {
+      pages: [
+        page(
+          '/',
+          'desktop',
+          sizes.flatMap((n) => many(n, n === 16 ? 6 : 3)),
+        ),
+      ],
+      warnings: [],
+    },
+    {},
+    'shop',
+  )
+  assert.ok(long.files['app/assets/css/main.css'].includes('--text-72: 72px;') && long.files['app/pages/index.vue'].includes('text-16'))
+})
+
 test('a block named after its own text is not named after that text: a clickable one is a Button', () => {
   const button = (id: string, label: string, route: string): IRBox => ({
     ...root([{ ...text(label, 14), name: label }, text('→', 14)]),

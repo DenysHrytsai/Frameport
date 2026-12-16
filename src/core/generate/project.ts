@@ -14,7 +14,7 @@ function textTheme(name: string, t: TextToken): string[] {
     `  ${v}: ${num(t.size)}px;`,
     `  ${v}--line-height: ${lh};`,
     ...(t.letterSpacing.value ? [`  ${v}--letter-spacing: ${ls};`] : []),
-    `  ${v}--font-weight: ${t.weight};`,
+    ...(t.weight ? [`  ${v}--font-weight: ${t.weight};`] : []),
   ]
 }
 

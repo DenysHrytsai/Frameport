@@ -746,7 +746,8 @@ function renderText(node: IRText, c: Classes, ctx: RenderContext, insideLink: bo
     const all = [{ style: node.spans[i].style, bp: '' }, ...wider]
     // A text style token only when every design uses one: a token's line height can't be undone by
     // a later leading-* class, so mixed designs keep the plain values (the look stays exact).
-    const named = all.every((d) => d.style.textName)
+    // (Either all text styles or all steps of the type scale: a weight class would override a style's own.)
+    const named = all.every((d) => d.style.textName && !d.style.textWeight === !all[0].style.textWeight)
     return withoutBodyFont(mergeChain(all.map((d) => ({ cls: textClasses(d.style, named), bp: d.bp }))), ctx)
   }
 
