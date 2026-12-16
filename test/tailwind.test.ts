@@ -190,6 +190,8 @@ test("radius: Tailwind's scale when exact, else px", () => {
   has(box({ style: { radius: 8 } }), null, 'rounded-lg')
   has(box({ style: { radius: 10 } }), null, 'rounded-[10px]')
   has(box({ style: { radius: [6, 6, 0, 0] } }), null, 'rounded-tl-md', 'rounded-tr-md')
+  has(box({ width: 14, height: 14, style: { radius: 'ellipse' } }), null, 'rounded-full') // a circle
+  has(box({ width: 20, height: 14, style: { radius: 'ellipse' } }), null, 'rounded-[50%]') // an oval
 })
 
 test('absolute children follow constraints', () => {

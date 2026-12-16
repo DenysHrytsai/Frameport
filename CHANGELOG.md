@@ -128,6 +128,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
   so copies of a card at different widths become one component instead of `ProductCard2`, `ProductCard3`.
 - Components whose copies are named after their own content ("Tops", "Founded in Opole") and sit side by
   side in a list are named after the list instead (`Chip`, `Stat`, `CategoryItem`).
+- A component is not named after the text it shows ("До оформлення" -> `Button`, not `DoOformlennia`).
+- Circles get `rounded-full` instead of `rounded-[50%]`.
 - Lighthouse basics in the generated site: built JS and CSS are served compressed (`compressPublicAssets`),
   `<html lang>` is guessed from the texts, every page gets a meta description (its longest text), and
   heading levels never skip one (a title right after the `h1` is an `h2`).

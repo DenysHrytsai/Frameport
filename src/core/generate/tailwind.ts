@@ -535,7 +535,7 @@ function style(s: IRStyle, node: IRNode, ctx: ClassContext): Classes {
     }
   }
 
-  if (s.radius === 'ellipse') out.push('rounded-[50%]')
+  if (s.radius === 'ellipse') out.push(node.width === node.height ? 'rounded-full' : 'rounded-[50%]') // a circle, else an oval
   else if (typeof s.radius === 'number') {
     out.push(s.radius >= Math.min(node.width, node.height) / 2 ? 'rounded-full' : rounded('', s.radius))
   } else if (s.radius) {

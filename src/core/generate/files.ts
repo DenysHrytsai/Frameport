@@ -653,10 +653,17 @@ function commonStart(lists: string[][]): string[] {
 // A component's name: what its copies are called (the Figma component, else the layer). Copies named
 // after their own content ("Tops", "Bottoms") that sit side by side are items of their parent's list:
 // "Chips" -> "Chip", "Category" -> "CategoryItem".
+// A layer named after what it says ("До оформлення") names that copy, not the component: such
+// segments don't count.
 function groupName(nodes: IRNode[], parentOf: Registry['parentOf']): string {
   const n = nodes[0]
-  const fallback = n.style.fills?.length || n.style.border ? 'Card' : 'Block' // unnamed: a card when it has a background or a border
-  const segs = nodes.map((c) => meaningful((c.kind === 'box' && c.component) || c.name))
+  // unnamed: a button when it's clickable, a card when it has a background or a border
+  const fallback = n.kind === 'box' && n.link ? 'Button' : n.style.fills?.length || n.style.border ? 'Card' : 'Block'
+  const said = (c: IRNode): string[] => (c.kind === 'text' ? [slugify(c.spans.map((s) => s.text).join(''))] : childNodes(c).flatMap(said))
+  const segs = nodes.map((c) => {
+    const texts = new Set(said(c))
+    return meaningful((c.kind === 'box' && c.component) || c.name).filter((seg) => !texts.has(slugify(seg)))
+  })
   const own = commonStart(segs)
   if (own.length) return pascal(own.join(' '), fallback)
   const parents = nodes.map((c) => parentOf.get(c))

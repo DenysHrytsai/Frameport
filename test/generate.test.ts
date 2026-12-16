@@ -1322,6 +1322,27 @@ test('copies named after their content are items of their list: Chips -> Chip, C
   assert.ok(files['app/components/ui/Chip.vue'] || files['app/components/ui/CategoryItem.vue'], names)
 })
 
+test('a block named after its own text is not named after that text: a clickable one is a Button', () => {
+  const button = (id: string, label: string, route: string): IRBox => ({
+    ...root([{ ...text(label, 14), name: label }, text('→', 14)]),
+    id,
+    name: 'До оформлення',
+    width: 200,
+    height: 56,
+    style: { fills: [{ type: 'solid', color: '#000000' }] },
+    link: { type: 'page', route },
+  })
+  const doc: IRDocument = {
+    pages: [
+      page('/', 'desktop', [text('Cart', 64), { ...root([text('Total', 16), button('a', 'До оформлення', '/checkout')]), id: 's1', name: 'Summary' }]),
+      page('/checkout', 'desktop', [text('Checkout', 64), { ...root([text('Contacts', 24), text('Phone', 16), button('b', 'Підтвердити', '/')]), id: 's2', name: 'Summary' }]),
+    ],
+    warnings: [],
+  }
+  const names = Object.keys(generateProject(doc, {}, 'shop').files).join(', ')
+  assert.ok(names.includes('ui/Button.vue') && !names.includes('DoOformlennia'), names)
+})
+
 test('"After delay": a timer on the page and per variant state; hover delays become delay classes', () => {
   const slide = (t: string, next: number) => ({
     ...text(t, 16),
