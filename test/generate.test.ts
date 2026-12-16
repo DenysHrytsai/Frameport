@@ -1334,8 +1334,14 @@ test('a block named after its own text is not named after that text: a clickable
   })
   const doc: IRDocument = {
     pages: [
-      page('/', 'desktop', [text('Cart', 64), { ...root([text('Total', 16), button('a', 'До оформлення', '/checkout')]), id: 's1', name: 'Summary' }]),
-      page('/checkout', 'desktop', [text('Checkout', 64), { ...root([text('Contacts', 24), text('Phone', 16), button('b', 'Підтвердити', '/')]), id: 's2', name: 'Summary' }]),
+      page('/', 'desktop', [
+        text('Cart', 64),
+        { ...root([text('Total', 16), button('a', 'До оформлення', '/checkout')]), id: 's1', name: 'Summary' },
+      ]),
+      page('/checkout', 'desktop', [
+        text('Checkout', 64),
+        { ...root([text('Contacts', 24), text('Phone', 16), button('b', 'Підтвердити', '/')]), id: 's2', name: 'Summary' },
+      ]),
     ],
     warnings: [],
   }

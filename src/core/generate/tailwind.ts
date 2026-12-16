@@ -220,7 +220,13 @@ export function ownClasses(node: IRNode, parent: IRBox | null, ctx: ClassContext
   const s = style(node.style, node, ctx)
   // A page clips with overflow: clip, not hidden: a hidden one would hold its sticky header in place
   // and could be scrolled by anchor links.
-  cls.push(...(parent || ctx.root === 'overlay' ? s.cls : s.cls.map((c) => (c === 'overflow-hidden' ? 'overflow-clip' : c))))
+  // A page scrolls as the browser window does: its own Overflow scrolling adds nothing.
+  const scroll = /^overflow-[xy]?-?auto$|^\[scrollbar-width:none\]$/
+  cls.push(
+    ...(parent || ctx.root === 'overlay'
+      ? s.cls
+      : s.cls.filter((c) => !scroll.test(c)).map((c) => (c === 'overflow-hidden' ? 'overflow-clip' : c))),
+  )
   if (node.opacity !== undefined)
     cls.push(Number.isInteger(node.opacity * 100) ? `opacity-${node.opacity * 100}` : `opacity-[${node.opacity}]`)
   const turn = node.rotation
@@ -366,6 +372,9 @@ function flow(node: IRNode, parent: IRBox): string[] {
     else out.push(sp('h', node.height))
   }
 
+  // A hugging box that clips would shrink past its content in a full parent (overflow drops the
+  // browser's content minimum); in Figma it never does.
+  if ((row ? w : v) === 'hug' && node.kind === 'box' && clips(node) && !parent.style.scroll) out.push('shrink-0')
   // Inside a scroller nothing is squeezed: what doesn't fit scrolls.
   if (parent.style.scroll) return [...out.filter((c) => c !== 'min-w-0' && c !== 'min-h-0'), 'shrink-0']
   return out
@@ -535,7 +544,8 @@ function style(s: IRStyle, node: IRNode, ctx: ClassContext): Classes {
     }
   }
 
-  if (s.radius === 'ellipse') out.push(node.width === node.height ? 'rounded-full' : 'rounded-[50%]') // a circle, else an oval
+  if (s.radius === 'ellipse')
+    out.push(node.width === node.height ? 'rounded-full' : 'rounded-[50%]') // a circle, else an oval
   else if (typeof s.radius === 'number') {
     out.push(s.radius >= Math.min(node.width, node.height) / 2 ? 'rounded-full' : rounded('', s.radius))
   } else if (s.radius) {

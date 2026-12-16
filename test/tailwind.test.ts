@@ -257,10 +257,45 @@ test('overflow scrolling: the frame scrolls without a scrollbar, its cards keep 
     children: [card, { ...card, id: 'd', x: 316 }],
     layout: { direction: 'row', gap: 16, wrap: false, padding: [0, 0, 0, 0], justify: 'start', align: 'start' },
   })
-  const cls = has(strip, null, 'overflow-x-auto', '[scrollbar-width:none]')
+  const cls = has(
+    strip,
+    box({
+      width: 400,
+      height: 300,
+      children: [strip],
+      layout: { direction: 'col', gap: 0, wrap: false, padding: [0, 0, 0, 0], justify: 'start', align: 'start' },
+    }),
+    'overflow-x-auto',
+    '[scrollbar-width:none]',
+  )
   assert.ok(!cls.includes('overflow-hidden'), cls.join(' '))
+  // A page scrolls as the window does: no scroll box of its own.
+  const page = nodeClasses({ ...strip, style: { scroll: 'y' } }, null, ctx).cls
+  assert.ok(!page.some((c) => c.includes('auto') || c.includes('scrollbar')), page.join(' '))
   const kid = has(card, strip, 'w-75', 'shrink-0')
   assert.ok(!kid.includes('min-w-0'), kid.join(' '))
+})
+
+test('a rounded bar that clips and hugs its content never shrinks below it in a full column', () => {
+  const col = {
+    direction: 'col' as const,
+    gap: 16,
+    wrap: false,
+    padding: [0, 0, 0, 0] as [number, number, number, number],
+    justify: 'start' as const,
+    align: 'start' as const,
+  }
+  const bar = box({
+    width: 304,
+    height: 34,
+    sizing: { h: 'fill', v: 'hug' },
+    style: { clip: true, radius: 999 },
+    layout: { ...col, direction: 'row' },
+  })
+  const section = box({ width: 304, height: 702, children: [bar], layout: col })
+  has(bar, section, 'shrink-0')
+  const plain = nodeClasses({ ...bar, style: {} }, section, ctx).cls
+  assert.ok(!plain.includes('shrink-0'), plain.join(' '))
 })
 
 test('gradient text, angular gradients and turned layers', () => {

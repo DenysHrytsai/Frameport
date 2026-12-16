@@ -78,6 +78,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
   is sometimes empty, so texts are compared with the main component. A hover button kept the variant's
   own label and changed width.
 - Text in a clickable block keeps the design's alignment instead of a button's centering.
+- A rounded bar that clips its content (a mobile header) no longer collapses in a section of fixed height.
 - Text properties of a component (an accordion's "Body", set on the collapsed instance) show in its other
   variants too, as in the prototype.
 - A text field drawn in one design only showed at every width: it is hidden where the other designs draw none.
@@ -130,6 +131,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
   side in a list are named after the list instead (`Chip`, `Stat`, `CategoryItem`).
 - A component is not named after the text it shows ("До оформлення" -> `Button`, not `DoOformlennia`).
 - Circles get `rounded-full` instead of `rounded-[50%]`.
+- A page's own Overflow scrolling adds no scroll box: the page scrolls as the window does.
 - Lighthouse basics in the generated site: built JS and CSS are served compressed (`compressPublicAssets`),
   `<html lang>` is guessed from the texts, every page gets a meta description (its longest text), and
   heading levels never skip one (a title right after the `h1` is an `h2`).
