@@ -21,6 +21,8 @@ function collectRefs(roots: IRNode[]): Map<string, { id: string; name: string }>
     if (n.kind === 'image' || n.kind === 'svg') add(n.asset, n)
     for (const p of n.style.fills ?? []) if (p.type === 'image') add(p.asset, n)
     childNodes(n).forEach(walk)
+    // The hover/press look's icons and pictures are in the page too, shown in its place.
+    if (n.kind === 'box') for (const s of [n.hover, n.press]) if (s) walk(s.node)
   }
   roots.forEach(walk)
   return refs

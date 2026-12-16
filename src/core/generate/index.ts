@@ -268,7 +268,8 @@ export function collectFonts(roots: IRNode[]): FontUsage[] {
       f.uses++
       const symbols = [...span.text].filter(isSymbol)
       if (symbols.length) f.symbols = [...new Set([...(f.symbols ?? ''), ...symbols])].sort().join('')
-      for (const sub of fontSubsets(span.text)) (f.subsets ??= new Set()).add(sub)
+      const subsets = fontSubsets(span.text)
+      if (subsets.length) f.subsets = new Set([...(f.subsets ?? []), ...subsets])
       fonts.set(style.family, f)
       ;(style.italic ? f.italicWeights : f.weights).add(style.weight)
     }

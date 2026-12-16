@@ -1561,3 +1561,10 @@ test('components are numbered without gaps when a repeated block only occurs ins
   assert.deepEqual(ui.sort(), ['app/components/ui/Block.vue', 'app/components/ui/Block2.vue'])
   assert.match(files['app/components/sections/HomeSection.vue'], /<UiBlock2 \/>/)
 })
+
+test('icons of a hover look are exported with the page', async () => {
+  const { previewPaths } = await import('../src/plugin/assets.ts')
+  const icon = (id: string): IRNode => ({ ...text(id, 16), kind: 'svg', id, name: 'Icon', asset: `svg:${id}` }) as IRNode
+  const button: IRBox = { ...root([icon('plus')]), id: 'btn', hover: { node: root([icon('check')]) } }
+  assert.deepEqual(Object.keys(previewPaths([root([button])])), ['svg:plus', 'svg:check'])
+})

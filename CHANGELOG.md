@@ -72,6 +72,9 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The other icon of a hover look is exported too: "Add to cart" with a plus turning into a check shows the check.
+- A custom bezier curve keeps the numbers typed in Figma (`cubic-bezier(0.2,0.8,0.2,1)`, not `0.20000000298…`).
+- An overlay reached by "Swap overlay" fades or moves in like one opened from the page.
 - Components are numbered without gaps (`Block`, `Block2`, not `Block`, `Block3`): a block repeated only
   inside another component no longer takes a number.
 - Page transitions play as in Figma: the new page fades or moves in over the old one, which stays in place

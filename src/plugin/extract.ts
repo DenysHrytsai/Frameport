@@ -110,17 +110,17 @@ async function collectOverlays(frames: FrameNode[]): Promise<FrameNode[]> {
   return [...found.values()]
 }
 
-// Where "Manual" overlays were placed, relative to the frame of the button that opens them
-// (the first such button wins), and whether they span that frame's width.
-// How each overlay opens, from the first button that opens it: its "Manual" position and its animation.
+// How each overlay opens, from the first button that opens it: its "Manual" position and its animation
+// (or from a button swapping to it in another overlay: its animation).
 function overlayOpenings(frames: FrameNode[], overlays: FrameNode[]): Map<string, Pick<IROverlay, 'offset' | 'animation'>> {
   const width = new Map(overlays.map((o) => [o.id, o.width]))
   const out = new Map<string, Pick<IROverlay, 'offset' | 'animation'>>()
-  for (const frame of frames) {
+  for (const frame of [...frames, ...overlays]) {
     const nodes: SceneNode[] = [frame, ...frame.findAll((n) => 'reactions' in n && n.reactions.length > 0)]
     for (const n of nodes) {
       for (const a of clickActions(n)) {
-        if (a.type !== 'NODE' || !a.destinationId || navigationOf(a) !== 'OVERLAY') continue
+        const navigation = navigationOf(a)
+        if (a.type !== 'NODE' || !a.destinationId || (navigation !== 'OVERLAY' && navigation !== 'SWAP')) continue
         if (out.has(a.destinationId) || !width.has(a.destinationId)) continue
         const opening: Pick<IROverlay, 'offset' | 'animation'> = {}
         const animation = overlayAnimation(a.transition)
@@ -128,7 +128,7 @@ function overlayOpenings(frames: FrameNode[], overlays: FrameNode[]): Map<string
         // Figma stores the position relative to the button that opens it; the page needs it relative to the frame.
         const button = n.absoluteBoundingBox
         const page = frame.absoluteBoundingBox
-        if (a.overlayRelativePosition && button && page) {
+        if (navigation === 'OVERLAY' && a.overlayRelativePosition && button && page) {
           const x = a.overlayRelativePosition.x + button.x - page.x
           const y = a.overlayRelativePosition.y + button.y - page.y
           opening.offset = { x: r(x), y: r(y), full: Math.abs(x) <= 1 && Math.abs(width.get(a.destinationId)! - frame.width) <= 1 }
@@ -170,7 +170,8 @@ const EASING: Record<string, string> = {
 // The transition's curve in CSS.
 function easingOf(t: Transition): string {
   const b = t.easing.easingFunctionCubicBezier
-  if (t.easing.type === 'CUSTOM_CUBIC_BEZIER' && b) return `cubic-bezier(${b.x1},${b.y1},${b.x2},${b.y2})`
+  // Figma keeps the points as 32-bit floats (0.2 is 0.20000000298…): rounded back to what was typed.
+  if (t.easing.type === 'CUSTOM_CUBIC_BEZIER' && b) return `cubic-bezier(${[b.x1, b.y1, b.x2, b.y2].map((v) => +v.toFixed(3)).join(',')})`
   // Springs (Gentle, Quick, Bouncy, Slow, custom): their physics; the generator draws the curve.
   const spring = t.easing.easingFunctionSpring
   const preset = SPRING_PRESETS[t.easing.type.toLowerCase()]
