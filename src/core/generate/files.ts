@@ -686,6 +686,21 @@ export function nameGroups(registry: Registry) {
   markLists(registry)
 }
 
+// Blocks named before rendering but never drawn as components (copies merged into another width's)
+// leave gaps in the numbering (Block, Block3, Block5): number the drawn ones again, in the code too.
+export function renumberGroups(registry: Registry, code: Record<string, string>) {
+  const used = new Set<string>()
+  const tags = new Map<string, string>()
+  for (const g of registry.groups.values()) {
+    if (!g.used || !g.name) continue
+    const name = uniqueName(groupName(g.nodes, registry.parentOf), used)
+    if (name !== g.name) tags.set(componentTag('Ui', g.name), componentTag('Ui', name))
+    g.name = name
+  }
+  if (!tags.size) return
+  for (const [f, text] of Object.entries(code)) code[f] = text.replace(/(?<=<\/?)Ui\w+/g, (t) => tags.get(t) ?? t)
+}
+
 const MIN_LIST = 3 // two cards side by side are a pair, not a list
 
 // Lists: a box whose children are all copies of one component (three or more, on some page) becomes a <ul>, and

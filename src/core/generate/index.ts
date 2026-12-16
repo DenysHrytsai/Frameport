@@ -13,6 +13,7 @@ import {
   renderLayout,
   renderOverlay,
   renderPage,
+  renumberGroups,
   type Shell,
   shareSections,
 } from './files.ts'
@@ -346,6 +347,7 @@ export function generateProject(
       warnings.push({ nodeId: f.layer.id, nodeName: f.layer.name, message: fontWarning(f.family) })
   }
   const code = renderFiles(pages, overlays, shell, { assets, warnings, registry, links, bodyFont: bodyToken, eager, own })
+  renumberGroups(registry, code)
   for (const g of registry.groups.values()) {
     if (g.used) code[`app/components/ui/${g.name}.vue`] = renderComponent(g)
   }

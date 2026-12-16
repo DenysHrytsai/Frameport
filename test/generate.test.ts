@@ -1528,3 +1528,30 @@ test('a section drawn the same on several pages is one component, named without 
   assert.ok(!files['app/components/sections/HomeInstagram.vue'])
   for (const f of ['app/pages/index.vue', 'app/pages/about.vue']) assert.match(files[f], /<SectionsInstagram \/>/)
 })
+
+test('components are numbered without gaps when a repeated block only occurs inside another component', () => {
+  const box = (id: string, children: IRBox['children'], fill?: string): IRBox => ({
+    ...root(children),
+    id,
+    name: 'Frame 1',
+    width: 300,
+    height: 100,
+    style: fill ? { fills: [{ type: 'solid', color: fill }] } : {},
+  })
+  const row = (id: string) =>
+    box(id, [
+      { ...text('Check', 16), id: `${id}-t` },
+      { ...text('Item', 16), id: `${id}-u` },
+    ])
+  const card = (id: string) => box(id, [{ ...text('Plan', 24), id: `${id}-t` }, row(`${id}-a`), row(`${id}-b`)])
+  const tile = (id: string) =>
+    box(id, [
+      { ...text('Tile', 20), id: `${id}-t` },
+      { ...text('Text', 14), id: `${id}-u` },
+    ])
+  const section = box('s', [card('c1'), card('c2'), tile('t1'), tile('t2')])
+  const { files } = generateProject({ pages: [page('/', 'desktop', [text('Title', 64), section])], warnings: [] }, {}, 'shop')
+  const ui = Object.keys(files).filter((f) => f.startsWith('app/components/ui/'))
+  assert.deepEqual(ui.sort(), ['app/components/ui/Block.vue', 'app/components/ui/Block2.vue'])
+  assert.match(files['app/components/sections/HomeSection.vue'], /<UiBlock2 \/>/)
+})

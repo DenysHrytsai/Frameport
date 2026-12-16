@@ -72,6 +72,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Components are numbered without gaps (`Block`, `Block2`, not `Block`, `Block3`): a block repeated only
+  inside another component no longer takes a number.
 - Page transitions play as in Figma: the new page fades or moves in over the old one, which stays in place
   (the old page used to vanish first, so the new one came in over an empty screen).
 - Texts changed in an instance carry over to its other variants (hover, expanded): Figma's override list
