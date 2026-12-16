@@ -23,11 +23,20 @@ function firstText(n: IRNode): IRText | null {
   return null
 }
 
-export function renderField(node: IRNode, role: FieldRole, parent: IRBox | null, depth: number, ctx: RenderContext, at: RenderAt): string {
+// extra: classes from the caller (hidden at the widths of other designs).
+export function renderField(
+  node: IRNode,
+  role: FieldRole,
+  parent: IRBox | null,
+  depth: number,
+  ctx: RenderContext,
+  at: RenderAt,
+  extra: string[] = [],
+): string {
   const ph = firstText(node)
   // A field drawn as a bare text or an empty box: the control takes the layer's place.
   if (node.kind !== 'box' || !ph) {
-    const cls = [...nodeClasses(node, parent, ctx).cls, ...(ph ? controlStyle(ph, ctx) : []), ...FOCUS]
+    const cls = [...nodeClasses(node, parent, ctx).cls, ...(ph ? controlStyle(ph, ctx) : []), ...FOCUS, ...extra]
     return INDENT.repeat(depth) + control(role, cls, ph)
   }
   ctx.replace.set(ph.id, (t, tp, d) => INDENT.repeat(d) + control(role, controlClasses(t as IRText, tp, role, ctx), ph))

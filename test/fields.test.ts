@@ -90,3 +90,36 @@ test('fields: real controls with the placeholder, markup only', () => {
   assert.doesNotMatch(files['nuxt.config.ts'], /runtimeConfig/)
   assert.deepEqual(warnings, [])
 })
+
+test('a field drawn in one design only is hidden at the other widths', () => {
+  const pageOf = (breakpoint: 'mobile' | 'desktop', width: number, children: IRNode[]) => ({
+    id: breakpoint,
+    name: breakpoint,
+    title: 'Home',
+    route: '/',
+    breakpoint,
+    root: {
+      ...box('Page', children),
+      layout: {
+        direction: 'col' as const,
+        gap: 0,
+        wrap: false,
+        padding: [0, 0, 0, 0] as [number, number, number, number],
+        justify: 'start' as const,
+        align: 'start' as const,
+      },
+      width,
+      height: 900,
+    },
+  })
+  const doc: IRDocument = {
+    pages: [
+      pageOf('mobile', 390, [text('News', 'Heading'), box('input:email', [text('Your email', 'Placeholder')]), text('Bare', 'input:bare')]),
+      pageOf('desktop', 1440, [text('News', 'Heading')]),
+    ],
+    warnings: [],
+  }
+  const vue = all(generateProject(doc, {}, 'site').files)
+  assert.match(vue, /<(div|section) class="[^"]*lg:hidden[^"]*">\s*<input type="text" name="email"/)
+  assert.match(vue, /<input type="text" name="bare"[^>]*class="[^"]*lg:hidden/)
+})

@@ -484,9 +484,9 @@ export function renderNode(
   if (node.role?.type === 'field' && !opts.skipRole) {
     const at: RenderAt = (n, p, d, o = {}) =>
       n.id === node.id // the field's own box: render it normally this time
-        ? renderNode(n, p, d, ctx, parentBleed, insideLink, { ...opts, ...o, skipRole: true })
+        ? renderNode(n, p, d, ctx, parentBleed, insideLink, { ...opts, ...o, cls: [...(opts.cls ?? []), ...(o.cls ?? [])], skipRole: true })
         : renderNode(n, p, d, ctx, false, insideLink, o)
-    return renderField(node, node.role, parent, depth, ctx, at)
+    return renderField(node, node.role, parent, depth, ctx, at, opts.cls)
   }
 
   if (node.kind === 'switch') {

@@ -120,11 +120,11 @@ test('a page comes in the way the prototype brings it: slide from a side or fade
   const { files } = generateProject({ pages: [page('/', 'desktop'), slide, fade], warnings: [] }, {}, 'shop')
   assert.match(
     files['app/pages/about.vue'],
-    /definePageMeta\(\{ pageTransition: \{ mode: 'out-in', duration: \{ enter: 300, leave: 0 \}, enterActiveClass: 'transition-transform duration-\[300ms\] ease-out', enterFromClass: 'translate-x-full' \} \}\)/,
+    /definePageMeta\(\{ pageTransition: \{ mode: 'default', duration: 300, enterActiveClass: 'fixed! inset-0 z-50 overflow-hidden! transition-transform duration-\[300ms\] ease-out', enterFromClass: 'translate-x-full' \} \}\)/,
   )
   assert.match(
     files['app/pages/contact.vue'],
-    /enterActiveClass: 'transition-opacity duration-\[200ms\] ease-in-out', enterFromClass: 'opacity-0'/,
+    /enterActiveClass: 'fixed! inset-0 z-50 overflow-hidden! transition-opacity duration-\[200ms\] ease-in-out', enterFromClass: 'opacity-0'/,
   )
   assert.ok(!files['app/pages/index.vue'].includes('pageTransition'), 'no transition in the prototype: none on the site')
   assert.match(files['nuxt.config.ts'], /pageTransition: \{ name: 'page', mode: 'out-in' \}/)
@@ -980,6 +980,27 @@ test('hover and press variants become hover:/active: classes, inner layers group
     /class="[^"]*bg-\[#7d5ba6\][^"]*hover:bg-white[^"]*transition duration-\[200ms\] ease-\[cubic-bezier\(0\.3,-0\.05,0\.7,-0\.5\)\][^"]*active:bg-\[#5e4480\][^"]*group"/,
   )
   assert.match(index, /<p class="[^"]*group-hover:text-\[#7d5ba6\][^"]*text-white[^"]*">Sign Up<\/p>/)
+})
+
+test('a hover button in one design and the plain form around it in another stay two elements', () => {
+  const button = (id: string, fill: string): IRBox => ({
+    ...root([{ ...text('Subscribe', 14), id: `${id}-label` }]),
+    id,
+    name: 'Button',
+    width: 160,
+    height: 50,
+    style: { fills: [{ type: 'solid', color: fill }] },
+  })
+  const hoverable = (id: string): IRBox => ({ ...button(id, '#ff4d1a'), hover: { node: button(`${id}-hover`, '#121212') } })
+  const mobile = page('/', 'mobile', [text('Get first dibs', 32), hoverable('m-btn')])
+  mobile.root.width = 390
+  const form: IRBox = { ...root([hoverable('d-btn')]), id: 'form', name: 'Form', width: 535, height: 52 }
+  const desktop = page('/', 'desktop', [text('Get first dibs', 44), form])
+  const html = Object.values(generateProject({ pages: [mobile, desktop], warnings: [] }, {}, 'shop').files).join('\n')
+  // The form (535 wide on desktop) never takes the phone button's hover.
+  const formTag = html.match(/<\w+ class="[^"]*535px[^"]*"/)?.[0] ?? ''
+  assert.ok(formTag && !formTag.includes('hover:'), html)
+  assert.match(html, /class="[^"]*lg:hidden[^"]*hover:bg-\[#121212\]/)
 })
 
 test('a cropped background on the mobile design is dropped where the desktop design has none', () => {

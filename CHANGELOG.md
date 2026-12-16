@@ -72,6 +72,18 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Page transitions play as in Figma: the new page fades or moves in over the old one, which stays in place
+  (the old page used to vanish first, so the new one came in over an empty screen).
+- Texts changed in an instance carry over to its other variants (hover, expanded): Figma's override list
+  is sometimes empty, so texts are compared with the main component. A hover button kept the variant's
+  own label and changed width.
+- Text in a clickable block keeps the design's alignment instead of a button's centering.
+- A text field drawn in one design only showed at every width: it is hidden where the other designs draw none.
+- A hover button on the phone design and the form around it on desktop were made one element, so the
+  whole desktop form turned dark on hover: a layer with a hover look is never merged with one without.
+- A shared header with variant switches (announcement bar, theme button) goes into the layout.
+- Icons in one color variable inside components change with the theme too; icon-only theme buttons get
+  an aria-label.
 - An icon that is one filled vector showed as a filled square: SVGs get no fill, border or shadow classes.
 - Hand-placed pages whose sections sit centered inside page margins become a column too (they stayed
   absolutely positioned at a fixed height); the layout's header and footer are always in flow.

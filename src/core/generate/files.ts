@@ -442,14 +442,20 @@ export function renderPage(rp: ResponsivePage, shell: Shell | null, base: Base, 
   return sfc(scriptLines(ctx, [head, ...meta]), template)
 }
 
-// The prototype's transition into the page, as Nuxt's pageTransition (Vue <Transition> classes): the
-// old page goes at once and the new one fades or slides in.
+// The prototype's transition into the page, as Nuxt's pageTransition (Vue <Transition> classes): as in
+// Figma, the new page fades or moves in over the old one, which stays where it is until it's covered.
+// While it comes in, the new page is pinned to the screen, at its top.
 // ponytail: Smart animate is a fade; going back plays the same entrance instead of reversing it.
 function pageTransition(a: IRAnimation): string {
   const shift = { left: '-translate-x-full', right: 'translate-x-full', top: '-translate-y-full', bottom: 'translate-y-full' }
-  const active = [a.kind === 'fade' ? 'transition-opacity' : 'transition-transform', `duration-[${a.duration}ms]`, easeClass(a.easing)]
+  const active = [
+    'fixed! inset-0 z-50 overflow-hidden!', // (over the page root's own position and overflow)
+    a.kind === 'fade' ? 'transition-opacity' : 'transition-transform',
+    `duration-[${a.duration}ms]`,
+    easeClass(a.easing),
+  ]
   const from = a.kind === 'fade' ? 'opacity-0' : shift[a.from ?? 'right']
-  return `pageTransition: { mode: 'out-in', duration: { enter: ${a.duration}, leave: 0 }, enterActiveClass: '${active.join(' ')}', enterFromClass: '${from}' }`
+  return `pageTransition: { mode: 'default', duration: ${a.duration}, enterActiveClass: '${active.join(' ')}', enterFromClass: '${from}' }`
 }
 
 export function renderLayout(shell: Shell, base: Base): string {

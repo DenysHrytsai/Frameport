@@ -5,7 +5,7 @@
 // layers found in some designs only are hidden at the other widths. Matching goes by
 // content (texts, images), because the designs rarely share layer names. Pure.
 
-import { type Breakpoint, childNodes, type IRNode, type IRPage } from '../ir.ts'
+import { type Breakpoint, childNodes, type IRBox, type IRNode, type IRPage } from '../ir.ts'
 
 // ---------- pages ----------
 
@@ -199,6 +199,9 @@ export function mergeable(a: IRNode, b: IRNode, assets: Record<string, string>):
   if (a.kind !== b.kind || a.kind === 'switch') return false
   if (a.role || b.role) return false // notation (fields, scroll links): each design keeps its own
   if (JSON.stringify(a.link ?? null) !== JSON.stringify(b.link ?? null)) return false
+  // A hover look can't be scoped to some widths (hover:, group): a layer that has one stays apart
+  // from one that hasn't (a button in one design, the form around it in another).
+  if (a.kind === 'box' && b.kind === 'box' && (!a.hover !== !(b as IRBox).hover || !a.press !== !(b as IRBox).press)) return false
   if (a.kind === 'text') return textOf(a) === textOf(b)
   if (a.kind === 'image' || a.kind === 'svg') {
     const url = assets[a.asset]
