@@ -3,6 +3,7 @@
 // Nothing is rewritten by hand: the preview runs the same code the zip contains.
 
 import { transform } from 'sucrase'
+import { googleFontUrl } from '../../src/core/generate/project.ts'
 import { componentName } from '../../src/core/sources.ts'
 
 export interface PreviewComponent {
@@ -88,8 +89,25 @@ export function compileProject(files: Record<string, string>): PreviewPayload {
         payload.pages[route] = { path, layout: !/layout:\s*false/.test(source) }
       }
     } else if (path === 'app/assets/css/main.css') payload.css = source
-    else if (path === 'nuxt.config.ts')
-      payload.fonts = [...source.matchAll(/https:\/\/fonts\.googleapis\.com\/css2[^'"]+/g)].map((m) => m[0])
+    else if (path === 'nuxt.config.ts') payload.fonts = fontUrls(source)
   }
   return payload
+}
+
+// The project's Google fonts: the families @nuxt/fonts downloads at build time (the preview has no
+// build: they come from Google), then the symbol stylesheets linked as they are.
+function fontUrls(config: string): string[] {
+  const nums = (list: string) => new Set(list.split(',').map(Number))
+  const families = [...config.matchAll(/\{ name: '([^']+)', provider: 'google', weights: \[([^\]]*)\], styles: \[([^\]]*)\]/g)]
+  return [
+    ...families.map(([, family, weights, styles]) =>
+      googleFontUrl({
+        family,
+        weights: styles.includes('normal') ? nums(weights) : new Set(),
+        italicWeights: styles.includes('italic') ? nums(weights) : new Set(),
+        uses: 0,
+      }),
+    ),
+    ...[...config.matchAll(/https:\/\/fonts\.googleapis\.com\/css2[^'"]+/g)].map((m) => m[0]),
+  ]
 }

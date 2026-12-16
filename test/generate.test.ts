@@ -103,7 +103,12 @@ test('generates a Nuxt project with pages, fonts and headings', () => {
   // The developer's tools: npm run lint / typecheck / format (CI runs the first two on a generated project).
   assert.deepEqual(Object.keys(JSON.parse(files['package.json']).scripts).slice(-3), ['lint', 'format', 'typecheck'])
   assert.match(files['app/assets/css/main.css'], /--font-manrope: "Manrope", sans-serif;/)
-  assert.match(files['nuxt.config.ts'], /family=Manrope:wght@700/)
+  assert.match(
+    files['nuxt.config.ts'],
+    /modules: \[[^\]]*'@nuxt\/fonts'\],[\s\S]*\{ name: 'Manrope', provider: 'google', weights: \[700\], styles: \['normal'\], subsets: \['latin'\] \}/,
+  )
+  assert.ok(!files['nuxt.config.ts'].includes('fonts.googleapis.com'), 'no stylesheet from Google')
+  assert.match(files['package.json'], /"@nuxt\/fonts"/)
 
   const index = files['app/pages/index.vue']
   assert.match(index, /<h1 [^>]*>Big title<\/h1>/)
@@ -707,11 +712,12 @@ test('google font url with italics', () => {
   )
 })
 
-test('symbols Google subsets leave out (arrows) get a stylesheet of their own (text=)', () => {
+test('symbols Google subsets leave out (arrows) get a stylesheet of their own (text=), other scripts a subset', () => {
   const arrow = text('Back', 16)
-  arrow.spans[0].text = '← Back →'
+  arrow.spans[0].text = '← Назад, Łódź →'
   const config = generateProject({ pages: [page('/', 'desktop', [arrow])], warnings: [] }, {}, 'shop').files['nuxt.config.ts']
-  assert.match(config, /family=Manrope:wght@700&display=swap&text=%E2%86%90%E2%86%92' },\s*\{[^}]*family=Manrope:wght@700&display=swap' }/)
+  assert.match(config, /family=Manrope:wght@700&display=swap&text=%E2%86%90%E2%86%92' }/)
+  assert.match(config, /subsets: \['latin', 'cyrillic', 'latin-ext'\]/)
 })
 
 test('fonts: Google ones are linked, system ones used as is, others get @font-face and a warning', () => {
@@ -725,7 +731,7 @@ test('fonts: Google ones are linked, system ones used as is, others get @font-fa
   }
   const { files, warnings } = generateProject(doc, {}, 'shop')
   const config = files['nuxt.config.ts']
-  assert.match(config, /family=Manrope/)
+  assert.match(config, /name: 'Manrope'/)
   assert.ok(!/Satoshi|Arial/.test(config), config)
 
   const css = files['app/assets/css/main.css']

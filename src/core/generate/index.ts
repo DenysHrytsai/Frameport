@@ -17,7 +17,7 @@ import {
   type Shell,
   shareSections,
 } from './files.ts'
-import { bodyFont, type FontUsage, guessLang, isSymbol, projectFiles } from './project.ts'
+import { bodyFont, type FontUsage, fontSubsets, guessLang, isSymbol, projectFiles } from './project.ts'
 import { pairPages, type ResponsivePage, widest } from './responsive.ts'
 import { springTheme } from './spring.ts'
 import { fontToken } from './tailwind.ts'
@@ -268,6 +268,7 @@ export function collectFonts(roots: IRNode[]): FontUsage[] {
       f.uses++
       const symbols = [...span.text].filter(isSymbol)
       if (symbols.length) f.symbols = [...new Set([...(f.symbols ?? ''), ...symbols])].sort().join('')
+      for (const sub of fontSubsets(span.text)) (f.subsets ??= new Set()).add(sub)
       fonts.set(style.family, f)
       ;(style.italic ? f.italicWeights : f.weights).add(style.weight)
     }

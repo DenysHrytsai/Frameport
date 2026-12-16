@@ -124,6 +124,11 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Google fonts are downloaded at build time and served with the site (`@nuxt/fonts`), with only the
+  weights, styles and scripts (latin, latin-ext, cyrillic, greek, vietnamese) the texts use. No stylesheet
+  from Google holds the first paint back, and visitors' browsers don't contact Google (symbols outside
+  Google's subsets, such as arrows, still come from Google as a small `text=` stylesheet).
+
 - Text drawn without Figma text styles gets a type scale when a size is used often: `text-h1`…`text-h6`,
   `text-body`, `text-small`, `text-caption`, `text-tiny` (a longer scale is named by size, `text-56`), with
   the weight as a class (`font-bold text-body`) instead of `text-[16px] leading-[1.5] tracking-[…]`.

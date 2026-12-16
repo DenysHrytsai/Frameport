@@ -38,6 +38,7 @@ const VERSIONS = {
   tailwindcss: '^4.3.5',
   '@tailwindcss/vite': '^4.3.5',
   '@nuxt/image': '^2.2.1',
+  '@nuxt/fonts': '^1.2.2',
   '@nuxt/eslint': '^1.17.0',
   eslint: '^10.16.0',
   'eslint-config-prettier': '^10.1.9',
@@ -46,7 +47,7 @@ const VERSIONS = {
   typescript: '^5.9.3', // vue-tsc needs the TypeScript 5 API
   'vue-tsc': '^3.3.14',
 }
-const { nuxt, vue, 'vue-router': vueRouter, '@nuxt/image': nuxtImage, ...DEV_VERSIONS } = VERSIONS // the rest are dev tools
+const { nuxt, vue, 'vue-router': vueRouter, '@nuxt/image': nuxtImage, '@nuxt/fonts': nuxtFonts, ...DEV_VERSIONS } = VERSIONS // the rest are dev tools
 
 export interface FontUsage {
   family: string
@@ -55,7 +56,17 @@ export interface FontUsage {
   layer?: { id: string; name: string } // first text layer using it, for warnings
   uses: number // text runs set in it
   symbols?: string // characters Google's subsets may leave out (arrows, math): loaded with text=
+  subsets?: Set<string> // Google's character sets its texts need besides latin (fontSubsets)
 }
+
+// ponytail: the common scripts only; a letter of another set (cyrillic-ext) shows in a fallback font.
+const SUBSETS: [string, RegExp][] = [
+  ['latin-ext', /[\u0100-\u024f]/],
+  ['cyrillic', /[\u0400-\u045f\u0490\u0491]/],
+  ['greek', /[\u0370-\u03ff]/],
+  ['vietnamese', /[\u1ea0-\u1ef9]/],
+]
+export const fontSubsets = (text: string) => SUBSETS.filter(([, re]) => re.test(text)).map(([s]) => s)
 
 // ponytail: symbol blocks (U+2070-U+2DFF) asked for by text=, whether or not a subset has them;
 // a character the font itself lacks still shows in a fallback font.
@@ -82,12 +93,15 @@ export function googleFontUrl(f: FontUsage): string {
   return `https://fonts.googleapis.com/css2?family=${family}:${axes}&display=swap`
 }
 
-// The family's stylesheets: its symbols (a face for just those characters), then the font. First,
-// so a browser that gets no unicode-range for it (an old one) lets the full font win.
-const googleFontUrls = (f: FontUsage) => [
-  ...(f.symbols ? [`${googleFontUrl(f)}&text=${encodeURIComponent(f.symbols)}`] : []),
-  googleFontUrl(f),
-]
+// A Google font for @nuxt/fonts, which downloads it at build time and serves it with the site:
+// no stylesheet from Google that holds the page back, no visitor's address sent to Google.
+function fontFamily(f: FontUsage): string {
+  const weights = [...new Set([...f.weights, ...f.italicWeights])].sort((a, b) => a - b)
+  const styles = [...(f.weights.size ? ['normal'] : []), ...(f.italicWeights.size ? ['italic'] : [])]
+  const subsets = ['latin', ...[...(f.subsets ?? [])].sort()]
+  const list = (xs: string[]) => xs.map((x) => `'${x}'`).join(', ')
+  return `{ name: '${f.family}', provider: 'google', weights: [${weights.join(', ')}], styles: [${list(styles)}], subsets: [${list(subsets)}] }`
+}
 
 // Every weight/style of a font that isn't on Google Fonts, as a file the project expects.
 function fontFaces(f: FontUsage): { weight: number; italic: boolean; file: string }[] {
@@ -156,8 +170,11 @@ export function projectFiles(
   const body = bodyFont(fonts)
   const google = fonts.filter((f) => fontSource(f.family) === 'google')
   const local = fonts.filter((f) => fontSource(f.family) === 'files')
-  const fontLinks = google.flatMap(googleFontUrls).map((href) => ({ rel: 'stylesheet', href }))
-  const head = google.length
+  // Symbols are in none of Google's subsets: a face for just those characters, from Google (text=).
+  const fontLinks = google
+    .filter((f) => f.symbols)
+    .map((f) => ({ rel: 'stylesheet', href: `${googleFontUrl(f)}&text=${encodeURIComponent(f.symbols!)}` }))
+  const head = fontLinks.length
     ? [
         { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
         { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' },
@@ -180,7 +197,13 @@ export function projectFiles(
         format: 'prettier --write .',
         typecheck: 'nuxt typecheck',
       },
-      dependencies: { nuxt, vue, 'vue-router': vueRouter, '@nuxt/image': nuxtImage },
+      dependencies: {
+        nuxt,
+        vue,
+        'vue-router': vueRouter,
+        '@nuxt/image': nuxtImage,
+        ...(google.length ? { '@nuxt/fonts': nuxtFonts } : {}),
+      },
       devDependencies: DEV_VERSIONS,
     }),
 
@@ -190,8 +213,9 @@ export function projectFiles(
       'export default defineNuxtConfig({',
       "  compatibilityDate: '2026-11-17',",
       '  devtools: { enabled: true },',
-      "  modules: ['@nuxt/eslint', '@nuxt/image'],",
+      `  modules: ['@nuxt/eslint', '@nuxt/image'${google.length ? ", '@nuxt/fonts'" : ''}],`,
       `  image: { quality: ${IMAGE_QUALITY} },`,
+      ...(google.length ? ['  fonts: {', '    families: [', ...google.map((f) => `      ${fontFamily(f)},`), '    ],', '  },'] : []),
       "  css: ['~/assets/css/main.css'],",
       '  vite: { plugins: [tailwindcss()] },',
       // Built JS and CSS also as .br/.gz files, sent compressed to browsers that take them.
@@ -317,6 +341,7 @@ export function projectFiles(
       '- `app/components/ui/` — blocks repeated across the design (cards, list items), with props',
       '- `app/components/overlays/` — frames opened as overlays in the prototype (menus, modals)',
       '- `app/assets/css/main.css` — Tailwind entry and theme (fonts)',
+      ...(google.length ? ['- `nuxt.config.ts` — Google fonts (`fonts`): downloaded at the first build and served with the site'] : []),
       '- `public/images/`, `public/icons/` — exported images and SVG icons (images are served through `@nuxt/image`: WebP, sized per breakpoint)',
       ...(local.length ? ['- `public/fonts/` — fonts not on Google Fonts: add their files, see its README'] : []),
       '',
