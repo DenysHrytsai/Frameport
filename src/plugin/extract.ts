@@ -889,8 +889,8 @@ function paints(list: readonly Paint[] | PluginAPI['mixed'], node: SceneNode, wa
   }
   const out: IRPaint[] = []
   for (const p of list) {
-    if (p.visible === false) continue
     const opacity = p.opacity ?? 1
+    if (p.visible === false || opacity === 0) continue // (a clear fill draws nothing: a hotspot's)
     if (p.type === 'SOLID') {
       if (isNoopMultiply(p.blendMode, toHex(p.color, opacity))) continue
 

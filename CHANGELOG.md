@@ -132,6 +132,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - A component is not named after the text it shows ("До оформлення" -> `Button`, not `DoOformlennia`).
 - Circles get `rounded-full` instead of `rounded-[50%]`.
 - A page's own Overflow scrolling adds no scroll box: the page scrolls as the window does.
+- A fully transparent fill (a hotspot's) adds no background class and no color token.
 - Lighthouse basics in the generated site: built JS and CSS are served compressed (`compressPublicAssets`),
   `<html lang>` is guessed from the texts, every page gets a meta description (its longest text), and
   heading levels never skip one (a title right after the `h1` is an `h2`).
