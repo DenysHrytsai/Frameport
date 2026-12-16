@@ -47,16 +47,31 @@ export interface Classes {
 
 export const num = (v: number) => String(Math.round(v * 100) / 100)
 
-// Spacing scale (4px steps) when exact, else an arbitrary px value: sp('w', 32) -> "w-8".
+// Spacing scale (Tailwind's 4px steps, halves included) when exact, else an arbitrary px value:
+// sp('w', 32) -> "w-8", sp('gap', 10) -> "gap-2.5", sp('px', 23) -> "px-[23px]".
 export function sp(prefix: string, v: number): string {
   if (v === 0) return `${prefix}-0`
-  if (v > 0 && v % 4 === 0) return `${prefix}-${v / 4}`
+  if (v > 0 && v % 2 === 0) return `${prefix}-${v / 4}`
   return `${prefix}-[${num(v)}px]`
 }
+
+// Tailwind's radius scale when exact, else an arbitrary px value: 8 -> "rounded-lg", 10 -> "rounded-[10px]".
+const RADIUS: Record<number, string> = { 2: 'xs', 4: 'sm', 6: 'md', 8: 'lg', 12: 'xl', 16: '2xl', 24: '3xl', 32: '4xl' }
+const rounded = (corner: string, v: number) => (RADIUS[v] ? `rounded${corner}-${RADIUS[v]}` : `rounded${corner}-[${num(v)}px]`)
 
 // Arbitrary value; spaces become underscores as Tailwind requires.
 const arb = (prefix: string, value: string) => `${prefix}-[${value.replace(/ /g, '_')}]`
 const pct = (v: number) => `${num(v * 100)}%`
+
+// An aspect ratio as a class, as a small fraction when there is one: 300×375 -> "aspect-4/5".
+export function aspect(w: number, h: number): string {
+  if (Math.abs(w - h) < 0.5) return 'aspect-square'
+  for (let d = 1; d <= 20; d++) {
+    const n = Math.round((w / h) * d)
+    if (n && Math.abs(n / d - w / h) < 0.002) return n === 16 && d === 9 ? 'aspect-video' : `aspect-${n}/${d}`
+  }
+  return `aspect-[${num(w)}/${num(h)}]`
+}
 // A color as a utility value: its token name ("primary" -> bg-primary) or the value itself (bg-[#7d5ba6]).
 export const colorValue = (hex: string, name?: string) => name ?? `[${hex}]`
 
@@ -338,10 +353,12 @@ function flow(node: IRNode, parent: IRBox): string[] {
   // height
   const v = hug(node.sizing.v)
   // A picture stretched both ways in a row: its drawn ratio sets the row's height, not the photo's own.
-  if (v === 'fill' && row && media && w === 'fill') out.push(`aspect-[${num(node.width)}/${num(node.height)}]`)
+  if (v === 'fill' && row && media && w === 'fill') out.push(aspect(node.width, node.height))
   if (v === 'fill') out.push(...(!row ? ['flex-1', 'min-h-0'] : stretched ? [] : ['self-stretch']))
   else if (v === 'fixed' && node.kind !== 'text') {
-    if (media) out.push(fluidWidth ? `aspect-[${num(node.width)}/${num(node.height)}]` : sp('h', node.height))
+    // (With "Lock aspect ratio" a picture that fills its parent's width keeps it too: one class for every copy.)
+    const ratio = node.ratio ?? [node.width, node.height]
+    if (media) out.push(fluidWidth || (node.ratio && w === 'fill') ? aspect(...ratio) : sp('h', node.height))
     // Content can grow when the width shrinks, so a laid-out box gets a minimum, not a cap. Unless the
     // design lets its content run past the frame already: what follows starts at the frame's edge.
     else if (node.kind === 'box' && node.layout && !node.children.some((c) => !c.absolute && c.y + c.height > node.height + 0.5))
@@ -520,7 +537,7 @@ function style(s: IRStyle, node: IRNode, ctx: ClassContext): Classes {
 
   if (s.radius === 'ellipse') out.push('rounded-[50%]')
   else if (typeof s.radius === 'number') {
-    out.push(s.radius >= Math.min(node.width, node.height) / 2 ? 'rounded-full' : `rounded-[${num(s.radius)}px]`)
+    out.push(s.radius >= Math.min(node.width, node.height) / 2 ? 'rounded-full' : rounded('', s.radius))
   } else if (s.radius) {
     const [tl, tr, br, bl] = s.radius
     ;(
@@ -531,7 +548,7 @@ function style(s: IRStyle, node: IRNode, ctx: ClassContext): Classes {
         ['bl', bl],
       ] as const
     ).forEach(([corner, v]) => {
-      if (v) out.push(`rounded-${corner}-[${num(v)}px]`)
+      if (v) out.push(rounded(`-${corner}`, v))
     })
   }
 
@@ -650,7 +667,7 @@ export function textClasses(t: IRTextStyle, named = true): string[] {
     out.push(`text-[${num(t.size)}px]`)
     if (t.lineHeight === 'auto')
       out.push('leading-[normal]') // (Tailwind's leading-normal is 1.5, not the font's own)
-    else out.push(t.lineHeight.unit === 'px' ? `leading-[${num(t.lineHeight.value)}px]` : `leading-[${num(t.lineHeight.value / 100)}]`)
+    else out.push(t.lineHeight.unit === 'px' ? sp('leading', t.lineHeight.value) : `leading-[${num(t.lineHeight.value / 100)}]`)
     if (t.letterSpacing.value) {
       out.push(
         t.letterSpacing.unit === 'px' ? `tracking-[${num(t.letterSpacing.value)}px]` : `tracking-[${num(t.letterSpacing.value / 100)}em]`,

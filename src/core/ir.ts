@@ -98,6 +98,7 @@ export interface IRBase {
   timer?: { after: number; link: IRLink } // "After delay" (ms): what happens once the frame or variant is shown that long
   role?: IRRole // from the layer-name notation (docs/notation.md)
   fixed?: boolean // "Fix position when scrolling": stays in place while the page scrolls
+  ratio?: [number, number] // "Lock aspect ratio" (width, height): a fluid width keeps these proportions
   cell?: IRCell // the place in a Grid auto layout parent
 }
 

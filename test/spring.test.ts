@@ -47,6 +47,6 @@ test('a hover with a spring: ease-<name> class and its linear() curve in @theme'
     'site',
   )
 
-  assert.match(Object.values(files).join('\n'), /transition duration-\[800ms\] ease-bouncy/)
+  assert.match(Object.values(files).join('\n'), /transition duration-800 ease-bouncy/)
   assert.match(files['app/assets/css/main.css'], /--ease-bouncy: linear\(0, [\d., ]+, 1\);/)
 })

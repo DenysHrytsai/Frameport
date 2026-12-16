@@ -562,6 +562,9 @@ function base(node: SceneNode, parent: SceneNode | null, warn: Warn, baked = fal
       ? { constraints: { h: CONSTRAINT[node.constraints.horizontal], v: CONSTRAINT[node.constraints.vertical] } }
       : {}),
     ...('opacity' in node && node.opacity < 1 ? { opacity: r(node.opacity) } : {}),
+    ...('targetAspectRatio' in node && node.targetAspectRatio
+      ? { ratio: [r(node.targetAspectRatio.x), r(node.targetAspectRatio.y)] as [number, number] }
+      : {}),
     ...(rotation ? { rotation: r(rotation) } : {}),
     style: style(node, warn),
     link: link(node, warn),

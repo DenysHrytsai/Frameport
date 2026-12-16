@@ -31,7 +31,8 @@ const has = (node: IRNode, parent: IRBox | null, ...expected: string[]) => {
 
 test('spacing scale vs arbitrary values', () => {
   assert.equal(sp('w', 32), 'w-8')
-  assert.equal(sp('w', 30), 'w-[30px]')
+  assert.equal(sp('gap', 10), 'gap-2.5')
+  assert.equal(sp('w', 31), 'w-[31px]')
   assert.equal(sp('left', -12), 'left-[-12px]')
   assert.equal(sp('p', 0), 'p-0')
 })
@@ -185,10 +186,16 @@ test('fixed width is fluid in a column, shrinkable in a row', () => {
   assert.ok(!cls.includes('w-full'), cls.join(' '))
 })
 
+test("radius: Tailwind's scale when exact, else px", () => {
+  has(box({ style: { radius: 8 } }), null, 'rounded-lg')
+  has(box({ style: { radius: 10 } }), null, 'rounded-[10px]')
+  has(box({ style: { radius: [6, 6, 0, 0] } }), null, 'rounded-tl-md', 'rounded-tr-md')
+})
+
 test('absolute children follow constraints', () => {
   const parent = box({ width: 1000, height: 500 })
-  has(box({ absolute: true, x: 10, y: 20, width: 100, height: 50 }), parent, 'absolute', 'left-[10px]', 'top-5', 'w-25')
-  has(box({ absolute: true, x: 890, y: 20, width: 100, height: 50, constraints: { h: 'max', v: 'min' } }), parent, 'right-[10px]')
+  has(box({ absolute: true, x: 10, y: 20, width: 100, height: 50 }), parent, 'absolute', 'left-2.5', 'top-5', 'w-25')
+  has(box({ absolute: true, x: 890, y: 20, width: 100, height: 50, constraints: { h: 'max', v: 'min' } }), parent, 'right-2.5')
   has(
     box({ absolute: true, x: 450, y: 0, width: 100, height: 50, constraints: { h: 'center', v: 'min' } }),
     parent,
@@ -236,15 +243,7 @@ test('text style', () => {
     color: '#ffffff',
     case: 'upper',
   })
-  assert.deepEqual(cls, [
-    'font-open-sans',
-    'font-bold',
-    'text-[18px]',
-    'leading-[26px]',
-    'tracking-[0.05em]',
-    'text-[#ffffff]',
-    'uppercase',
-  ])
+  assert.deepEqual(cls, ['font-open-sans', 'font-bold', 'text-[18px]', 'leading-6.5', 'tracking-[0.05em]', 'text-[#ffffff]', 'uppercase'])
 })
 
 test('overflow scrolling: the frame scrolls without a scrollbar, its cards keep their width', () => {
@@ -417,7 +416,23 @@ test('a picture that hugs (nothing inside) keeps its drawn size', () => {
     asset: 'image:abc',
     fit: 'cover',
   } as IRNode
-  has(photo, col, 'w-full', 'aspect-[330/200]')
+  has(photo, col, 'w-full', 'aspect-33/20')
+})
+
+test('a photo with "Lock aspect ratio" filling the width keeps its ratio: one class at every card width', () => {
+  const col = (width: number) =>
+    box({ width, height: 600, layout: { direction: 'col', gap: 0, wrap: false, padding: [0, 0, 0, 0], justify: 'start', align: 'start' } })
+  const photo = (width: number, height: number, ratio?: [number, number]) =>
+    ({
+      ...box({ width, height, sizing: { h: 'fill', v: 'fixed' }, ...(ratio ? { ratio } : {}) }),
+      kind: 'image',
+      asset: 'image:abc',
+      fit: 'cover',
+    }) as IRNode
+  has(photo(300, 375, [300, 375]), col(300), 'aspect-4/5')
+  has(photo(314.67, 393.33, [300, 375]), col(314.67), 'aspect-4/5')
+  const free = has(photo(300, 375), col(300), 'h-[375px]')
+  assert.ok(!free.some((c) => c.startsWith('aspect-')), 'without the lock the height stays as drawn')
 })
 
 test('a radial gradient fill', () => {
@@ -468,7 +483,7 @@ test('pictures that fill a row both ways keep their drawn ratio', () => {
     asset: 'image:abc',
     fit: 'cover',
   } as IRNode
-  has(photo, row, 'flex-1', 'aspect-[240/240]')
+  has(photo, row, 'flex-1', 'aspect-square')
 })
 
 test('a truncated text box shows as many lines as its height holds', () => {

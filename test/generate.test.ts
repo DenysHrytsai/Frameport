@@ -120,11 +120,11 @@ test('a page comes in the way the prototype brings it: slide from a side or fade
   const { files } = generateProject({ pages: [page('/', 'desktop'), slide, fade], warnings: [] }, {}, 'shop')
   assert.match(
     files['app/pages/about.vue'],
-    /definePageMeta\(\{ pageTransition: \{ mode: 'default', duration: 300, enterActiveClass: 'fixed! inset-0 z-50 overflow-hidden! transition-transform duration-\[300ms\] ease-out', enterFromClass: 'translate-x-full' \} \}\)/,
+    /definePageMeta\(\{ pageTransition: \{ mode: 'default', duration: 300, enterActiveClass: 'fixed! inset-0 z-50 overflow-hidden! transition-transform duration-300 ease-out', enterFromClass: 'translate-x-full' \} \}\)/,
   )
   assert.match(
     files['app/pages/contact.vue'],
-    /enterActiveClass: 'fixed! inset-0 z-50 overflow-hidden! transition-opacity duration-\[200ms\] ease-in-out', enterFromClass: 'opacity-0'/,
+    /enterActiveClass: 'fixed! inset-0 z-50 overflow-hidden! transition-opacity duration-200 ease-in-out', enterFromClass: 'opacity-0'/,
   )
   assert.ok(!files['app/pages/index.vue'].includes('pageTransition'), 'no transition in the prototype: none on the site')
   assert.match(files['nuxt.config.ts'], /pageTransition: \{ name: 'page', mode: 'out-in' \}/)
@@ -544,7 +544,7 @@ test('an inside border takes its width from the padding: the box keeps its desig
   const outline: IRBox = { ...button, id: 'outline', style: { border: { ...button.style.border!, align: 'outside' } } }
   const { files } = generateProject({ pages: [page('/', 'desktop', [button, outline])], warnings: [] }, {}, 'shop')
   const index = Object.values(files).join('\n')
-  assert.match(index, /class="[^"]*py-\[14px\] px-\[22px\][^"]*border-\[2px\]/)
+  assert.match(index, /class="[^"]*py-3.5 px-5.5[^"]*border-\[2px\]/)
   assert.match(index, /class="[^"]*py-4 px-6[^"]*outline-\[2px\]/)
 })
 
@@ -977,7 +977,7 @@ test('hover and press variants become hover:/active: classes, inner layers group
   ]
   assert.match(
     index,
-    /class="[^"]*bg-\[#7d5ba6\][^"]*hover:bg-white[^"]*transition duration-\[200ms\] ease-\[cubic-bezier\(0\.3,-0\.05,0\.7,-0\.5\)\][^"]*active:bg-\[#5e4480\][^"]*group"/,
+    /class="[^"]*bg-\[#7d5ba6\][^"]*hover:bg-white[^"]*transition duration-200 ease-\[cubic-bezier\(0\.3,-0\.05,0\.7,-0\.5\)\][^"]*active:bg-\[#5e4480\][^"]*group"/,
   )
   assert.match(index, /<p class="[^"]*group-hover:text-\[#7d5ba6\][^"]*text-white[^"]*">Sign Up<\/p>/)
 })
@@ -1042,7 +1042,7 @@ test('an overlay opens with the prototype animation: always mounted, its own v-i
   const overlay = files['app/components/overlays/Menu.vue']
   assert.match(
     overlay,
-    /<Transition :duration="300" enter-active-class="[^"]*\*:last:transition-transform \*:last:duration-\[300ms\] \*:last:ease-out"/,
+    /<Transition :duration="300" enter-active-class="[^"]*\*:last:transition-transform \*:last:duration-300 \*:last:ease-out"/,
   )
   assert.match(overlay, /enter-from-class="\*:first:opacity-0 \*:last:translate-x-full"/)
   assert.match(overlay, /<div v-if="overlay === 'Menu'" role="dialog"/)
@@ -1290,7 +1290,36 @@ test("names: no page words twice, no Figma default names, no props named after o
 
   assert.ok(files['app/components/sections/Cart.vue'], names) // not CartCart
   assert.ok(files['app/components/sections/CartSection.vue'], names) // not CartFrame3
-  assert.match(files['app/components/ui/Card.vue'] ?? '', /defineProps<\{ text: string \}>\(\)/, names) // not Frame12 / small
+  assert.match(files['app/components/ui/CartItem.vue'] ?? '', /defineProps<\{ text: string \}>\(\)/, names) // not Frame12 / small
+})
+
+test('copies named after their content are items of their list: Chips -> Chip, Category -> CategoryItem', () => {
+  const row = (label: string, count: string): IRBox => ({
+    ...root([
+      { ...text(label, 14), name: label },
+      { ...text(count, 12), name: count },
+    ]),
+    id: label,
+    name: label,
+    width: 200,
+    height: 40,
+  })
+  const list = (name: string, labels: string[]): IRBox => ({
+    ...root([{ ...root(labels.map((l, i) => row(l, String(i + 3)))), id: name, name }]),
+    id: `${name}-section`,
+    name: 'Toolbar',
+  })
+  const doc: IRDocument = {
+    pages: [
+      page('/', 'desktop', [text('Shop', 64), list('Chips', ['Tops', 'Bottoms', 'Jackets'])]),
+      page('/about', 'desktop', [text('About', 64), list('Category', ['Shoes', 'Caps', 'Socks'])]),
+    ],
+    warnings: [],
+  }
+  const { files } = generateProject(doc, {}, 'shop')
+  const names = Object.keys(files).join(', ')
+  assert.ok(!names.includes('Tops') && !names.includes('Shoes'), names)
+  assert.ok(files['app/components/ui/Chip.vue'] || files['app/components/ui/CategoryItem.vue'], names)
 })
 
 test('"After delay": a timer on the page and per variant state; hover delays become delay classes', () => {
@@ -1334,7 +1363,7 @@ test('"After delay": a timer on the page and per variant state; hover delays bec
   )
   assert.match(index, /state1\.value !== 1\) return\n {2}const timer = setTimeout\(\(\) => \{ state1\.value = 0 \}/)
   const vue = Object.values(files).join('\n')
-  assert.match(vue, /hover:bg-\[#dddddd\] transition duration-\[0ms\] hover:delay-\[200ms\] delay-\[500ms\]/)
+  assert.match(vue, /hover:bg-\[#dddddd\] transition duration-0 hover:delay-200 delay-500/)
 })
 
 test('a hover look with other words or another icon shows them in place', () => {

@@ -674,7 +674,7 @@ function stateClasses(node: IRBox, parent: IRBox | null, ctx: RenderContext, par
   ] as const) {
     if (!state) continue
     const animated = state.duration || state.delay || state.leaveDelay
-    const timing = animated ? ['transition', `duration-[${state.duration ?? 0}ms]`, ...(state.easing ? [easeClass(state.easing)] : [])] : []
+    const timing = animated ? ['transition', `duration-${state.duration ?? 0}`, ...(state.easing ? [easeClass(state.easing)] : [])] : []
     const pair = (a: IRNode, b: IRNode, pa: IRBox | null, pb: IRBox | null, root: boolean) => {
       const before = own(a, pa, root && parentBleed)
       const variant = root ? prefix : `group-${prefix}${group}`
@@ -682,8 +682,8 @@ function stateClasses(node: IRBox, parent: IRBox | null, ctx: RenderContext, par
       if (diff.length) {
         // A delay in the hover look holds the change; the plain one holds the way back.
         const delays = [
-          ...(state.delay ? [`${variant}:delay-[${state.delay}ms]`] : []),
-          ...(state.leaveDelay ? [`delay-[${state.leaveDelay}ms]`] : []),
+          ...(state.delay ? [`${variant}:delay-${state.delay}`] : []),
+          ...(state.leaveDelay ? [`delay-${state.leaveDelay}`] : []),
         ]
         add(a.id, [...diff, ...timing, ...delays])
         if (!root) inner = true

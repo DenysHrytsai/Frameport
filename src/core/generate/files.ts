@@ -451,7 +451,7 @@ function pageTransition(a: IRAnimation): string {
   const active = [
     'fixed! inset-0 z-50 overflow-hidden!', // (over the page root's own position and overflow)
     a.kind === 'fade' ? 'transition-opacity' : 'transition-transform',
-    `duration-[${a.duration}ms]`,
+    `duration-${a.duration}`,
     easeClass(a.easing),
   ]
   const from = a.kind === 'fade' ? 'opacity-0' : shift[a.from ?? 'right']
@@ -599,7 +599,7 @@ export function renderOverlay(o: IROverlay, base: Base): string {
 // The prototype's overlay transition as Vue <Transition> classes. The backdrop (first child) fades;
 // a "Move in" overlay slides its panel (last child) in from that side. Closing plays it backwards.
 function transitionAttrs(a: NonNullable<IROverlay['animation']>): Attrs {
-  const timing = [`duration-[${a.duration}ms]`, easeClass(a.easing)]
+  const timing = [`duration-${a.duration}`, easeClass(a.easing)]
   // *:first: / *:last: (direct children): no characters a class attribute would escape.
   const backdrop = (c: string) => `*:first:${c}`
   const panel = (c: string) => `*:last:${c}`
@@ -643,15 +643,29 @@ export function renderApp(overlays: IROverlay[]): string {
 // ---------- UI components ----------
 
 // "Product card / Blue" + "Product card / Red" -> "ProductCard": the common name prefix.
-function groupName(nodes: IRNode[]): string {
-  const segs = nodes.map((n) => meaningful((n.kind === 'box' && n.component) || n.name))
-  const common: string[] = []
-  for (let i = 0; segs.every((s) => s[i] !== undefined && s[i] === segs[0][i]); i++) common.push(segs[0][i])
-  const first = segs[0]
-  // Unnamed: a card when it has a background or a border.
+// Segments every list shares from the start.
+function commonStart(lists: string[][]): string[] {
+  const out: string[] = []
+  for (let i = 0; lists.every((s) => s[i] !== undefined && s[i] === lists[0][i]); i++) out.push(lists[0][i])
+  return out
+}
+
+// A component's name: what its copies are called (the Figma component, else the layer). Copies named
+// after their own content ("Tops", "Bottoms") that sit side by side are items of their parent's list:
+// "Chips" -> "Chip", "Category" -> "CategoryItem".
+function groupName(nodes: IRNode[], parentOf: Registry['parentOf']): string {
   const n = nodes[0]
-  const fallback = n.style.fills?.length || n.style.border ? 'Card' : 'Block'
-  return pascal(common.length ? common.join(' ') : (first[first.length - 1] ?? ''), fallback)
+  const fallback = n.style.fills?.length || n.style.border ? 'Card' : 'Block' // unnamed: a card when it has a background or a border
+  const segs = nodes.map((c) => meaningful((c.kind === 'box' && c.component) || c.name))
+  const own = commonStart(segs)
+  if (own.length) return pascal(own.join(' '), fallback)
+  const parents = nodes.map((c) => parentOf.get(c))
+  const list = parents.find((p, i) => p && parents.indexOf(p) !== i) // a parent holding two copies
+  const up = commonStart(parents.map((p) => meaningful(p?.name ?? '')))
+  const parent = list ? pascal((up.length ? up : meaningful(list.name)).join(' '), '') : ''
+  if (!parent) return pascal(segs[0].at(-1) ?? '', fallback)
+  const one = parent.replace(/ies$/, 'y').replace(/([^s])s$/, '$1')
+  return one !== parent ? one : `${parent}Item`
 }
 
 // Blocks that occur at least twice become components; give them names and props.
@@ -659,7 +673,7 @@ export function nameGroups(registry: Registry) {
   const used = new Set<string>()
   for (const g of registry.groups.values()) {
     if (g.instances.length < 2) continue
-    g.name = uniqueName(groupName(g.nodes), used)
+    g.name = uniqueName(groupName(g.nodes, registry.parentOf), used)
     finalizeGroup(g)
   }
   markLists(registry)

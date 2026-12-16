@@ -119,6 +119,13 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Standard Tailwind classes where a value has one: spacing in 2px steps (`gap-2.5`, `py-3.5`), the radius
+  scale (`rounded-md`, `rounded-lg`), pixel line heights (`leading-6.5`), durations and delays
+  (`duration-200`). Other values stay arbitrary.
+- A photo with "Lock aspect ratio" that fills its parent's width keeps its proportions (`aspect-4/5`),
+  so copies of a card at different widths become one component instead of `ProductCard2`, `ProductCard3`.
+- Components whose copies are named after their own content ("Tops", "Founded in Opole") and sit side by
+  side in a list are named after the list instead (`Chip`, `Stat`, `CategoryItem`).
 - Lighthouse basics in the generated site: built JS and CSS are served compressed (`compressPublicAssets`),
   `<html lang>` is guessed from the texts, every page gets a meta description (its longest text), and
   heading levels never skip one (a title right after the `h1` is an `h2`).
