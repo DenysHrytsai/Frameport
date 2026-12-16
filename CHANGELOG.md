@@ -78,6 +78,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
   is sometimes empty, so texts are compared with the main component. A hover button kept the variant's
   own label and changed width.
 - Text in a clickable block keeps the design's alignment instead of a button's centering.
+- Text properties of a component (an accordion's "Body", set on the collapsed instance) show in its other
+  variants too, as in the prototype.
 - A text field drawn in one design only showed at every width: it is hidden where the other designs draw none.
 - A hover button on the phone design and the form around it on desktop were made one element, so the
   whole desktop form turned dark on hover: a layer with a hover look is never merged with one without.

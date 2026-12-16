@@ -439,7 +439,7 @@ async function stateVariant(
         if (!state) return undefined
         // A variant lives in its component set; place it where this layer is, with its texts.
         Object.assign(state, { x: box.x, y: box.y, sizing: box.sizing, absolute: box.absolute, constraints: box.constraints })
-        if (node.type === 'INSTANCE') applyTextOverrides(state, await textOverrides(node))
+        if (node.type === 'INSTANCE') applyTextOverrides(state, await textOverrides(node, variant))
         const t = a.transition && 'duration' in a.transition ? a.transition : null
         const ms = t ? Math.round(t.duration * 1000) : 0
         const out: IRState = t && ms ? { node: state, duration: ms, easing: easingOf(t) } : { node: state }
@@ -484,14 +484,13 @@ async function variantSwitch(instance: InstanceNode, parent: SceneNode | null, w
   try {
     const first = await extractNode(instance, parent, warnings, true)
     if (!first) return null
-    const overrides = await textOverrides(instance)
     const states: IRNode[] = [first]
     for (const id of order.slice(1)) {
       const state = await extractNode(variants.get(id)!, parent, warnings, true)
       if (!state) continue
       // A variant lives in its component set; place it where the instance is.
       Object.assign(state, { x: first.x, y: first.y, sizing: first.sizing, absolute: first.absolute, constraints: first.constraints })
-      applyTextOverrides(state, overrides)
+      applyTextOverrides(state, await textOverrides(instance, variants.get(id)!))
       states.push(state)
     }
     const { id, name, x, y, width, height, sizing, absolute, constraints } = first
@@ -510,12 +509,20 @@ function namePath(node: BaseNode, root: BaseNode): string {
 
 // Texts that differ from the main component's. (Not `instance.overrides`: Figma leaves it empty for
 // some edited instances.)
-async function textOverrides(instance: InstanceNode): Promise<Map<string, string>> {
+// The instance's texts for another of its variants: those it changed, and the variant's texts bound to
+// a text property ("Body" of an accordion, set on the collapsed instance where that layer isn't drawn).
+async function textOverrides(instance: InstanceNode, variant: ComponentNode): Promise<Map<string, string>> {
   const main = await instance.getMainComponentAsync()
   const texts = (root: SceneNode & ChildrenMixin) =>
     root.findAllWithCriteria({ types: ['TEXT'] }).map((t) => [namePath(t, root), t.characters] as const)
   const own = new Map(main ? texts(main) : [])
-  return new Map(texts(instance).filter(([path, chars]) => own.get(path) !== chars))
+  const out = new Map(texts(instance).filter(([path, chars]) => own.get(path) !== chars))
+  const props = instance.componentProperties
+  for (const t of variant.findAllWithCriteria({ types: ['TEXT'] })) {
+    const value = props[t.componentPropertyReferences?.characters ?? '']?.value
+    if (typeof value === 'string') out.set(namePath(t, variant), value)
+  }
+  return out
 }
 
 function applyTextOverrides(root: IRNode, overrides: Map<string, string>) {
