@@ -32,6 +32,14 @@ const lines = computed(() =>
 )
 const digits = computed(() => String(lines.value.length).length)
 
+// More files than fit: the tab strip scrolls sideways (wheel, trackpad, keyboard), without a scrollbar.
+function sideways(e: WheelEvent) {
+  const strip = e.currentTarget as HTMLElement
+  if (e.deltaX || strip.scrollWidth <= strip.clientWidth) return
+  strip.scrollLeft += e.deltaY
+  e.preventDefault()
+}
+
 // navigator.clipboard is blocked in Figma's plugin iframe; the old way works there.
 const copied = ref(false)
 function copy() {
@@ -49,7 +57,7 @@ function copy() {
 <template>
   <div class="overflow-hidden rounded-[10px] border border-line bg-surface">
     <div class="flex items-center border-b border-line pr-1.5 pl-1">
-      <div class="flex min-w-0 flex-1 overflow-x-auto [scrollbar-width:none]" role="tablist">
+      <div class="flex min-w-0 flex-1 overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="tablist" @wheel="sideways">
         <button
           v-for="(f, i) in files"
           :key="f.path ?? f.name"
