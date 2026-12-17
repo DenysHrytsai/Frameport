@@ -22,7 +22,7 @@ const components = defineModel<string>('components', { required: true })
         rows="4"
         spellcheck="false"
         placeholder="Button = UButton"
-        class="resize-y rounded-lg border border-line bg-inset px-2.5 py-2 font-mono text-small leading-[18px] text-fg outline-none placeholder:text-fg-tertiary focus:border-focus focus:ring-[0.5px] focus:ring-focus"
+        class="max-h-60 min-h-[90px] resize-y rounded-lg border border-line bg-inset px-2.5 py-2 font-mono text-small leading-[18px] text-fg outline-none placeholder:text-fg-tertiary focus:border-focus focus:ring-[0.5px] focus:ring-focus"
       />
       <span class="text-small text-fg-tertiary">One per line: Figma component = component. Saved in this file for the whole team.</span>
     </label>
