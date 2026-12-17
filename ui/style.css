@@ -1,61 +1,94 @@
 @import "tailwindcss";
 
-/* Figma's own theme colors (showUI({ themeColors: true })), so the plugin follows light/dark mode
-   and looks native. Tokens shared with the Frameport site can be added here later. */
+/* Frameport design system (Figma file "Frameport Plugin UI", Design system page): the Color
+   collection's Light mode here, its Dark mode under .figma-dark (Figma's theme, showUI({ themeColors: true })). */
 @theme {
-  --color-bg: var(--figma-color-bg);
-  --color-bg-secondary: var(--figma-color-bg-secondary);
-  --color-bg-hover: var(--figma-color-bg-hover);
-  --color-bg-selected: var(--figma-color-bg-selected);
-  --color-brand: var(--figma-color-bg-brand);
-  --color-brand-hover: var(--figma-color-bg-brand-hover);
-  --color-on-brand: var(--figma-color-text-onbrand);
-  --color-fg: var(--figma-color-text);
-  --color-fg-secondary: var(--figma-color-text-secondary);
-  --color-fg-tertiary: var(--figma-color-text-tertiary);
-  --color-line: var(--figma-color-border);
-  --color-danger: var(--figma-color-text-danger);
-  --color-warning: var(--figma-color-text-warning);
-  --color-success: var(--figma-color-text-success);
-  /* Code highlighting: tags, attributes, strings. */
-  --color-code-tag: var(--figma-color-text-brand);
-  --color-code-attr: var(--figma-color-text-component);
-  --color-code-string: var(--figma-color-text-success);
-  --font-sans: Inter, system-ui, sans-serif;
+  --color-canvas: #ffffff; /* bg/canvas */
+  --color-subtle: #fafafa; /* bg/subtle */
+  --color-surface: #ffffff; /* bg/surface */
+  --color-hover: #f4f4f5; /* bg/hover */
+  --color-inset: #f4f4f5; /* bg/inset */
+  --color-brand: #0ea5e9; /* bg/brand, ice-500 */
+  --color-brand-hover: #38bdf8; /* bg/brand-hover */
+  --color-brand-soft: #f0f9ff; /* bg/brand-soft */
+  --color-fg: #18181b; /* text/primary */
+  --color-fg-secondary: #52525b;
+  --color-fg-tertiary: #71717a;
+  --color-on-brand: #18181b;
+  --color-fg-brand: #0369a1; /* text/brand, ice-700 */
+  --color-line: #e4e4e7; /* border/default */
+  --color-line-strong: #d4d4d8;
+  --color-focus: #0ea5e9;
+  --color-success: #16a34a;
+  --color-warning: #b45309;
+  --color-danger: #dc2626;
+  --color-code-tag: #0369a1;
+  --color-code-attr: #7c3aed;
+  --color-code-string: #3f6212;
+  --color-code-muted: #71717a;
+
+  --font-sans: Geist, system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, monospace;
+
+  /* Panel/* and Site/* text styles */
+  --text-caption: 11px;
+  --text-caption--line-height: 14px;
+  --text-small: 12px;
+  --text-small--line-height: 16px;
+  --text-body: 13px;
+  --text-body--line-height: 18px;
+  --text-title: 14px;
+  --text-title--line-height: 20px;
+  --text-title--letter-spacing: -0.005em;
+  --text-label: 16px;
+  --text-label--line-height: 24px;
+  --text-h4: 18px;
+  --text-h4--line-height: 26px;
+  --text-h4--letter-spacing: -0.005em;
+  --text-h3: 24px;
+  --text-h3--line-height: 32px;
+  --text-h3--letter-spacing: -0.01em;
 }
 
-/* Fallbacks outside Figma (npm run ui:dev). :where() keeps them weaker than Figma's own variables. */
-:where(:root) {
-  --figma-color-bg: #ffffff;
-  --figma-color-bg-secondary: #f5f5f5;
-  --figma-color-bg-hover: #f5f5f5;
-  --figma-color-bg-selected: #e5f4ff;
-  --figma-color-bg-brand: #0d99ff;
-  --figma-color-bg-brand-hover: #007be5;
-  --figma-color-text-onbrand: #ffffff;
-  --figma-color-text: #1e1e1e;
-  --figma-color-text-secondary: #757575;
-  --figma-color-text-tertiary: #b3b3b3;
-  --figma-color-border: #e6e6e6;
-  --figma-color-text-danger: #dc3412;
-  --figma-color-text-warning: #b86200;
-  --figma-color-text-success: #009951;
-  --figma-color-text-brand: #007be5;
-  --figma-color-text-component: #8638e5;
+.figma-dark {
+  --color-canvas: #111113;
+  --color-subtle: #18181b;
+  --color-surface: #1f1f23;
+  --color-hover: #27272a;
+  --color-inset: #111113;
+  --color-brand: #7dd3fc; /* ice-300 */
+  --color-brand-hover: #bae6fd;
+  --color-brand-soft: #142a35;
+  --color-fg: #fafafa;
+  --color-fg-secondary: #a1a1aa;
+  --color-fg-tertiary: #8b8b94;
+  --color-fg-brand: #7dd3fc;
+  --color-line: #2e2e33;
+  --color-line-strong: #3f3f46;
+  --color-focus: #7dd3fc;
+  --color-success: #4ade80;
+  --color-warning: #fbbf24;
+  --color-danger: #f87171;
+  --color-code-tag: #7dd3fc;
+  --color-code-attr: #c4b5fd;
+  --color-code-string: #bef264;
+  --color-code-muted: #8b8b94;
+  color-scheme: dark;
 }
 
-/* The 11px text goes on body, not html: Tailwind sizes (h-10, p-4, rounded-md) are in rem,
-   and a smaller root font would shrink the whole layout. */
-html,
-body {
-  margin: 0;
-  background: var(--color-bg);
-  color: var(--color-fg);
-}
-body {
-  font: 11px / 1.45 var(--font-sans);
-}
-* {
-  scrollbar-width: thin;
-  scrollbar-color: var(--color-fg-tertiary) transparent;
+@layer base {
+  html,
+  body {
+    margin: 0;
+    background: var(--color-canvas);
+    color: var(--color-fg);
+  }
+  body {
+    font: 13px / 18px var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-line-strong) transparent;
+  }
 }

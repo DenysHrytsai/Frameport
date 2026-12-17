@@ -131,7 +131,7 @@ export function nameTokens(doc: IRDocument): { doc: IRDocument; colors: ThemeCol
     })
   }
   const plain = plainColors(roots, colors, taken)
-  const plainStyles = plainTexts(roots, textStyles, taken)
+  const plainStyles = plainTexts(roots, taken)
   // A variable with light and dark modes: the design draws one, the other follows the screen's setting.
   const other = new Map<string, ThemeColor[2]>()
   for (const [ref, s] of Object.entries(doc.schemes ?? {})) {
@@ -154,7 +154,7 @@ export function nameTokens(doc: IRDocument): { doc: IRDocument; colors: ThemeCol
 // bigger ones h1…h6 (largest first), smaller ones small, caption, tiny; a longer scale than HTML's
 // headings is named by size (text-56). Text of that size with another line height or tracking keeps
 // its plain values. Returns the new @theme entries.
-function plainTexts(roots: IRNode[], named: Map<string, { name: string; value: string }>, taken: Set<string>): [string, TextToken][] {
+function plainTexts(roots: IRNode[], taken: Set<string>): [string, TextToken][] {
   const step = (s: IRTextStyle) => JSON.stringify({ size: s.size, lineHeight: s.lineHeight, letterSpacing: s.letterSpacing })
   const sizes = new Map<number, Map<string, number>>() // size -> step -> uses
   for (const root of roots)

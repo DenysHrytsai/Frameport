@@ -8,6 +8,6 @@
   "documentAccess": "dynamic-page",
   "networkAccess": {
     "allowedDomains": ["https://fonts.googleapis.com", "https://fonts.gstatic.com"],
-    "reasoning": "The site preview loads the Google Fonts used in the design."
+    "reasoning": "The panel uses the Geist font, and the site preview loads the Google Fonts used in the design."
   }
 }

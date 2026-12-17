@@ -43,6 +43,8 @@ export interface SelectedLayer {
   name: string
   figmaType: string
   info?: LayerInfo // missing when the layer changed since the last check
+  route?: string // the page it is on
+  file?: string // the page or overlay file it ends up in
   issues: Issue[]
 }
 

@@ -1,16 +1,18 @@
 <script setup lang="ts">
-import { BookOpen, Download, SlidersHorizontal } from 'lucide-vue-next'
+import { BookOpen, Code, Download, Eye, Layers, SlidersHorizontal, TriangleAlert } from 'lucide-vue-next'
 import { computed, ref, shallowRef, watch } from 'vue'
 import type { Issue } from '../src/core/lint.ts'
 import type { ProjectView, SelectedLayer } from '../src/core/messages.ts'
+import ExportSheet from './components/ExportSheet.vue'
 import IconButton from './components/IconButton.vue'
-import IssuesSection from './components/IssuesSection.vue'
-import OnboardingView from './components/OnboardingView.vue'
+import InspectView from './components/InspectView.vue'
+import IssuesView from './components/IssuesView.vue'
 import PagesView from './components/PagesView.vue'
+import PreviewView from './components/PreviewView.vue'
 import ResizeHandles from './components/ResizeHandles.vue'
-import SelectionSection from './components/SelectionSection.vue'
 import SettingsView from './components/SettingsView.vue'
-import SourceView from './components/SourceView.vue'
+import UiButton from './components/UiButton.vue'
+import WelcomeView from './components/WelcomeView.vue'
 import { download, onMessage, send, zip } from './plugin.ts'
 import { compileProject, type PreviewPayload } from './preview/compile.ts'
 
@@ -19,6 +21,7 @@ const DOCS_URL = 'https://github.com/DenysHrytsai/Frameport/blob/main/docs/notat
 const exporting = ref(false)
 const progress = ref('')
 const status = ref('')
+const failed = ref(false) // the status is an error
 const checking = ref(true)
 const checkError = ref('')
 const project = ref<ProjectView | null>(null)
@@ -28,11 +31,13 @@ const layer = ref<SelectedLayer | null>(null)
 const count = ref(0)
 
 const tab = ref<'pages' | 'inspect' | 'issues'>('pages')
-const opened = ref<string | null>(null) // route or overlay id shown in the code view
+const view = ref<'tabs' | 'preview' | 'settings'>('tabs')
+const sheet = ref(false) // the export options
+const opened = ref<string | null>(null) // route or overlay id shown in Inspect
+const route = ref('/') // the page in the site preview
 // The project with real images, compiled for the live preview; built once per check, on demand.
 const preview = shallowRef<{ payload: PreviewPayload; assets: Record<string, Uint8Array | string> } | null>(null)
 const previewing = ref(false)
-const settingsOpen = ref(false)
 const name = ref('')
 const selectionOnly = ref(false)
 const bench = ref(false) // Figma screenshots of the frames in the zip, for scripts/bench.ts
@@ -43,6 +48,7 @@ watch(components, (text) => {
   savedComponents = text
   send({ type: 'components', text })
 })
+const mapped = computed(() => components.value.split('\n').filter((l) => l.includes('=')).length)
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 const summary = computed(() => {
@@ -55,30 +61,29 @@ const summary = computed(() => {
   return parts.join(' · ')
 })
 
-// The page or overlay open in the code view.
-const source = computed(() => {
-  const p = project.value
-  if (!p || !opened.value) return null
-  const page = p.pages.find((x) => x.route === opened.value)
-  if (page) return { title: page.route, file: page.file, frameId: page.frames[0].id, issues: page.issues, frames: page.frames }
-  const o = p.overlays.find((x) => x.id === opened.value)
-  return o ? { title: o.name, file: o.file, frameId: o.id, issues: o.issues } : null
-})
-
 // "Exporting images 12/81…" -> 15%
 const percent = computed(() => {
   const m = /(\d+)\/(\d+)/.exec(progress.value)
   return m ? Math.round((Number(m[1]) / Math.max(1, Number(m[2]))) * 100) : null
 })
 
+function setStatus(text: string, error = false) {
+  status.value = text
+  failed.value = error
+}
+
 function exportProject() {
   exporting.value = true
-  status.value = ''
+  setStatus('')
   progress.value = 'Reading the design…'
   send({ type: 'export', name: name.value.trim() || undefined, selection: selectionOnly.value, bench: bench.value })
 }
 
-function loadPreview() {
+function openPreview(r?: string) {
+  const p = project.value
+  if (!p?.pages.length) return
+  route.value = r && p.pages.some((x) => x.route === r) ? r : (layer.value?.route ?? p.pages[0].route)
+  view.value = 'preview'
   if (previewing.value || preview.value) return
   previewing.value = true
   progress.value = 'Building the site…'
@@ -93,6 +98,13 @@ function check() {
 const focus = (nodeId: string) => send({ type: 'focus', nodeId })
 const dump = () => send({ type: 'dump' })
 
+// The frames behind what Inspect has open: selecting one of them (Show in Figma) keeps it open.
+const openedFrames = computed(() => {
+  const p = project.value
+  const page = p?.pages.find((x) => x.route === opened.value)
+  return page ? page.frames.map((f) => f.id) : [opened.value]
+})
+
 onMessage(async (msg) => {
   switch (msg.type) {
     case 'progress':
@@ -106,14 +118,23 @@ onMessage(async (msg) => {
       for (const url of Object.values(thumbs.value)) URL.revokeObjectURL(url)
       thumbs.value = {}
       preview.value = null
-      if (!source.value) opened.value = null
+      if (view.value === 'preview') {
+        if (msg.project?.pages.length) openPreview(route.value)
+        else view.value = 'tabs'
+      }
+      if (
+        opened.value &&
+        !msg.project?.pages.some((p) => p.route === opened.value) &&
+        !msg.project?.overlays.some((o) => o.id === opened.value)
+      )
+        opened.value = null
       return
     case 'preview':
       previewing.value = false
       try {
         preview.value = { payload: compileProject(msg.files), assets: msg.assets }
       } catch (e) {
-        status.value = `Couldn't prepare the preview: ${e instanceof Error ? e.message : String(e)}`
+        setStatus(`Couldn't prepare the preview: ${e instanceof Error ? e.message : String(e)}`, true)
       }
       return
     case 'thumb':
@@ -126,127 +147,141 @@ onMessage(async (msg) => {
     case 'selection':
       layer.value = msg.layer
       count.value = msg.count
+      if (msg.layer && opened.value && !openedFrames.value.includes(msg.layer.id)) opened.value = null
       return
     case 'files':
       try {
         progress.value = 'Zipping…'
         download(await zip(msg.files), `${msg.name}.zip`)
-        status.value = msg.warnings ? `Exported ${msg.name}.zip · ${msg.warnings} warnings inside` : `Exported ${msg.name}.zip`
+        setStatus(msg.warnings ? `Exported ${msg.name}.zip · ${msg.warnings} warnings inside` : `Exported ${msg.name}.zip`)
       } catch (e) {
-        status.value = `Couldn't save the zip: ${e instanceof Error ? e.message : String(e)}`
+        setStatus(`Couldn't save the zip: ${e instanceof Error ? e.message : String(e)}`, true)
       } finally {
         exporting.value = false
       }
       return
     case 'dump':
       download(new Blob([msg.json], { type: 'application/json' }), 'frameport-dump.json')
-      status.value = `Dump saved (${Math.round(msg.json.length / 1024)} KB)`
+      setStatus(`Dump saved (${Math.round(msg.json.length / 1024)} KB)`)
       return
     case 'error':
       exporting.value = false
       previewing.value = false
       checking.value = false
-      status.value = msg.message
+      setStatus(msg.message, true)
   }
 })
 
 function showTab(t: typeof tab.value) {
   tab.value = t
-  opened.value = null
-  settingsOpen.value = false
+  view.value = 'tabs'
 }
 
-const TABS = [
-  { id: 'pages', label: 'Pages' },
-  { id: 'inspect', label: 'Inspect' },
-  { id: 'issues', label: 'Issues' },
-] as const
-const tabCount = (id: (typeof TABS)[number]['id']) =>
-  id === 'pages' ? project.value?.pages.length : id === 'issues' ? issues.value.length || undefined : undefined
+function openItem(id: string) {
+  opened.value = id
+  showTab('inspect')
+}
+
+const TABS = computed(() => [
+  { id: 'pages' as const, label: 'Pages', icon: Layers, count: project.value?.pages.length },
+  { id: 'inspect' as const, label: 'Inspect', icon: Code, count: undefined },
+  { id: 'issues' as const, label: 'Issues', icon: TriangleAlert, count: issues.value.length || undefined },
+])
 </script>
 
 <template>
   <div class="relative flex h-screen flex-col">
-    <template v-if="project">
-      <div class="flex h-11 shrink-0 items-center gap-2 border-b border-line pr-2 pl-4">
-        <div class="min-w-0 flex-1">
-          <div class="truncate text-[12px] font-semibold">{{ name.trim() || project.name }}</div>
-          <div class="truncate text-fg-secondary" :title="summary">{{ summary }}</div>
-        </div>
-        <IconButton label="Settings" :active="settingsOpen" @click="settingsOpen = !settingsOpen">
-          <SlidersHorizontal class="size-4" :stroke-width="1.5" />
-        </IconButton>
-        <button
-          type="button"
-          class="relative flex h-6 max-w-[50%] cursor-pointer items-center gap-1 overflow-hidden rounded-[5px] bg-brand px-2 font-semibold text-on-brand transition-colors hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-default"
-          :disabled="exporting"
-          @click="exportProject"
-        >
-          <span
-            v-if="exporting && percent !== null"
-            class="absolute inset-y-0 left-0 bg-white/20 transition-[width] duration-150"
-            :style="{ width: `${percent}%` }"
-          />
-          <Download v-if="!exporting" class="relative size-4 shrink-0" :stroke-width="1.5" aria-hidden="true" />
-          <span class="relative truncate">{{ exporting ? progress || 'Exporting…' : 'Export' }}</span>
-        </button>
-      </div>
+    <header class="flex shrink-0 items-center justify-end gap-1 py-2.5 pr-2.5 pl-4">
+      <UiButton variant="ghost" :href="DOCS_URL">
+        <BookOpen aria-hidden="true" />
+        Docs
+      </UiButton>
+      <IconButton label="Settings" :active="view === 'settings'" @click="view = view === 'settings' ? 'tabs' : 'settings'">
+        <SlidersHorizontal />
+      </IconButton>
+    </header>
 
-      <nav v-if="!settingsOpen" class="flex h-10 shrink-0 items-center gap-0.5 border-b border-line px-3" aria-label="Sections">
-        <button
-          v-for="t in TABS"
-          :key="t.id"
-          type="button"
-          class="flex h-6 cursor-pointer items-center gap-1 rounded-[5px] px-2 transition-colors focus-visible:outline-2 focus-visible:outline-brand"
-          :class="tab === t.id ? 'bg-bg-secondary font-semibold text-fg' : 'font-medium text-fg-secondary hover:text-fg'"
-          :aria-current="tab === t.id ? 'page' : undefined"
-          @click="showTab(t.id)"
+    <nav v-if="project && view !== 'settings'" class="flex shrink-0" aria-label="Sections">
+      <button
+        v-for="t in TABS"
+        :key="t.id"
+        type="button"
+        class="flex h-11 flex-1 cursor-pointer items-center justify-center gap-1.5 border-b px-3 font-medium transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus [&_svg]:size-4"
+        :class="tab === t.id && view === 'tabs' ? 'border-b-2 border-brand text-fg' : 'border-line text-fg-tertiary hover:bg-hover hover:text-fg-secondary'"
+        :aria-current="tab === t.id && view === 'tabs' ? 'page' : undefined"
+        @click="showTab(t.id)"
+      >
+        <component :is="t.icon" aria-hidden="true" />
+        {{ t.label }}
+        <span
+          v-if="t.count"
+          class="flex h-5 items-center rounded-full px-[7px] text-caption"
+          :class="tab === t.id && view === 'tabs' ? 'bg-brand-soft text-fg-brand' : 'bg-hover text-fg-secondary'"
         >
-          {{ t.label }}
-          <span v-if="tabCount(t.id)" class="font-normal text-fg-tertiary">{{ tabCount(t.id) }}</span>
-        </button>
-      </nav>
-    </template>
+          {{ t.count }}
+        </span>
+      </button>
+    </nav>
 
-    <main class="min-h-0 flex-1 overflow-y-auto">
-      <OnboardingView v-if="!project" :error="checkError" :checking="checking" />
-      <SettingsView
-        v-else-if="settingsOpen"
-        v-model:name="name"
-        v-model:selection="selectionOnly"
-        v-model:bench="bench"
-        v-model:components="components"
-        :placeholder="project.name"
-        @dump="dump"
+    <main class="min-h-0 flex-1" :class="view === 'preview' ? 'flex flex-col' : 'overflow-y-auto'">
+      <SettingsView v-if="view === 'settings'" v-model:components="components" @dump="dump" @close="view = 'tabs'" />
+      <WelcomeView v-else-if="!project" :error="checkError" :checking="checking" :docs="DOCS_URL" @check="check" />
+      <PreviewView v-else-if="view === 'preview'" v-model:route="route" :project="project" :preview="preview" :progress="previewing ? progress : status" />
+      <PagesView
+        v-else-if="tab === 'pages'"
+        :project="project"
+        :thumbs="thumbs"
+        :title="name.trim() || project.name"
+        :summary="summary"
+        :checking="checking"
+        :opened="opened"
+        @open="openItem"
+        @check="check"
       />
-      <template v-else-if="tab === 'pages'">
-        <SourceView
-          v-if="source"
-          :title="source.title"
-          :file="source.file"
-          :files="project.files"
-          :issues="source.issues"
-          :frames="source.frames"
-          :preview="preview"
-          :progress="previewing ? progress : status"
-          @load="loadPreview"
-          @navigate="(r) => project?.pages.some((p) => p.route === r) && (opened = r)"
-          @back="opened = null"
-          @focus="focus(source.frameId)"
-          @issues="showTab('issues')"
-        />
-        <PagesView v-else :project="project" :thumbs="thumbs" @open="opened = $event" />
-      </template>
-      <SelectionSection v-else-if="tab === 'inspect'" :layer="layer" :count="count" @focus="focus" @check="check" />
-      <IssuesSection v-else :issues="issues" :checking="checking" :error="checkError" @focus="focus" @check="check" />
+      <InspectView
+        v-else-if="tab === 'inspect'"
+        :project="project"
+        :layer="layer"
+        :count="count"
+        :opened="opened"
+        @focus="focus"
+        @check="check"
+        @preview="openPreview"
+      />
+      <IssuesView v-else :issues="issues" :checking="checking" :error="checkError" @focus="focus" @check="check" />
     </main>
 
-    <footer class="flex h-8 shrink-0 items-center gap-3 border-t border-line px-4 text-fg-secondary">
-      <a :href="DOCS_URL" target="_blank" rel="noopener noreferrer" class="flex items-center gap-1.5 hover:text-fg">
-        <BookOpen class="size-4" :stroke-width="1.5" aria-hidden="true" />
-        Layer notation
-      </a>
+    <footer v-if="project" class="flex shrink-0 gap-2.5 border-t border-line bg-subtle px-4 pt-3 pb-4">
+      <UiButton v-if="view === 'preview'" variant="secondary" size="site" class="flex-1" @click="view = 'tabs'">
+        <Code aria-hidden="true" />
+        Back to code
+      </UiButton>
+      <UiButton v-else variant="secondary" size="site" class="flex-1" :disabled="!project.pages.length" @click="openPreview(opened ?? undefined)">
+        <Eye aria-hidden="true" />
+        Preview
+      </UiButton>
+      <UiButton size="site" class="flex-1" @click="sheet = true">
+        <Download aria-hidden="true" />
+        Export code
+      </UiButton>
     </footer>
+
+    <ExportSheet
+      v-if="sheet && project"
+      v-model:name="name"
+      v-model:selection="selectionOnly"
+      v-model:bench="bench"
+      :placeholder="project.name"
+      :exporting="exporting"
+      :progress="progress"
+      :percent="percent"
+      :status="status"
+      :failed="failed"
+      :mapped="mapped"
+      @export="exportProject"
+      @close="sheet = false"
+      @components="sheet = false; view = 'settings'"
+    />
     <ResizeHandles />
   </div>
 </template>

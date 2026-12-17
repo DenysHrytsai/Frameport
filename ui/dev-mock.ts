@@ -77,6 +77,8 @@ function check() {
           code: '<NuxtLink to="/order-confirmation">',
           rows: [['Goes to', '/order-confirmation']],
         },
+        route: '/shop',
+        file: 'app/pages/shop.vue',
         issues: [],
       },
     })

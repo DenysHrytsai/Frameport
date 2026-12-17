@@ -37,6 +37,9 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - Redesigned panel: Pages / Inspect / Issues tabs; a gallery of the routes and overlays with frame previews,
   merged widths and issue counts; each page opens its generated code (page, sections, components, layout)
   with copy; settings for the project name, exporting only the selected frames and bench screenshots.
+- New look for the panel and a new logo (the F of Frameport in a #, ice blue), from the Figma design system:
+  Geist type, light and dark themes following Figma, a welcome screen, code with line numbers and file tabs,
+  Preview / Export code always at the bottom and the export options in a sheet with progress.
 - Bench compares any site with the Figma frames: `--site` takes a URL or a folder of built files
   (another tool's export), `--map` points a page to another path; reports are kept per site.
 - Live site preview in the panel: a page's Site view runs the generated project itself (its Vue templates,

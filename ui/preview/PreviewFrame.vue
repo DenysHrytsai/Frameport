@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { PreviewPayload } from './compile.ts'
 import { SRCDOC } from './srcdoc.ts'
 
@@ -7,6 +7,7 @@ import { SRCDOC } from './srcdoc.ts'
 // zoom: 1 fits the site to the panel (never above its real size); less shows more of the page.
 const props = defineProps<{ payload: PreviewPayload; assets: Record<string, Uint8Array | string>; width: number; zoom: number }>()
 const path = defineModel<string>('path', { required: true })
+const emit = defineEmits<{ scale: [scale: number] }>()
 
 const box = ref<HTMLElement>()
 const frame = ref<HTMLIFrameElement>()
@@ -39,20 +40,21 @@ onBeforeUnmount(() => {
   observer.disconnect()
 })
 
-const scale = () => Math.min(1, size.value.width / props.width || 1) * props.zoom
+const scale = computed(() => Math.min(1, size.value.width / props.width || 1) * props.zoom)
+watch(scale, (s) => emit('scale', s), { immediate: true })
 // A narrower site (mobile) sits in the middle of the panel.
-const left = () => Math.max(0, (size.value.width - props.width * scale()) / 2)
+const left = computed(() => Math.max(0, (size.value.width - props.width * scale.value) / 2))
 </script>
 
 <template>
-  <div ref="box" class="relative min-h-0 flex-1 overflow-hidden rounded-md border border-line bg-bg-secondary">
+  <div ref="box" class="relative min-h-0 flex-1 overflow-hidden">
     <iframe
       ref="frame"
       :srcdoc="SRCDOC"
       title="Site preview"
-      class="absolute top-0 origin-top-left border-0 bg-white"
-      :style="{ left: `${left()}px`, width: `${width}px`, height: `${size.height / scale()}px`, transform: `scale(${scale()})` }"
+      class="absolute top-0 origin-top-left rounded-md border-0 bg-white shadow-lg"
+      :style="{ left: `${left}px`, width: `${width}px`, height: `${size.height / scale}px`, transform: `scale(${scale})` }"
     />
-    <p v-if="error" class="absolute inset-x-0 bottom-0 bg-bg px-3 py-2 text-danger" role="alert">{{ error }}</p>
+    <p v-if="error" class="absolute inset-x-0 bottom-0 bg-surface px-3 py-2 text-danger" role="alert">{{ error }}</p>
   </div>
 </template>

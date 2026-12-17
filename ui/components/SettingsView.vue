@@ -1,64 +1,41 @@
 <script setup lang="ts">
-import { Download } from 'lucide-vue-next'
-import CheckboxRow from './CheckboxRow.vue'
+import { ArrowLeft, FileJson } from 'lucide-vue-next'
+import IconButton from './IconButton.vue'
+import UiButton from './UiButton.vue'
 
-defineProps<{ placeholder: string }>()
-defineEmits<{ dump: [] }>()
-const name = defineModel<string>('name', { required: true })
-const selection = defineModel<boolean>('selection', { required: true })
-const bench = defineModel<boolean>('bench', { required: true })
+defineEmits<{ dump: []; close: [] }>()
 const components = defineModel<string>('components', { required: true })
 </script>
 
 <template>
-  <section class="pb-3">
-    <h2 class="px-4 pt-3 pb-2 font-semibold">Project</h2>
-    <label class="block px-4">
-      <span class="text-fg-secondary">Name</span>
-      <input
-        v-model="name"
-        :placeholder="placeholder"
-        class="mt-1 block h-7 w-full rounded-[5px] bg-bg-secondary px-2 text-fg outline-none placeholder:text-fg-tertiary focus:outline-1 focus:outline-brand"
-      />
-      <span class="mt-1 block text-[10px] text-fg-tertiary">Used for package.json and the zip file name.</span>
-    </label>
+  <section class="flex flex-col gap-4 p-4">
+    <div class="-ml-2 flex items-center gap-1">
+      <IconButton label="Back" @click="$emit('close')"><ArrowLeft /></IconButton>
+      <h1 class="text-title font-semibold">Settings</h1>
+    </div>
 
-    <h2 class="px-4 pt-4 pb-2 font-semibold">Export</h2>
-    <CheckboxRow
-      v-model="selection"
-      title="Only the selected frames"
-      hint="Export the frames selected on the canvas instead of the whole page."
-    />
-    <CheckboxRow
-      v-model="bench"
-      title="Bench screenshots"
-      hint="Add Figma screenshots of the frames to the zip, to compare them with the site."
-    />
-
-    <h2 class="px-4 pt-2 pb-2 font-semibold">Your components</h2>
-    <label class="block px-4 pb-3">
-      <span class="text-fg-secondary">Instances of these Figma components become yours in the code, with their text inside.</span>
+    <label class="flex flex-col gap-1.5">
+      <span class="text-small font-medium text-fg-secondary">Your components</span>
+      <span class="text-small text-fg-tertiary">Instances of these Figma components become yours in the code, with their text inside.</span>
       <textarea
         v-model.lazy="components"
-        rows="3"
+        rows="4"
         spellcheck="false"
         placeholder="Button = UButton"
-        class="mt-1 block w-full resize-y rounded-[5px] bg-bg-secondary px-2 py-1 font-mono text-fg outline-none placeholder:text-fg-tertiary focus:outline-1 focus:outline-brand"
+        class="resize-y rounded-lg border border-line bg-inset px-2.5 py-2 font-mono text-small leading-[18px] text-fg outline-none placeholder:text-fg-tertiary focus:border-focus focus:ring-[0.5px] focus:ring-focus"
       />
-      <span class="mt-1 block text-[10px] text-fg-tertiary">One per line: Figma component = component. Saved in this file.</span>
+      <span class="text-small text-fg-tertiary">One per line: Figma component = component. Saved in this file for the whole team.</span>
     </label>
 
-    <h2 class="px-4 pt-2 pb-2 font-semibold">Developer</h2>
-    <div class="flex items-center gap-2.5 px-4">
-      <button
-        type="button"
-        class="flex h-6 shrink-0 cursor-pointer items-center gap-1 rounded-[5px] border border-line px-2 font-medium hover:bg-bg-hover focus-visible:outline-2 focus-visible:outline-brand"
-        @click="$emit('dump')"
-      >
-        <Download class="size-4" :stroke-width="1.5" aria-hidden="true" />
-        Dump selection
-      </button>
-      <span class="text-fg-secondary">Saves the raw layer data as JSON for a bug report.</span>
+    <div class="flex flex-col gap-1.5">
+      <span class="text-small font-medium text-fg-secondary">Developer</span>
+      <div class="flex items-center gap-3">
+        <UiButton variant="secondary" @click="$emit('dump')">
+          <FileJson aria-hidden="true" />
+          Dump selection
+        </UiButton>
+        <span class="text-small text-fg-tertiary">Saves the raw layer data as JSON for a bug report.</span>
+      </div>
     </div>
   </section>
 </template>

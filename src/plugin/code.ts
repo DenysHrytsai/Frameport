@@ -10,7 +10,7 @@ import { extractDocument } from './extract.ts'
 
 const DEFAULT_SIZE = { width: 480, height: 640 }
 const MIN_SIZE = { width: 320, height: 360 }
-const MAX_WIDTH = 680 // three page cards per row, at most
+const MAX_WIDTH = 520 // two page cards per row, at most
 
 type Size = typeof DEFAULT_SIZE
 const clampSize = ({ width, height }: Size): Size => ({
@@ -165,6 +165,8 @@ function sendSelection() {
       name: node.name,
       figmaType: node.type,
       info: entry ? describeLayer(entry) : undefined,
+      route: entry?.page?.route,
+      file: entry?.page ? pageFile(entry.page.route) : entry?.overlay && `app/components/overlays/${entry.overlay.name}.vue`,
       issues: issues.filter((i) => i.nodeId === node.id),
     },
   })
