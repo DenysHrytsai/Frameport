@@ -1,0 +1,177 @@
+@import "tailwindcss";
+
+/* Design tokens from the Figma file (collections Palette, Color › Light, Space & radius).
+   Only these colours exist: a colour that isn't a token fails the build instead of drifting. */
+@theme {
+  --color-*: initial;
+  --color-white: #ffffff;
+
+  --color-ice-50: #f0f9ff;
+  --color-ice-100: #e0f2fe;
+  --color-ice-200: #bae6fd;
+  --color-ice-300: #7dd3fc;
+  --color-ice-400: #38bdf8;
+  --color-ice-500: #0ea5e9;
+  --color-ice-600: #0284c7;
+  --color-ice-700: #0369a1;
+  --color-ice-800: #075985;
+  --color-ice-900: #142a35;
+  --color-ice-950: #0b2c52;
+  --color-slate-50: #f1f5fb;
+
+  --color-zinc-50: #fafafa;
+  --color-zinc-100: #f4f4f5;
+  --color-zinc-200: #e4e4e7;
+  --color-zinc-300: #d4d4d8;
+  --color-zinc-400: #a1a1aa;
+  --color-zinc-500: #71717a;
+  --color-zinc-600: #52525b;
+  --color-zinc-900: #18181b;
+  --color-zinc-950: #111113;
+
+  --color-lime-800: #3f6212;
+  --color-sky-700: #0369a1;
+  --color-violet-200: #ddd6fe;
+  --color-violet-700: #7c3aed;
+
+  /* Semantic roles (Color › Light). Components use these, not the palette, where a role exists. */
+  --color-page: var(--color-slate-50);
+  --color-surface: var(--color-white);
+  --color-hover: var(--color-zinc-100);
+  --color-line: var(--color-zinc-200);
+  --color-line-strong: var(--color-zinc-300);
+  --color-ink: var(--color-zinc-900);
+  --color-ink-muted: var(--color-zinc-600);
+  --color-ink-subtle: var(--color-zinc-500);
+  --color-brand: var(--color-ice-500);
+  --color-code-tag: var(--color-sky-700);
+  --color-code-attr: var(--color-violet-700);
+  --color-code-string: var(--color-lime-800);
+
+  --font-sans: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, monospace;
+  --font-display: "Schibsted Grotesk", var(--font-sans);
+
+  /* Text styles: size / line height / tracking / weight, as in the Site/* styles. */
+  --text-hero: 88px;
+  --text-hero--line-height: 92px;
+  --text-hero--letter-spacing: -0.02em;
+  --text-hero--font-weight: 600;
+  --text-statement: 64px;
+  --text-statement--line-height: 72px;
+  --text-statement--letter-spacing: -0.03em;
+  --text-statement--font-weight: 500;
+  --text-display: 56px;
+  --text-display--line-height: 64px;
+  --text-display--letter-spacing: -0.03em;
+  --text-display--font-weight: 500;
+  --text-card: 28px;
+  --text-card--line-height: 34px;
+  --text-card--letter-spacing: -0.015em;
+  --text-card--font-weight: 500;
+
+  --radius-tile: 14px;
+  --radius-panel: 20px;
+  --radius-card: 28px;
+
+  --shadow-float: 0 4px 16px rgb(8 51 77 / 0.08);
+  --shadow-page: 0 12px 28px rgb(8 51 77 / 0.18);
+  --shadow-chip: 0 8px 20px rgb(0 0 0 / 0.08);
+  --shadow-glow: 0 8px 32px rgb(125 212 252 / 0.35);
+
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  html {
+    background: var(--color-page);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    scroll-behavior: smooth;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-ice-500);
+    outline-offset: 3px;
+  }
+}
+
+/* Scroll-driven motion. Only where the browser supports it and the visitor hasn't asked for less
+   motion; everywhere else the content is simply there. */
+@utility reveal {
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      animation: reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 70%;
+    }
+  }
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0;
+    translate: 0 48px;
+  }
+}
+
+/* The page changes colour with the scroll. Each statement scene (HomeStatement) tints it
+   while its text holds the middle of the screen, and the footer tints it once more at the end.
+   The keyframes leave out 0 % and 100 %, so outside its range a tint lets the page colour
+   (or the tint before it) through: the colours hand over instead of jumping. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    html {
+      timeline-scope: --scene-1, --scene-2, --scene-3, --footer;
+      animation:
+        tint-violet linear,
+        tint-sky linear,
+        tint-navy linear,
+        tint-footer linear forwards;
+      animation-timeline: --scene-1, --scene-2, --scene-3, --footer;
+      animation-range:
+        entry 50% exit 50%,
+        entry 50% exit 50%,
+        entry 50% exit 50%,
+        entry 0% entry 100%;
+    }
+
+    .site-footer {
+      view-timeline-name: --footer;
+    }
+  }
+}
+
+@keyframes tint-violet {
+  25%,
+  75% {
+    background-color: var(--color-violet-200);
+  }
+}
+
+@keyframes tint-sky {
+  25%,
+  75% {
+    background-color: var(--color-ice-300);
+  }
+}
+
+@keyframes tint-navy {
+  25%,
+  75% {
+    background-color: var(--color-ice-950);
+  }
+}
+
+@keyframes tint-footer {
+  to {
+    background-color: var(--color-ice-100);
+  }
+}

@@ -39,6 +39,10 @@
           "correctness": { "noUnusedVariables": "off", "noUnusedImports": "off" }
         }
       }
+    },
+    {
+      "includes": ["site/app/pages/**", "site/app/layouts/**", "site/app/app.vue"],
+      "linter": { "rules": { "style": { "useVueMultiWordComponentNames": "off" } } }
     }
   ],
   "assist": { "actions": { "source": { "organizeImports": "on" } } }
