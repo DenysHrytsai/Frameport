@@ -2,8 +2,6 @@
 <script setup lang="ts">
 import { ArrowRight, Download } from 'lucide-vue-next'
 
-const REPO = 'https://github.com/DenysHrytsai/Frameport'
-
 const COLUMNS = [
   {
     title: 'Product',
@@ -24,8 +22,8 @@ const COLUMNS = [
   {
     title: 'Project',
     links: [
-      { label: 'GitHub', to: REPO },
-      { label: 'MIT license', to: `${REPO}/blob/main/LICENSE` },
+      { label: 'GitHub', to: REPO_URL },
+      { label: 'MIT license', to: `${REPO_URL}/blob/main/LICENSE` },
       { label: 'Privacy', to: '/privacy' },
     ],
   },
@@ -33,8 +31,8 @@ const COLUMNS = [
 </script>
 
 <template>
-  <footer class="site-footer px-10 pt-10">
-    <div class="flex gap-16 rounded-card border border-line bg-surface p-10">
+  <footer class="px-10 pt-10">
+    <div class="flex gap-16 rounded-card bg-surface p-10">
       <div class="flex w-[340px] shrink-0 flex-col gap-5">
         <AppLogo />
         <p class="text-ink-muted">
@@ -51,7 +49,7 @@ const COLUMNS = [
               <p class="text-ink-muted">Turn it into a Nuxt site in about a minute.</p>
               <p class="flex gap-1.5 text-ink-muted">
                 Found a design it can’t handle?
-                <NuxtLink :to="`${REPO}/issues`" target="_blank" class="group inline-flex items-center gap-1 font-medium text-ice-800">
+                <NuxtLink :to="`${REPO_URL}/issues`" target="_blank" class="group inline-flex items-center gap-1 font-medium text-ice-800">
                   Open an issue
                   <ArrowRight class="size-4 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true" />
                 </NuxtLink>
@@ -80,7 +78,7 @@ const COLUMNS = [
       </div>
     </div>
 
-    <div class="flex justify-between gap-6 pt-6 pb-8 text-sm text-ice-900">
+    <div class="footer-note flex justify-between gap-6 pt-6 pb-8 text-sm text-ice-900">
       <p>© 2026 Frameport</p>
       <p>Not affiliated with Figma or Nuxt.</p>
     </div>

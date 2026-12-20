@@ -1,12 +1,25 @@
 <!-- The mark, the sections and Install. The header stays on top while scrolling, with no
      background of its own, and moves up a little once the page moves; the mark then gets its
      white circle. The wordmark is not part of it: it sits in the layout and scrolls away. -->
+<script setup lang="ts">
+const route = useRoute()
+
+// On the home page the link goes nowhere new, so the router does nothing: scroll up instead.
+// From any other page it opens home, which starts at the top anyway.
+function toTop() {
+  if (route.path !== '/') return
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
+  scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' })
+}
+</script>
+
 <template>
-  <header class="site-header sticky top-0 z-50 grid grid-cols-[1fr_auto_1fr] items-center px-10 pt-8 pb-[22px]">
+  <header class="site-header sticky top-0 z-50 grid grid-cols-[1fr_auto_1fr] items-center px-10 pt-8 pb-10">
     <NuxtLink
       to="/"
       aria-label="Frameport home"
-      class="logo-circle flex size-[50px] items-center justify-center justify-self-start rounded-full border border-line bg-surface text-ice-500 shadow-float"
+      @click="toTop"
+      class="logo-circle flex size-[52px] items-center justify-center justify-self-start rounded-full bg-surface text-ice-500"
     >
       <LogoMark class="size-7" />
     </NuxtLink>
@@ -37,8 +50,6 @@
 @keyframes circle-in {
   from {
     background-color: transparent;
-    border-color: transparent;
-    box-shadow: none;
   }
 }
 

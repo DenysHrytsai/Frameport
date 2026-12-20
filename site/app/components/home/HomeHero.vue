@@ -5,9 +5,9 @@ import { Download } from 'lucide-vue-next'
 </script>
 
 <template>
-  <section class="hero px-10">
+  <section class="hero relative z-10 px-10">
     <div
-      class="hero-card relative isolate flex h-[min(780px,calc(100svh-128px))] min-h-[560px] items-center justify-center overflow-hidden rounded-card bg-[radial-gradient(circle_at_center,#171f26,#0d0d0f)]"
+      class="hero-card relative isolate flex h-[min(780px,calc(100svh-148px))] min-h-[560px] items-center justify-center overflow-hidden rounded-card bg-[radial-gradient(circle_at_center,#171f26,#0d0d0f)]"
     >
       <img src="/video/hero-bg-poster.webp" alt="" class="absolute inset-0 -z-10 size-full object-cover" />
       <video

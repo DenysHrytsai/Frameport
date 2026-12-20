@@ -1,7 +1,10 @@
-<!-- A big two-line statement as a scroll scene: the section is two screens tall, the text
-     rises to the middle of the screen and stays there while the page behind it takes the
-     scene's colour (see main.css), then the text fades out and the colour goes back.
-     The second line holds a small tilted tile (slot "tile"); actions go in the default slot. -->
+<!-- A big two-line statement as a scroll scene. The scene starts under the end of the section
+     before it (which sits above it), so its text waits in the middle of the screen hidden behind
+     that section. As the section scrolls away the text appears where it stands (fades in, grows
+     from 95 %) while the page behind takes the scene's colour (see main.css); it holds for about
+     half a screen, then scrolls up with what comes next. It never fades out, and the colour
+     stays until the next scene. The second line holds a small tilted tile (slot "tile"); actions
+     go in the default slot. -->
 <script setup lang="ts">
 defineProps<{
   first: string
@@ -39,58 +42,50 @@ defineProps<{
 
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
+    /* A screen for the pinned stage + 50svh of scroll to play it; it starts 50svh under the section before it. */
     .scene {
-      height: 200svh;
+      position: relative;
+      height: 150svh;
+      margin-top: -50svh;
       padding-block: 0;
       view-timeline-name: var(--scene);
     }
 
+    /* "contain" starts when the scene's top reaches the top of the screen, i.e. when the stage
+       pins; the text comes in over the first 40 % of the hold. */
     .scene-stage {
       position: sticky;
       top: 0;
       height: 100svh;
-      animation: stage linear both;
+      animation: stage-in linear both;
       animation-timeline: var(--scene);
-      animation-range: entry 50% contain 100%;
+      animation-range: contain 0% contain 40%;
     }
 
     .dark .scene-ink,
     .dark :slotted(.scene-caption) {
-      animation: ink-light linear;
+      animation: ink-light linear forwards;
       animation-timeline: var(--scene);
-      animation-range: entry 50% exit 50%;
+      animation-range: contain 0% contain 40%;
     }
 
     .statement-tile {
       animation: tile-in linear both;
       animation-timeline: var(--scene);
-      animation-range: entry 60% entry 100%;
+      animation-range: contain 10% contain 45%;
     }
   }
 }
 
-/* entry 50 → 100 % is the first third: rise in; contain 60 → 100 % is the last quarter: fade out. */
-@keyframes stage {
-  0% {
+@keyframes stage-in {
+  from {
     opacity: 0;
-    translate: 0 64px;
-  }
-  33%,
-  73% {
-    opacity: 1;
-    translate: 0 0;
-    scale: 1;
-  }
-  100% {
-    opacity: 0;
-    translate: 0 -48px;
-    scale: 0.96;
+    scale: 0.95;
   }
 }
 
 @keyframes ink-light {
-  25%,
-  75% {
+  to {
     color: var(--color-ice-50);
   }
 }

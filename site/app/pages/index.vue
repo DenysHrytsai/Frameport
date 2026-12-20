@@ -46,7 +46,7 @@ const ZIP = [
     <template #tile><StatementTile tone="ice-300" :tilt="-4" /></template>
     <div class="mt-[29px] flex gap-3">
       <UiButton to="/sign-in" variant="brand" size="lg" :icon="Download">Install for Figma</UiButton>
-      <UiButton to="https://github.com/DenysHrytsai/Frameport" variant="surface" size="lg" :icon="Github">Source on GitHub</UiButton>
+      <UiButton :to="REPO_URL" variant="surface" size="lg" :icon="Github">Source on GitHub</UiButton>
     </div>
     <p class="scene-caption text-sm text-ice-800">Free · MIT · Runs in Figma on your computer</p>
   </HomeStatement>

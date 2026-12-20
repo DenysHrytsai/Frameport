@@ -6,24 +6,23 @@ import { NuxtLink } from '#components'
 const props = withDefaults(
   defineProps<{
     to?: string
-    variant?: 'solid' | 'soft' | 'surface' | 'brand' | 'hero'
+    variant?: 'solid' | 'surface' | 'brand' | 'hero'
     size?: 'sm' | 'md' | 'lg'
     icon?: Component
     trailingIcon?: Component
   }>(),
-  { variant: 'soft', size: 'md' },
+  { variant: 'surface', size: 'md' },
 )
 
 const VARIANTS = {
-  solid: 'bg-ice-800 text-ice-50 hover:bg-ice-700',
-  soft: 'bg-ice-100 text-ice-800 hover:bg-ice-200',
-  surface: 'bg-surface text-ice-800 hover:bg-ice-50',
-  brand: 'bg-brand text-ink hover:bg-ice-400',
-  hero: 'bg-ice-100 text-ice-900 hover:bg-white',
+  solid: 'bg-ice-950 text-ice-50 hover:bg-ice-900',
+  surface: 'bg-surface text-ice-950 hover:bg-ice-50',
+  brand: 'bg-ice-300 text-ink hover:bg-ice-400',
+  hero: 'border-2 border-white text-white hover:bg-white/10',
 }
 const SIZES = {
-  sm: 'h-12 px-6 text-base gap-2',
-  md: 'h-12 pl-5 pr-[18px] text-lg gap-2',
+  sm: 'h-[52px] px-6 text-base gap-2',
+  md: 'h-[52px] pl-5 pr-[18px] text-lg gap-2',
   lg: 'h-16 pl-7 pr-8 text-lg gap-3',
 }
 const external = computed(() => props.to && /^https?:/.test(props.to))
