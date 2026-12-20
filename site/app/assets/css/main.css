@@ -33,6 +33,7 @@
   --color-sky-700: #0369a1;
   --color-violet-200: #ddd6fe;
   --color-violet-700: #7c3aed;
+  --color-red-600: #dc2626;
 
   /* Semantic roles (Color › Light). Components use these, not the palette, where a role exists. */
   --color-page: var(--color-slate-50);
@@ -44,6 +45,7 @@
   --color-ink-muted: var(--color-zinc-600);
   --color-ink-subtle: var(--color-zinc-500);
   --color-brand: var(--color-ice-500);
+  --color-danger: var(--color-red-600);
   --color-code-tag: var(--color-sky-700);
   --color-code-attr: var(--color-violet-700);
   --color-code-string: var(--color-lime-800);
@@ -74,6 +76,8 @@
   --radius-panel: 20px;
   --radius-card: 28px;
 
+  --shadow-card: 0 4px 8px rgb(8 51 77 / 0.08);
+  --shadow-menu: 0 16px 40px rgb(8 51 77 / 0.14);
   --shadow-page: 0 12px 28px rgb(8 51 77 / 0.18);
   --shadow-chip: 0 8px 20px rgb(0 0 0 / 0.08);
   --shadow-glow: 0 8px 32px rgb(125 212 252 / 0.35);
@@ -88,6 +92,11 @@
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     scroll-behavior: smooth;
+  }
+
+  /* Tailwind v4 leaves buttons with the arrow cursor; every button here is clickable. */
+  button:not(:disabled) {
+    cursor: pointer;
   }
 
   @media (prefers-reduced-motion: reduce) {

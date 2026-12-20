@@ -1,0 +1,9 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="12" height="18" viewBox="0 0 12 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Figma mark">
+<path id="Rectangle" d="M0 3C0 1.34315 1.34315 0 3 0H6V6H3C1.34315 6 0 4.65685 0 3V3Z" fill="#F24E1E"/>
+<path id="Rectangle_2" d="M6 0H9C10.6569 0 12 1.34315 12 3V3C12 4.65685 10.6569 6 9 6H6V0Z" fill="#FF7262"/>
+<path id="Rectangle_3" d="M0 9C0 7.34315 1.34315 6 3 6H6V12H3C1.34315 12 0 10.6569 0 9V9Z" fill="#A259FF"/>
+<circle id="Ellipse" cx="9" cy="9" r="3" fill="#1ABCFE"/>
+<path id="Rectangle_4" d="M0 15C0 13.3431 1.34315 12 3 12H6V15C6 16.6569 4.65685 18 3 18V18C1.34315 18 0 16.6569 0 15V15Z" fill="#0ACF83"/>
+</g>
+</svg>

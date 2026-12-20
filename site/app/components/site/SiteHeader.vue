@@ -3,6 +3,7 @@
      white circle. The wordmark is not part of it: it sits in the layout and scrolls away. -->
 <script setup lang="ts">
 const route = useRoute()
+const { loggedIn } = useUserSession()
 
 // On the home page the link goes nowhere new, so the router does nothing: scroll up instead.
 // From any other page it opens home, which starts at the top anyway.
@@ -24,8 +25,11 @@ function toTop() {
       <LogoMark class="size-7" />
     </NuxtLink>
     <SiteNav />
-    <!-- Install goes through Sign in: the plugin needs an account to save projects. -->
-    <UiButton to="/sign-in" variant="brand" size="sm" class="justify-self-end">Install</UiButton>
+    <div class="flex items-center gap-3 justify-self-end">
+      <!-- Install goes through Sign in first: the plugin needs an account to save projects. -->
+      <UiButton :to="loggedIn ? PLUGIN_URL : '/sign-in'" variant="brand" size="sm">Install</UiButton>
+      <AccountMenu />
+    </div>
   </header>
 </template>
 

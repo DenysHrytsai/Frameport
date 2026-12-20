@@ -1,0 +1,18 @@
+import type { H3Event } from 'h3'
+import type { RequestEvent } from 'nuxt/server'
+import type { User } from '#auth-utils'
+
+// The nuxt-auth-utils providers hand over Nuxt's RequestEvent while its session helpers are typed
+// for h3's H3Event; on this server both are the same object, so either is accepted here.
+type AnyEvent = H3Event | RequestEvent
+
+// Every provider ends here: keep the person in the session and show them they are in.
+export async function finishSignIn(event: AnyEvent, user: User) {
+  await setUserSession(event as H3Event, { user })
+  return sendRedirect(event as H3Event, '/signed-in')
+}
+
+export function failSignIn(event: AnyEvent, error: unknown) {
+  console.error('Sign in failed:', error)
+  return sendRedirect(event as H3Event, '/sign-in?error=1')
+}

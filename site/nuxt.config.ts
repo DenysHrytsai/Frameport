@@ -2,7 +2,9 @@ import tailwindcss from '@tailwindcss/vite'
 
 export default defineNuxtConfig({
   compatibilityDate: '2026-12-01',
-  modules: ['@nuxt/fonts'],
+  modules: ['@nuxt/fonts', 'nuxt-auth-utils'],
+  // Filled from NUXT_OAUTH_FIGMA_* (see .env.example); nuxt-auth-utils has no Figma provider of its own.
+  runtimeConfig: { oauth: { figma: { clientId: '', clientSecret: '' } } },
   // Components are named after their file only (components/home/HomeHero.vue → HomeHero).
   components: [{ path: '~/components', pathPrefix: false }],
   css: ['~/assets/css/main.css'],
