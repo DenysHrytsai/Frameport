@@ -15,6 +15,13 @@
       "when": 1797813133586,
       "tag": "0001_low_bromley",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797813963470,
+      "tag": "0002_exotic_hex",
+      "breakpoints": true
     }
   ]
 }

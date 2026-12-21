@@ -13,7 +13,7 @@ export async function readId(event: H3Event) {
 
 // The signed-in person's project, or 404 for a project of someone else.
 export async function requireProject(event: H3Event) {
-  const { user } = await requireUserSession(event)
+  const user = await requireUser(event)
   const id = await readId(event)
   const [project] = await useDb()
     .select()
@@ -25,7 +25,7 @@ export async function requireProject(event: H3Event) {
 
 // One file of the signed-in person's version (the zip or the thumb), with its project's name.
 export async function requireVersion(event: H3Event, file: 'zip' | 'thumb') {
-  const { user } = await requireUserSession(event)
+  const user = await requireUser(event)
   const id = await readId(event)
   const [row] = await useDb()
     .select({ data: tables.versions[file], number: tables.versions.number, name: tables.projects.name })

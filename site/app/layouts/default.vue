@@ -6,6 +6,7 @@
     <main class="flex-1">
       <slot />
     </main>
-    <SiteFooter />
+    <!-- My projects is a workspace: no install pitch under it. -->
+    <SiteFooter v-if="!$route.path.startsWith('/projects')" />
   </div>
 </template>

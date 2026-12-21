@@ -7,7 +7,11 @@ import { Github, Lock } from 'lucide-vue-next'
 definePageMeta({ layout: 'auth' })
 useSeoMeta({ title: 'Sign in — Frameport' })
 
-const failed = useRoute().query.error !== undefined
+const route = useRoute()
+const failed = route.query.error !== undefined
+// Where to go after signing in: kept in a cookie, because the provider's round trip drops the query.
+const next = safeNext(route.query.next)
+if (next) useCookie('next', { maxAge: 600, sameSite: 'lax' }).value = next
 const BUTTON = 'flex h-12 items-center justify-center gap-2.5 rounded-full px-5 transition-colors duration-200'
 const OUTLINED = `${BUTTON} border border-line bg-surface text-ice-800 hover:bg-ice-50`
 </script>

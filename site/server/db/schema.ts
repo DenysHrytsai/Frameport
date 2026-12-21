@@ -16,6 +16,16 @@ export const users = pgTable('users', {
   signedInAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
 })
 
+// The Figma plugin's sign-in: a long random token the plugin sends as "Authorization: Bearer".
+// Only its SHA-256 is kept, so a leaked database gives no working tokens.
+export const tokens = pgTable('tokens', {
+  hash: text().primaryKey(),
+  userId: text()
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  createdAt: createdAt(),
+})
+
 // A project is the export name: saving under the same name again adds a version.
 export const projects = pgTable(
   'projects',

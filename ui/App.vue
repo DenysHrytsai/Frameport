@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { BookOpen, Code, Download, Eye, Layers, SlidersHorizontal, TriangleAlert } from 'lucide-vue-next'
+import { BookOpen, CloudUpload, Code, Download, Eye, Layers, SlidersHorizontal, TriangleAlert } from 'lucide-vue-next'
 import { computed, ref, shallowRef, watch } from 'vue'
 import type { Issue } from '../src/core/lint.ts'
-import type { ProjectView, SelectedLayer } from '../src/core/messages.ts'
+import type { Account, ProjectView, SelectedLayer } from '../src/core/messages.ts'
 import ExportSheet from './components/ExportSheet.vue'
 import IconButton from './components/IconButton.vue'
 import InspectView from './components/InspectView.vue'
@@ -12,9 +12,11 @@ import PreviewView from './components/PreviewView.vue'
 import ResizeHandles from './components/ResizeHandles.vue'
 import SettingsView from './components/SettingsView.vue'
 import UiButton from './components/UiButton.vue'
+import UiToggle from './components/UiToggle.vue'
 import WelcomeView from './components/WelcomeView.vue'
 import { download, onMessage, send, zip } from './plugin.ts'
 import { compileProject, type PreviewPayload } from './preview/compile.ts'
+import { SignedOut, save, signIn, signOut } from './site.ts'
 
 const DOCS_URL = 'https://github.com/DenysHrytsai/Frameport/blob/main/docs/notation.md'
 
@@ -48,6 +50,34 @@ watch(components, (text) => {
   savedComponents = text
   send({ type: 'components', text })
 })
+// The site account exports are saved to (kept by the main thread in clientStorage).
+const account = ref<Account | null>(null)
+const signing = ref<AbortController | null>(null)
+function setAccount(a: Account | null) {
+  account.value = a
+  send({ type: 'account', account: a && { ...a } }) // a plain copy: a Vue proxy can't be posted
+}
+// Turning Save to My projects on without an account signs in first.
+const saving = computed({
+  get: () => account.value?.save ?? false,
+  set: (on: boolean) => {
+    if (account.value) setAccount({ ...account.value, save: on })
+    else if (on) void startSignIn()
+  },
+})
+async function startSignIn() {
+  const controller = new AbortController()
+  signing.value = controller
+  const result = await signIn(controller.signal)
+  signing.value = null
+  if (result) setAccount({ ...result, save: true })
+  else if (!controller.signal.aborted) setStatus('Sign in didn’t finish. Turn Save to My projects on to try again.', true)
+}
+async function logOut() {
+  if (account.value) await signOut(account.value.token)
+  setAccount(null)
+}
+
 const mapped = computed(() => components.value.split('\n').filter((l) => l.includes('=')).length)
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
@@ -76,7 +106,7 @@ function exportProject() {
   exporting.value = true
   setStatus('')
   progress.value = 'Reading the design…'
-  send({ type: 'export', name: name.value.trim() || undefined, selection: selectionOnly.value, bench: bench.value })
+  send({ type: 'export', name: name.value.trim() || undefined, selection: selectionOnly.value, bench: bench.value, save: saving.value })
 }
 
 function openPreview(r?: string) {
@@ -140,6 +170,9 @@ onMessage(async (msg) => {
     case 'thumb':
       thumbs.value = { ...thumbs.value, [msg.id]: URL.createObjectURL(new Blob([msg.png as BlobPart], { type: 'image/png' })) }
       return
+    case 'account':
+      account.value = msg.account
+      return
     case 'settings':
       savedComponents = msg.components
       components.value = msg.components
@@ -152,8 +185,21 @@ onMessage(async (msg) => {
     case 'files':
       try {
         progress.value = 'Zipping…'
-        download(await zip(msg.files), `${msg.name}.zip`)
-        setStatus(msg.warnings ? `Exported ${msg.name}.zip · ${msg.warnings} warnings inside` : `Exported ${msg.name}.zip`)
+        const blob = await zip(msg.files)
+        download(blob, `${msg.name}.zip`)
+        let done = msg.warnings ? `Exported ${msg.name}.zip · ${msg.warnings} warnings inside` : `Exported ${msg.name}.zip`
+        if (msg.save && account.value) {
+          progress.value = 'Saving to My projects…'
+          try {
+            const { number } = await save(account.value.token, msg.name, blob, msg.save.meta, msg.save.thumb)
+            done += ` · saved to My projects as v${number}`
+          } catch (e) {
+            if (e instanceof SignedOut) setAccount(null)
+            const why = e instanceof SignedOut ? 'sign in again' : e instanceof Error ? e.message : String(e)
+            return setStatus(`${done}, but not saved to My projects: ${why}`, true)
+          }
+        }
+        setStatus(done)
       } catch (e) {
         setStatus(`Couldn't save the zip: ${e instanceof Error ? e.message : String(e)}`, true)
       } finally {
@@ -224,7 +270,14 @@ const TABS = computed(() => [
     </nav>
 
     <main class="min-h-0 flex-1" :class="view === 'preview' ? 'flex flex-col' : 'overflow-y-auto'">
-      <SettingsView v-if="view === 'settings'" v-model:components="components" @dump="dump" @close="view = 'tabs'" />
+      <SettingsView
+        v-if="view === 'settings'"
+        v-model:components="components"
+        :account="account?.name ?? null"
+        @dump="dump"
+        @sign-out="logOut"
+        @close="view = 'tabs'"
+      />
       <WelcomeView v-else-if="!project" :error="checkError" :checking="checking" :docs="DOCS_URL" @check="check" />
       <PreviewView v-else-if="view === 'preview'" v-model:route="route" :project="project" :preview="preview" :progress="previewing ? progress : status" />
       <PagesView
@@ -251,7 +304,19 @@ const TABS = computed(() => [
       <IssuesView v-else :issues="issues" :checking="checking" :error="checkError" @focus="focus" @check="check" />
     </main>
 
-    <footer v-if="project" class="flex shrink-0 gap-2.5 border-t border-line bg-subtle px-4 pt-3 pb-4">
+    <footer v-if="project" class="flex shrink-0 flex-col gap-3 border-t border-line bg-subtle px-4 pt-3 pb-4">
+      <div class="flex items-center gap-2 text-small font-medium text-fg-secondary">
+        <CloudUpload class="size-4 shrink-0" aria-hidden="true" />
+        <template v-if="signing">
+          <span class="flex-1">Finish signing in in the browser…</span>
+          <button type="button" class="cursor-pointer text-fg-brand hover:underline" @click="signing.abort()">Cancel</button>
+        </template>
+        <template v-else>
+          <span class="flex-1">Save to My projects</span>
+          <UiToggle v-model="saving" label="Save to My projects" />
+        </template>
+      </div>
+      <div class="flex gap-2.5">
       <UiButton v-if="view === 'preview'" variant="secondary" size="site" class="flex-1" @click="view = 'tabs'">
         <Code aria-hidden="true" />
         Back to code
@@ -264,6 +329,7 @@ const TABS = computed(() => [
         <Download aria-hidden="true" />
         Export code
       </UiButton>
+      </div>
     </footer>
 
     <ExportSheet

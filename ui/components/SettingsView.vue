@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { ArrowLeft, FileJson } from 'lucide-vue-next'
+import { ArrowLeft, FileJson, LogOut } from 'lucide-vue-next'
 import IconButton from './IconButton.vue'
 import UiButton from './UiButton.vue'
 
-defineEmits<{ dump: []; close: [] }>()
+defineProps<{ account: string | null }>() // the site account's name, when signed in
+defineEmits<{ dump: []; close: []; signOut: [] }>()
 const components = defineModel<string>('components', { required: true })
 </script>
 
@@ -26,6 +27,18 @@ const components = defineModel<string>('components', { required: true })
       />
       <span class="text-small text-fg-tertiary">One per line: Figma component = component. Saved in this file for the whole team.</span>
     </label>
+
+    <div class="flex flex-col gap-1.5">
+      <span class="text-small font-medium text-fg-secondary">Frameport account</span>
+      <div v-if="account" class="flex items-center gap-3">
+        <UiButton variant="secondary" @click="$emit('signOut')">
+          <LogOut aria-hidden="true" />
+          Sign out
+        </UiButton>
+        <span class="text-small text-fg-tertiary">Signed in as {{ account }}. Exports with Save to My projects on go there.</span>
+      </div>
+      <span v-else class="text-small text-fg-tertiary">Not signed in. Turn on Save to My projects under the pages to sign in.</span>
+    </div>
 
     <div class="flex flex-col gap-1.5">
       <span class="text-small font-medium text-fg-secondary">Developer</span>

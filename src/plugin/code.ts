@@ -1,8 +1,8 @@
 import { generateProject, pageFile, parseComponentMap, usedPages } from '../core/generate/index.ts'
 import { describeLayer, indexLayers, type LayerIndex } from '../core/inspect.ts'
-import type { IRDocument, IRPage } from '../core/ir.ts'
+import type { IRDocument, IRPage, IRWarning, WarningCategory } from '../core/ir.ts'
 import { type Issue, lint } from '../core/lint.ts'
-import type { CodeToUi, PageView, ProjectView, UiToCode } from '../core/messages.ts'
+import type { Account, CodeToUi, PageView, ProjectView, SaveMeta, UiToCode } from '../core/messages.ts'
 import { slugify } from '../core/slug.ts'
 import { fetchAssets, previewPaths } from './assets.ts'
 import { dumpSelection } from './dump.ts'
@@ -46,11 +46,34 @@ async function build(selection: boolean, name: string) {
   return { doc, assets: assets.files, ...generateProject(doc, assets.paths, name, ownComponents()) }
 }
 
-async function exportProject({ name: given, selection = false, bench = false }: Extract<UiToCode, { type: 'export' }>) {
+async function exportProject({ name: given, selection = false, bench = false, save = false }: Extract<UiToCode, { type: 'export' }>) {
   const name = slugify(given ?? '') || defaultName()
   const { doc, files, assets, warnings } = await build(selection, name)
   const shots = bench ? await benchShots(doc.pages) : {}
-  send({ type: 'files', name, files: { ...files, ...assets, ...shots }, warnings: warnings.length })
+  const saved = save ? { meta: saveMeta(doc, warnings), thumb: await homeShot(doc.pages) } : undefined
+  send({ type: 'files', name, files: { ...files, ...assets, ...shots }, warnings: warnings.length, save: saved })
+}
+
+const GROUPS: Record<WarningCategory, string> = { notation: 'Notation', prototype: 'Prototype', pages: 'Pages', unsupported: 'Unsupported' }
+
+// The page list, overlays and warnings for My projects, so the site needn't unpack the zip.
+function saveMeta(doc: IRDocument, warnings: IRWarning[]): SaveMeta {
+  const pages = new Map(doc.pages.map((p) => [p.route, { name: p.title, route: p.route }]))
+  return {
+    file: figma.root.name,
+    pages: [...pages.values()],
+    overlays: (doc.overlays ?? []).map((o) => o.root.name),
+    warnings: warnings.map((w) => ({ group: GROUPS[w.category ?? 'unsupported'], message: w.message, layer: w.nodeName })),
+  }
+}
+
+// The project card's picture: the home page (else the first), its widest frame, 672 px wide (2x the card).
+async function homeShot(pages: IRPage[]) {
+  const home = pages.filter((p) => p.route === '/')
+  const page = [...(home.length ? home : pages)].sort((a, b) => b.root.width - a.root.width)[0]
+  const frame = page && (await figma.getNodeByIdAsync(page.id))
+  if (!frame || !('exportAsync' in frame)) return undefined
+  return frame.exportAsync({ format: 'PNG', constraint: { type: 'WIDTH', value: 672 } }).catch(() => undefined)
 }
 
 async function preview() {
@@ -200,6 +223,9 @@ async function start() {
         const size = clampSize(msg)
         figma.ui.resize(size.width, size.height)
         if (msg.save) await figma.clientStorage.setAsync('size', size)
+      } else if (msg.type === 'account') {
+        if (msg.account) await figma.clientStorage.setAsync('account', msg.account)
+        else await figma.clientStorage.deleteAsync('account')
       }
     } catch (e) {
       send({ type: 'error', message: message(e) })
@@ -207,6 +233,7 @@ async function start() {
   }
 
   send({ type: 'settings', components: figma.root.getPluginData('components') })
+  send({ type: 'account', account: ((await figma.clientStorage.getAsync('account')) as Account | undefined) ?? null })
   figma.on('selectionchange', sendSelection)
   figma.on('currentpagechange', () => void check())
   await check()

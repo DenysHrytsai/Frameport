@@ -42,7 +42,10 @@ function toTop() {
       animation-range: 0 120px;
     }
 
+    /* Transparent until the page scrolls: a page too short to scroll has no timeline, so the
+       animation does nothing and this is what shows. */
     .logo-circle {
+      background-color: transparent;
       animation: circle-in linear both;
       animation-timeline: scroll(root);
       animation-range: 0 120px;
@@ -52,8 +55,8 @@ function toTop() {
 
 /* The circle starts invisible: at the top the mark stands next to the wordmark, as in the logo. */
 @keyframes circle-in {
-  from {
-    background-color: transparent;
+  to {
+    background-color: var(--color-surface);
   }
 }
 

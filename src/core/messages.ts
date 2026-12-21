@@ -6,13 +6,30 @@ import type { Issue } from './lint.ts'
 
 export type UiToCode =
   // name: the project (package.json, zip); selection: only the selected frames; bench: also PNGs of the frames
-  | { type: 'export'; name?: string; selection?: boolean; bench?: boolean }
+  // save: also what My projects on the site needs (meta, thumb)
+  | { type: 'export'; name?: string; selection?: boolean; bench?: boolean; save?: boolean }
   | { type: 'dump' }
   | { type: 'preview' } // the project with its images, for the site preview
   | { type: 'check' } // re-run the page checks
   | { type: 'focus'; nodeId: string } // select a layer and zoom to it
   | { type: 'components'; text: string } // the team's components, "Figma name = Component" per line
   | { type: 'resize'; width: number; height: number; save?: boolean } // save: the drag ended
+  | { type: 'account'; account: Account | null } // keep (or forget, on sign out) the site account
+
+// The Frameport site account the plugin saves exports to; save: the Save to My projects switch.
+export interface Account {
+  token: string
+  name: string
+  save: boolean
+}
+
+// What the site's My projects keeps with each saved export (site/shared/utils/project.ts checks it).
+export interface SaveMeta {
+  file: string
+  pages: { name: string; route: string }[]
+  overlays: string[]
+  warnings: { group: string; message: string; layer: string }[]
+}
 
 // One route of the project and the frames merged into it, widest first.
 export interface PageView {
@@ -50,7 +67,13 @@ export interface SelectedLayer {
 
 export type CodeToUi =
   | { type: 'progress'; message: string }
-  | { type: 'files'; name: string; files: Record<string, string | Uint8Array>; warnings: number }
+  | {
+      type: 'files'
+      name: string
+      files: Record<string, string | Uint8Array>
+      warnings: number
+      save?: { meta: SaveMeta; thumb?: Uint8Array } // when the export asked for it
+    }
   | { type: 'dump'; json: string }
   | { type: 'error'; message: string }
   | { type: 'check'; issues: Issue[]; project: ProjectView | null; error?: string }
@@ -58,3 +81,4 @@ export type CodeToUi =
   | { type: 'preview'; files: Record<string, string>; assets: Record<string, Uint8Array | string> } // assets: public/…
   | { type: 'selection'; count: number; layer: SelectedLayer | null }
   | { type: 'settings'; components: string } // saved in the file, on start
+  | { type: 'account'; account: Account | null } // kept on this computer, on start

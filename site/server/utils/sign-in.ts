@@ -15,7 +15,10 @@ export async function finishSignIn(event: AnyEvent, user: User) {
     .values(user)
     .onConflictDoUpdate({ target: tables.users.id, set: { name, email, avatar, signedInAt: new Date() } })
   await setUserSession(event as H3Event, { user })
-  return sendRedirect(event as H3Event, '/signed-in')
+  // Back to the page that asked for the sign in (the plugin's Connect page), else the welcome.
+  const next = getCookie(event as H3Event, 'next')
+  deleteCookie(event as H3Event, 'next')
+  return sendRedirect(event as H3Event, safeNext(next) ?? '/signed-in')
 }
 
 export function failSignIn(event: AnyEvent, error: unknown) {

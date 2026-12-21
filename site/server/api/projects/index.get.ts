@@ -2,7 +2,7 @@ import { desc, eq, getTableColumns, sql } from 'drizzle-orm'
 
 // My projects: newest first, each with its latest version's summary.
 export default defineEventHandler(async (event) => {
-  const { user } = await requireUserSession(event)
+  const user = await requireUser(event)
   const db = useDb()
   const { zip: _zip, thumb: _thumb, ...version } = getTableColumns(tables.versions)
   const columns = { ...version, hasThumb: sql<boolean>`${tables.versions.thumb} is not null` }

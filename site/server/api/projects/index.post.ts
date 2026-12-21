@@ -20,7 +20,7 @@ const fieldsSchema = z.object({
 // An export from the plugin: multipart with name, meta (JSON), zip and an optional thumb (PNG). Saving under a name the
 // person already has adds the next version of that project.
 export default defineEventHandler(async (event) => {
-  const { user } = await requireUserSession(event)
+  const user = await requireUser(event)
   const parts = (await readMultipartFormData(event)) ?? []
   const field = (name: string) => parts.find((p) => p.name === name)
   const fields = fieldsSchema.safeParse({ name: field('name')?.data.toString(), meta: field('meta')?.data.toString() })
