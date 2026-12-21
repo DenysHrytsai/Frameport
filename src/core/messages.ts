@@ -20,6 +20,7 @@ export type UiToCode =
 export interface Account {
   token: string
   name: string
+  provider: string // figma, github or google: the account it was signed in with
   save: boolean
 }
 

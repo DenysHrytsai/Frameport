@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ChevronRight, CircleCheck, Download, Gauge, Layers, Package, Target, TriangleAlert, X } from 'lucide-vue-next'
+import { ChevronRight, CircleCheck, CloudUpload, Download, Gauge, Layers, Package, Target, TriangleAlert, X } from 'lucide-vue-next'
 import { onMounted, ref } from 'vue'
 import IconButton from './IconButton.vue'
 import UiBadge from './UiBadge.vue'
@@ -15,11 +15,13 @@ defineProps<{
   status: string
   failed: boolean
   mapped: number
+  account: string | null // "Signed in with GitHub"
 }>()
 defineEmits<{ export: []; close: []; components: [] }>()
 const name = defineModel<string>('name', { required: true })
 const selection = defineModel<boolean>('selection', { required: true })
 const bench = defineModel<boolean>('bench', { required: true })
+const save = defineModel<boolean>('save', { required: true })
 
 // A native modal: Esc (cancel), focus trap and the scrim come with it. Closing is unmounting.
 const dialog = ref<HTMLDialogElement>()
@@ -69,6 +71,16 @@ onMounted(() => dialog.value?.showModal())
             <span class="text-small text-fg-tertiary">Adds bench/ with screenshots to compare with Figma.</span>
           </span>
           <UiToggle v-model="bench" label="Bench report" />
+        </div>
+        <div class="flex items-center gap-2.5 py-3">
+          <CloudUpload class="size-4 shrink-0 text-fg-secondary" aria-hidden="true" />
+          <span class="flex min-w-0 flex-1 flex-col">
+            <span class="font-medium">Save to My projects</span>
+            <span class="text-small text-fg-tertiary">{{
+              save ? `${account} · opens on the website` : 'Off: the zip stays on this computer only.'
+            }}</span>
+          </span>
+          <UiToggle v-model="save" label="Save to My projects" />
         </div>
       </div>
 

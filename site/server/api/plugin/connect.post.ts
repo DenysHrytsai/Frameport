@@ -13,6 +13,11 @@ export default defineEventHandler(async (event) => {
     .insert(tables.tokens)
     .values({ hash: hashToken(token), userId: user.id })
   // ponytail: in-memory, one server; a shared store (Redis) if the site runs on several.
-  await useStorage().setItem(`plugin-login:${key}`, { token, name: user.name, expires: Date.now() + LOGIN_TTL })
+  await useStorage().setItem(`plugin-login:${key}`, {
+    token,
+    name: user.name,
+    provider: user.id.split(':')[0],
+    expires: Date.now() + LOGIN_TTL,
+  })
   setResponseStatus(event, 204)
 })

@@ -1,7 +1,7 @@
 # First export
 
-1. Open the Figma page with your frames and run Frameport.
-   The panel checks the page and shows **N pages · M overlays · K issues**.
+1. Open the Figma page with your frames and run Frameport (sign in the first time, see
+   [Install](install.md)). The panel checks the page and shows **N pages · M overlays · K issues**.
 2. **Pages** lists what becomes a page and its route; overlays are listed apart.
    Click a page to see it in **Preview**, the site as it will run.
 3. Look through **Issues**. Errors stop nothing, but each one is a place where the site will

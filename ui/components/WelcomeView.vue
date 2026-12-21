@@ -44,7 +44,7 @@ const STEPS = [
     <p v-if="error && !checking" class="text-small text-fg-secondary">{{ error }}</p>
     <p class="flex gap-2 text-small text-fg-tertiary">
       <Lock class="size-4 shrink-0" aria-hidden="true" />
-      Your design stays on this computer: the export is a zip file, nothing is uploaded.
+      Your design stays on this computer unless you turn on Save to My projects.
     </p>
   </section>
 </template>

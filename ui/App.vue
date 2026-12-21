@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { BookOpen, CloudUpload, Code, Download, Eye, Layers, SlidersHorizontal, TriangleAlert } from 'lucide-vue-next'
+import { BookOpen, ChevronDown, Code, Download, Eye, Layers, SlidersHorizontal, TriangleAlert } from 'lucide-vue-next'
 import { computed, ref, shallowRef, watch } from 'vue'
 import type { Issue } from '../src/core/lint.ts'
 import type { Account, ProjectView, SelectedLayer } from '../src/core/messages.ts'
@@ -11,12 +11,12 @@ import PagesView from './components/PagesView.vue'
 import PreviewView from './components/PreviewView.vue'
 import ResizeHandles from './components/ResizeHandles.vue'
 import SettingsView from './components/SettingsView.vue'
+import SignInView from './components/SignInView.vue'
 import UiButton from './components/UiButton.vue'
-import UiToggle from './components/UiToggle.vue'
 import WelcomeView from './components/WelcomeView.vue'
 import { download, onMessage, send, zip } from './plugin.ts'
 import { compileProject, type PreviewPayload } from './preview/compile.ts'
-import { SignedOut, save, signIn, signOut } from './site.ts'
+import { SITE_URL, SignedOut, save, signIn, signOut } from './site.ts'
 
 const DOCS_URL = 'https://github.com/DenysHrytsai/Frameport/blob/main/docs/notation.md'
 
@@ -51,18 +51,18 @@ watch(components, (text) => {
   send({ type: 'components', text })
 })
 // The site account exports are saved to (kept by the main thread in clientStorage).
+// Nothing works until there is one: the plugin shows Sign in first.
 const account = ref<Account | null>(null)
+const accountLoaded = ref(false) // the main thread has said whether one is saved
 const signing = ref<AbortController | null>(null)
 function setAccount(a: Account | null) {
   account.value = a
   send({ type: 'account', account: a && { ...a } }) // a plain copy: a Vue proxy can't be posted
 }
-// Turning Save to My projects on without an account signs in first.
 const saving = computed({
   get: () => account.value?.save ?? false,
   set: (on: boolean) => {
     if (account.value) setAccount({ ...account.value, save: on })
-    else if (on) void startSignIn()
   },
 })
 async function startSignIn() {
@@ -70,10 +70,30 @@ async function startSignIn() {
   signing.value = controller
   const result = await signIn(controller.signal)
   signing.value = null
-  if (result) setAccount({ ...result, save: true })
-  else if (!controller.signal.aborted) setStatus('Sign in didn’t finish. Turn Save to My projects on to try again.', true)
+  if (result) setAccount({ ...result, save: false })
+  else if (!controller.signal.aborted) setStatus('Sign in didn’t finish. Press Sign in to try again.', true)
+}
+const PROVIDERS: Record<string, string> = { figma: 'Figma', github: 'GitHub', google: 'Google' }
+const signedInWith = computed(() => {
+  if (!account.value) return null
+  const via = PROVIDERS[account.value.provider] // missing for accounts saved before it was kept
+  return via ? `Signed in with ${via}` : 'Signed in'
+})
+const initials = computed(() =>
+  (account.value?.name ?? '')
+    .split(/\s+/)
+    .map((w) => w[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase(),
+)
+const menu = ref<HTMLElement>()
+function openProjects() {
+  menu.value?.hidePopover()
+  window.open(`${SITE_URL}/projects`, '_blank')
 }
 async function logOut() {
+  menu.value?.hidePopover()
   if (account.value) await signOut(account.value.token)
   setAccount(null)
 }
@@ -172,6 +192,7 @@ onMessage(async (msg) => {
       return
     case 'account':
       account.value = msg.account
+      accountLoaded.value = true
       return
     case 'settings':
       savedComponents = msg.components
@@ -194,7 +215,10 @@ onMessage(async (msg) => {
             const { number } = await save(account.value.token, msg.name, blob, msg.save.meta, msg.save.thumb)
             done += ` · saved to My projects as v${number}`
           } catch (e) {
-            if (e instanceof SignedOut) setAccount(null)
+            if (e instanceof SignedOut) {
+              sheet.value = false
+              setAccount(null) // back to the Sign in screen
+            }
             const why = e instanceof SignedOut ? 'sign in again' : e instanceof Error ? e.message : String(e)
             return setStatus(`${done}, but not saved to My projects: ${why}`, true)
           }
@@ -237,17 +261,36 @@ const TABS = computed(() => [
 
 <template>
   <div class="relative flex h-screen flex-col">
-    <header class="flex shrink-0 items-center justify-end gap-1 py-2.5 pr-2.5 pl-4">
+    <header class="flex shrink-0 items-center gap-1 py-2.5 pr-2.5 pl-4">
+      <div class="flex min-w-0 flex-1 items-center">
+        <template v-if="account">
+          <button
+            type="button"
+            popovertarget="account-menu"
+            class="account flex cursor-pointer items-center gap-2 rounded-lg font-medium focus-visible:outline-2 focus-visible:outline-focus"
+            :aria-label="`${account.name}, My projects`"
+          >
+            <span class="flex size-7 shrink-0 items-center justify-center rounded-full bg-brand-soft text-caption text-fg-brand" aria-hidden="true">{{ initials }}</span>
+            My projects
+            <ChevronDown class="size-4 text-fg-secondary" aria-hidden="true" />
+          </button>
+          <div id="account-menu" ref="menu" popover class="account-menu m-0 min-w-48 rounded-[10px] border border-line bg-surface p-1 text-fg shadow-lg">
+            <p class="px-2.5 pt-1.5 pb-2 text-small text-fg-tertiary">{{ signedInWith }} as {{ account.name }}</p>
+            <button type="button" class="w-full cursor-pointer rounded-md px-2.5 py-1.5 text-left hover:bg-hover" @click="openProjects">Open My projects</button>
+            <button type="button" class="w-full cursor-pointer rounded-md px-2.5 py-1.5 text-left hover:bg-hover" @click="logOut">Sign out</button>
+          </div>
+        </template>
+      </div>
       <UiButton variant="ghost" :href="DOCS_URL">
         <BookOpen aria-hidden="true" />
         Docs
       </UiButton>
-      <IconButton label="Settings" :active="view === 'settings'" @click="view = view === 'settings' ? 'tabs' : 'settings'">
+      <IconButton v-if="account" label="Settings" :active="view === 'settings'" @click="view = view === 'settings' ? 'tabs' : 'settings'">
         <SlidersHorizontal />
       </IconButton>
     </header>
 
-    <nav v-if="project && view !== 'settings'" class="flex shrink-0" aria-label="Sections">
+    <nav v-if="account && project && view !== 'settings'" class="flex shrink-0" aria-label="Sections">
       <button
         v-for="t in TABS"
         :key="t.id"
@@ -270,12 +313,12 @@ const TABS = computed(() => [
     </nav>
 
     <main class="min-h-0 flex-1" :class="view === 'preview' ? 'flex flex-col' : 'overflow-y-auto'">
+      <template v-if="!accountLoaded" />
+      <SignInView v-else-if="!account" :signing="!!signing" :error="status" @sign-in="setStatus(''), startSignIn()" @cancel="signing?.abort()" />
       <SettingsView
-        v-if="view === 'settings'"
+        v-else-if="view === 'settings'"
         v-model:components="components"
-        :account="account?.name ?? null"
         @dump="dump"
-        @sign-out="logOut"
         @close="view = 'tabs'"
       />
       <WelcomeView v-else-if="!project" :error="checkError" :checking="checking" :docs="DOCS_URL" @check="check" />
@@ -304,19 +347,7 @@ const TABS = computed(() => [
       <IssuesView v-else :issues="issues" :checking="checking" :error="checkError" @focus="focus" @check="check" />
     </main>
 
-    <footer v-if="project" class="flex shrink-0 flex-col gap-3 border-t border-line bg-subtle px-4 pt-3 pb-4">
-      <div class="flex items-center gap-2 text-small font-medium text-fg-secondary">
-        <CloudUpload class="size-4 shrink-0" aria-hidden="true" />
-        <template v-if="signing">
-          <span class="flex-1">Finish signing in in the browser…</span>
-          <button type="button" class="cursor-pointer text-fg-brand hover:underline" @click="signing.abort()">Cancel</button>
-        </template>
-        <template v-else>
-          <span class="flex-1">Save to My projects</span>
-          <UiToggle v-model="saving" label="Save to My projects" />
-        </template>
-      </div>
-      <div class="flex gap-2.5">
+    <footer v-if="account && project" class="flex shrink-0 gap-2.5 border-t border-line bg-subtle px-4 pt-3 pb-4">
       <UiButton v-if="view === 'preview'" variant="secondary" size="site" class="flex-1" @click="view = 'tabs'">
         <Code aria-hidden="true" />
         Back to code
@@ -329,14 +360,15 @@ const TABS = computed(() => [
         <Download aria-hidden="true" />
         Export code
       </UiButton>
-      </div>
     </footer>
 
     <ExportSheet
-      v-if="sheet && project"
+      v-if="sheet && project && account"
       v-model:name="name"
       v-model:selection="selectionOnly"
       v-model:bench="bench"
+      v-model:save="saving"
+      :account="signedInWith"
       :placeholder="project.name"
       :exporting="exporting"
       :progress="progress"
@@ -351,3 +383,16 @@ const TABS = computed(() => [
     <ResizeHandles />
   </div>
 </template>
+
+<style scoped>
+/* The account menu hangs under its button (CSS anchor positioning). */
+.account {
+  anchor-name: --account;
+}
+.account-menu {
+  position-anchor: --account;
+  inset: auto;
+  top: calc(anchor(bottom) + 4px);
+  left: anchor(left);
+}
+</style>

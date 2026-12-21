@@ -101,4 +101,6 @@ window.addEventListener('message', (e: MessageEvent) => {
   if (msg?.type === 'preview') setTimeout(() => reply({ type: 'preview', files: project().files, assets: {} }), 300)
 })
 
+// Signed out, as on a first run: the Sign in screen talks to the site on localhost:3000.
+reply({ type: 'account', account: null })
 check()

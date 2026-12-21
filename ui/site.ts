@@ -6,7 +6,7 @@ export const SITE_URL = 'http://localhost:3000'
 
 // Opens the site's Connect page with a fresh random key, then asks the site every 2 s for the token
 // it hands out once the person presses Connect. Gives up after 10 minutes or when aborted.
-export async function signIn(signal: AbortSignal): Promise<{ token: string; name: string } | null> {
+export async function signIn(signal: AbortSignal): Promise<{ token: string; name: string; provider: string } | null> {
   const key = Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) => b.toString(16).padStart(2, '0')).join('')
   window.open(`${SITE_URL}/plugin?key=${key}`, '_blank')
   const until = Date.now() + 10 * 60 * 1000

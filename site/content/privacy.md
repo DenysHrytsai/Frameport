@@ -7,9 +7,10 @@ Politechnika Opolska. This page says what data they handle and why.
 
 ## The plugin
 
-The plugin reads the open Figma file on your computer and builds the project there. **Your
-design is not sent anywhere**: the plugin has no network access unless you sign in and tick
-**Save to My projects** when exporting. Only then is that export uploaded to your account.
+The plugin reads the open Figma file on your computer and builds the project there. To use it,
+you sign in to this website once; the plugin then keeps a token on your computer that says
+which account it belongs to. **Your design is not sent anywhere** unless you turn on **Save to
+My projects** when exporting: only then is that export uploaded to your account.
 
 Settings such as *Your components* are saved in the Figma file itself.
 
@@ -17,8 +18,9 @@ Settings such as *Your components* are saved in the Figma file itself.
 
 **Signing in.** You sign in with Figma, GitHub or Google. From the account you choose, we get
 its id, your name, email address and profile picture, and nothing else: no access to your
-files, repositories or contacts. They are kept in a session cookie, sealed so that only the
-site can read it, for as long as you stay signed in.
+files, repositories or contacts. They are stored with your account, and kept in a session
+cookie, sealed so that only the site can read it, while you stay signed in. For the plugin we
+keep only a fingerprint (hash) of its token; signing out in the plugin deletes it.
 
 **My projects.** Projects you save from the plugin are stored with your account: the exported
 files, the page list and the warnings. Only you can see them, unless you share a link.
