@@ -1,17 +1,15 @@
-# Frameport layer notation
+# Layer notation
 
-For how to set up frames, the prototype and components, see [Preparing a design](preparing-designs.md).
-
-Frameport turns the design and the prototype into code. Figma can express almost everything a
+Figma can express almost everything a
 static site needs, with two exceptions: a box you can type into, and a link to a section of
 another frame. Those two are marked by the **layer name**. Everything else comes from Figma itself.
 
-Frameport generates markup only. What a field does (a form, validation, sending data) is up to
+Frameport turns the design and the prototype into code, markup only. What a field does (a form, validation, sending data) is up to
 the developer who takes the project further.
 
 ## What works without notation
 
-Use Figma's prototype; Frameport turns it into code on its own.
+Use Figma's prototype; Frameport turns it into code on its own (see [Prototype](prototype.md)).
 
 | In the design | In Figma |
 |---|---|
@@ -23,23 +21,26 @@ Use Figma's prototype; Frameport turns it into code on its own.
 
 ## Text fields
 
-| Layer | Name | Generates |
-|---|---|---|
-| the box you type into | `input:email` | `<input>`; the text inside becomes the placeholder, the box keeps its look |
-| | `input:email [email]` | `<input type="email">` |
-| | `textarea:message` | multi-line `<textarea>` |
+Name the box you type into:
+
+| Layer name | Generates |
+|---|---|
+| `input:email` | `<input>`; the text inside becomes the placeholder, the box keeps its look |
+| `input:email [email]` | `<input type="email">` |
+| `textarea:message` | multi-line `<textarea>` |
 
 The part in brackets is the input type, the only rule a field takes:
 `email`, `tel`, `url`, `password`, `number`, `date`. Without it the type is `text`.
 Validation rules (`required`, `min=2`…) are the site's logic, not the design's: they are left out
 without a warning.
 
+> A mistyped tag or type is reported in the panel and in `FRAMEPORT_WARNINGS.md` with a suggestion:
+> `"imput:email": unknown tag, did you mean "input"?`
+
 - `name` becomes the field's `name` attribute: Latin letters, digits, `-`, `_`
   (`delivery-city` → `deliveryCity`).
 - Case doesn't matter: `Input:Email` = `input:email`.
 - Rename the layer itself (the field box). Renaming a component instance doesn't change the component.
-- A mistyped tag or type is reported in the panel and in `FRAMEPORT_WARNINGS.md` with a suggestion
-  (`"imput:email": unknown tag, did you mean "input"?`).
 - A name like `Step 1: Contacts` is not notation (there is a space around the colon).
 
 ```

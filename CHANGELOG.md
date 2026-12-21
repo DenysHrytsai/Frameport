@@ -23,7 +23,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
   A fixed-height overlay keeps its height; one as tall as a phone screen at a top or bottom edge (a drawer) fills the screen.
 - Color tokens: colors from Figma color variables and styles get their names (`bg-primary`), defined once in `@theme`.
 - Text style tokens: Figma text styles become `text-<style>` (size, line height, tracking, weight in `@theme`).
-- [docs/preparing-designs.md](docs/preparing-designs.md): how to set up a design so the site comes out like the prototype.
+- [docs/frames-and-pages.md](docs/frames-and-pages.md) and the pages next to it: how to set up a design so the site comes out like the prototype.
 - Images, SVG icons and Google Fonts in the exported project. Other fonts get `@font-face` rules
   and a `public/fonts/README.md` listing the files to add, with a warning in the panel.
 - Prototype: page links, back, external links, overlays, variant switches ("Change to"), scroll links.

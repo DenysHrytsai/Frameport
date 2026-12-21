@@ -6,7 +6,7 @@ const route = useRoute()
 const LINKS = [
   { label: 'Docs', to: '/docs' },
   { label: 'Layer notation', to: '/docs/notation' },
-  { label: 'Changelog', to: '/changelog' },
+  { label: 'Changelog', to: CHANGELOG_URL },
   { label: 'My projects', to: '/projects' },
   { label: 'GitHub', to: REPO_URL },
 ]

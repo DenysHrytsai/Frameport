@@ -1,0 +1,38 @@
+# Privacy policy
+
+Last updated: 21 December 2026.
+
+Frameport is a Figma plugin and this website, made as an engineering thesis project at
+Politechnika Opolska. This page says what data they handle and why.
+
+## The plugin
+
+The plugin reads the open Figma file on your computer and builds the project there. **Your
+design is not sent anywhere**: the plugin has no network access unless you sign in and tick
+**Save to My projects** when exporting. Only then is that export uploaded to your account.
+
+Settings such as *Your components* are saved in the Figma file itself.
+
+## The website
+
+**Signing in.** You sign in with Figma, GitHub or Google. From the account you choose, we get
+its id, your name, email address and profile picture, and nothing else: no access to your
+files, repositories or contacts. They are kept in a session cookie, sealed so that only the
+site can read it, for as long as you stay signed in.
+
+**My projects.** Projects you save from the plugin are stored with your account: the exported
+files, the page list and the warnings. Only you can see them, unless you share a link.
+
+**Cookies.** One cookie for the session, and a short-lived one during sign-in that guards
+against forged requests. No analytics, no advertising, no tracking across sites.
+
+## Your rights
+
+You can ask what we keep about you, have it corrected, or have your account and projects
+deleted. Signing out removes the session from your browser. Under the GDPR you can also
+complain to your data protection authority (in Poland, the UODO).
+
+## Contact
+
+Open an issue on [GitHub](https://github.com/DenysHrytsai/Frameport/issues), or write to the
+author through the profile there.

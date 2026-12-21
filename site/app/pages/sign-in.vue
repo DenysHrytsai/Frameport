@@ -45,7 +45,7 @@ const OUTLINED = `${BUTTON} border border-line bg-surface text-ice-800 hover:bg-
       Exports stay on your computer. Only projects you save with Save to My projects are uploaded.
     </p>
 
-    <p class="text-xs leading-[18px] text-ink-subtle">By continuing you accept the Terms and the Privacy policy.</p>
+    <p class="text-xs leading-[18px] text-ink-subtle">By continuing you accept the <NuxtLink to="/terms" class="underline hover:text-ice-950">Terms</NuxtLink> and the <NuxtLink to="/privacy" class="underline hover:text-ice-950">Privacy policy</NuxtLink>.</p>
   </section>
 </template>
 

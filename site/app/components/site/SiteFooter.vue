@@ -8,13 +8,13 @@ const COLUMNS = [
     links: [
       { label: 'Install plugin', to: '/sign-in' },
       { label: 'My projects', to: '/projects' },
-      { label: 'Changelog', to: '/changelog' },
+      { label: 'Changelog', to: CHANGELOG_URL },
     ],
   },
   {
     title: 'Docs',
     links: [
-      { label: 'Preparing a design', to: '/docs/preparing-designs' },
+      { label: 'Preparing a design', to: '/docs/frames-and-pages' },
       { label: 'Layer notation', to: '/docs/notation' },
       { label: 'FAQ', to: '/docs/faq' },
     ],

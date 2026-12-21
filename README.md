@@ -17,7 +17,7 @@ Export → unzip → `npm install && npm run dev` → a working frontend, ready 
 
 It generates what the design and the prototype contain. Data, forms and app state are left to the developer.
 
-See [docs/preparing-designs.md](docs/preparing-designs.md) for how to set up a design so the site comes out like the prototype,
+See [docs/frames-and-pages.md](docs/frames-and-pages.md) and the pages next to it for how to set up a design so the site comes out like the prototype,
 and [docs/notation.md](docs/notation.md) for the two things Figma can't express (text fields, links to a section of another frame).
 
 Work in progress. This is an engineering thesis project at Opole University of Technology.
