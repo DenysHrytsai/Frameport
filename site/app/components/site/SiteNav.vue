@@ -5,13 +5,12 @@ const route = useRoute()
 
 const LINKS = [
   { label: 'Docs', to: '/docs' },
-  { label: 'Layer notation', to: '/docs/notation' },
   { label: 'Changelog', to: CHANGELOG_URL },
   { label: 'My projects', to: '/projects' },
   { label: 'GitHub', to: REPO_URL },
 ]
 
-// The longest matching link wins, so /docs/notation lights up Layer notation, not Docs.
+// A link lights up on its own page and the pages under it (Docs on every /docs/… article).
 const active = computed(
   () =>
     LINKS.filter((l) => l.to.startsWith('/') && (route.path === l.to || route.path.startsWith(`${l.to}/`))).sort(
