@@ -3,6 +3,7 @@ import { z } from 'zod'
 
 // ponytail: one cap for every export; raise it (and the body limit of the host) for big image sets.
 const MAX_ZIP = 25 * 1024 * 1024
+const MAX_THUMB = 1024 * 1024
 
 const fieldsSchema = z.object({
   name: z.string().trim().min(1).max(100),
@@ -16,7 +17,7 @@ const fieldsSchema = z.object({
   }),
 })
 
-// An export from the plugin: multipart with name, meta (JSON) and zip. Saving under a name the
+// An export from the plugin: multipart with name, meta (JSON), zip and an optional thumb (PNG). Saving under a name the
 // person already has adds the next version of that project.
 export default defineEventHandler(async (event) => {
   const { user } = await requireUserSession(event)
@@ -24,8 +25,11 @@ export default defineEventHandler(async (event) => {
   const field = (name: string) => parts.find((p) => p.name === name)
   const fields = fieldsSchema.safeParse({ name: field('name')?.data.toString(), meta: field('meta')?.data.toString() })
   const zip = field('zip')?.data
+  // Optional; a PNG starts with 0x89 'PNG'.
+  const thumb = field('thumb')?.data
+  const thumbOk = !thumb || (thumb.length <= MAX_THUMB && thumb.readUInt32BE(0) === 0x89504e47)
   // A zip starts with "PK".
-  if (!fields.success || !zip || zip.length > MAX_ZIP || zip.readUInt16LE(0) !== 0x4b50)
+  if (!fields.success || !thumbOk || !zip || zip.length > MAX_ZIP || zip.readUInt16LE(0) !== 0x4b50)
     throw createError({ statusCode: 400, statusMessage: 'Send name, meta and a zip of at most 25 MB' })
 
   return useDb().transaction(async (tx) => {
@@ -41,7 +45,7 @@ export default defineEventHandler(async (event) => {
       .where(eq(tables.versions.projectId, project!.id))
     const [version] = await tx
       .insert(tables.versions)
-      .values({ projectId: project!.id, number: (last?.number ?? 0) + 1, zip, size: zip.length, meta: fields.data.meta })
+      .values({ projectId: project!.id, number: (last?.number ?? 0) + 1, zip, size: zip.length, thumb, meta: fields.data.meta })
       .returning({ id: tables.versions.id, number: tables.versions.number })
     setResponseStatus(event, 201)
     return { projectId: project!.id, version: version! }

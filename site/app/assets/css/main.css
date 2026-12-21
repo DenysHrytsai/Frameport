@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* The plugin's preview frame, used on the project page, has its classes in the plugin's folder. */
+@source "../../../../ui/preview";
 
 /* Design tokens from the Figma file (collections Palette, Color › Light, Space & radius).
    Only these colours exist: a colour that isn't a token fails the build instead of drifting. */
@@ -34,6 +36,8 @@
   --color-violet-200: #ddd6fe;
   --color-violet-700: #7c3aed;
   --color-red-600: #dc2626;
+  --color-green-600: #16a34a;
+  --color-amber-700: #b45309;
 
   /* Semantic roles (Color › Light). Components use these, not the palette, where a role exists. */
   --color-page: var(--color-slate-50);
@@ -46,6 +50,8 @@
   --color-ink-subtle: var(--color-zinc-500);
   --color-brand: var(--color-ice-500);
   --color-danger: var(--color-red-600);
+  --color-success: var(--color-green-600);
+  --color-warning: var(--color-amber-700);
   --color-code-tag: var(--color-sky-700);
   --color-code-attr: var(--color-violet-700);
   --color-code-string: var(--color-lime-800);

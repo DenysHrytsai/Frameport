@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import tailwindcss from '@tailwindcss/vite'
 
 export default defineNuxtConfig({
@@ -12,7 +13,14 @@ export default defineNuxtConfig({
   // Components are named after their file only (components/home/HomeHero.vue → HomeHero).
   components: [{ path: '~/components', pathPrefix: false }],
   css: ['~/assets/css/main.css'],
-  vite: { plugins: [tailwindcss()] },
+  // The project preview is the plugin's own (ui/preview in the repo): the same code runs the saved
+  // export in the browser here as in the plugin. A Vite alias only: the plugin's code is type-checked
+  // by its own config (app/types/preview.d.ts describes what the site uses).
+  vite: {
+    plugins: [tailwindcss()],
+    resolve: { alias: { '#preview': fileURLToPath(new URL('../ui/preview', import.meta.url)) } },
+    server: { fs: { allow: ['..'] } },
+  },
   // Page changes animate through the browser's View Transitions; without support they are instant.
   experimental: { viewTransition: true },
   app: {

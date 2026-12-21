@@ -22,3 +22,16 @@ export async function requireProject(event: H3Event) {
   if (!project) throw createError({ statusCode: 404, statusMessage: 'Not found' })
   return project
 }
+
+// One file of the signed-in person's version (the zip or the thumb), with its project's name.
+export async function requireVersion(event: H3Event, file: 'zip' | 'thumb') {
+  const { user } = await requireUserSession(event)
+  const id = await readId(event)
+  const [row] = await useDb()
+    .select({ data: tables.versions[file], number: tables.versions.number, name: tables.projects.name })
+    .from(tables.versions)
+    .innerJoin(tables.projects, eq(tables.projects.id, tables.versions.projectId))
+    .where(and(eq(tables.versions.id, id), eq(tables.projects.userId, user.id)))
+  if (!row) throw createError({ statusCode: 404, statusMessage: 'Not found' })
+  return row
+}

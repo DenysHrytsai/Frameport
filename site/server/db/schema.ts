@@ -41,6 +41,8 @@ export const versions = pgTable(
     number: integer().notNull(),
     zip: bytea().notNull(),
     size: integer().notNull(),
+    // A PNG of the home page from the plugin, for the project card; older exports have none.
+    thumb: bytea(),
     meta: jsonb().$type<VersionMeta>().notNull(),
     createdAt: createdAt(),
   },
