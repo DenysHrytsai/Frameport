@@ -6,8 +6,9 @@ export default defineNuxtConfig({
   // Node's own SQLite instead of a native addon; code blocks are drawn by ProsePre, not Shiki.
   content: { experimental: { sqliteConnector: 'native' }, build: { markdown: { highlight: false } } },
   routeRules: { '/docs': { redirect: '/docs/install' } },
-  // Filled from NUXT_OAUTH_FIGMA_* (see .env.example); nuxt-auth-utils has no Figma provider of its own.
-  runtimeConfig: { oauth: { figma: { clientId: '', clientSecret: '' } } },
+  // Filled from NUXT_DATABASE_URL and NUXT_OAUTH_FIGMA_* (see .env.example); nuxt-auth-utils has no
+  // Figma provider of its own.
+  runtimeConfig: { databaseUrl: '', oauth: { figma: { clientId: '', clientSecret: '' } } },
   // Components are named after their file only (components/home/HomeHero.vue → HomeHero).
   components: [{ path: '~/components', pathPrefix: false }],
   css: ['~/assets/css/main.css'],

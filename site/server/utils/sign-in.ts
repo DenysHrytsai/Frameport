@@ -6,8 +6,14 @@ import type { User } from '#auth-utils'
 // for h3's H3Event; on this server both are the same object, so either is accepted here.
 type AnyEvent = H3Event | RequestEvent
 
-// Every provider ends here: keep the person in the session and show them they are in.
+// Every provider ends here: save the account (name and picture may have changed since last time),
+// keep the person in the session and show them they are in.
 export async function finishSignIn(event: AnyEvent, user: User) {
+  const { name, email, avatar } = user
+  await useDb()
+    .insert(tables.users)
+    .values(user)
+    .onConflictDoUpdate({ target: tables.users.id, set: { name, email, avatar, signedInAt: new Date() } })
   await setUserSession(event as H3Event, { user })
   return sendRedirect(event as H3Event, '/signed-in')
 }
