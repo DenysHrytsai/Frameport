@@ -12,10 +12,10 @@ export async function requireUser(event: H3Event) {
   const bearer = bearerToken(event)
   if (!bearer) return (await requireUserSession(event)).user
   const [row] = await useDb()
-    .select({ id: tables.users.id })
-    .from(tables.tokens)
-    .innerJoin(tables.users, eq(tables.users.id, tables.tokens.userId))
+    .update(tables.tokens)
+    .set({ usedAt: new Date() })
     .where(eq(tables.tokens.hash, hashToken(bearer)))
+    .returning({ id: tables.tokens.userId })
   if (!row) throw createError({ statusCode: 401, statusMessage: 'Sign in again' })
   return row
 }

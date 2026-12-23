@@ -20,3 +20,10 @@ export function ago(date: string | Date) {
   if (minutes > -48 * 60) return relative.format(-1, 'day')
   return day.format(new Date(date))
 }
+
+const dayAndYear = new Intl.DateTimeFormat('en', { dateStyle: 'medium' })
+
+// "Dec 9, 2026".
+export function fullDate(date: string | Date) {
+  return dayAndYear.format(new Date(date))
+}

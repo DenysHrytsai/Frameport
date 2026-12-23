@@ -6,7 +6,8 @@ const bytea = customType<{ data: Buffer }>({ dataType: () => 'bytea' })
 
 const createdAt = () => timestamp({ withTimezone: true }).defaultNow().notNull()
 
-// One row per account; the id is "provider:id" (github:123), as in the session.
+// One row per account. The id means nothing on its own (older accounts have their first sign-in
+// method's id here): how people get in is in `identities`.
 export const users = pgTable('users', {
   id: text().primaryKey(),
   name: text().notNull(),
@@ -14,6 +15,16 @@ export const users = pgTable('users', {
   avatar: text(),
   createdAt: createdAt(),
   signedInAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
+})
+
+// The sign-in methods of an account: each Figma, GitHub or Google account opens exactly one.
+export const identities = pgTable('identities', {
+  id: text().primaryKey(), // "provider:id", e.g. "github:123"
+  userId: text()
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  label: text().notNull(), // the email, or the name when the provider gives none
+  createdAt: createdAt(),
 })
 
 // The Figma plugin's sign-in: a long random token the plugin sends as "Authorization: Bearer".
@@ -24,6 +35,7 @@ export const tokens = pgTable('tokens', {
     .notNull()
     .references(() => users.id, { onDelete: 'cascade' }),
   createdAt: createdAt(),
+  usedAt: timestamp({ withTimezone: true }), // the last export saved with it
 })
 
 // A project is the export name: saving under the same name again adds a version.

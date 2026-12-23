@@ -20,7 +20,12 @@ Settings such as *Your components* are saved in the Figma file itself.
 its id, your name, email address and profile picture, and nothing else: no access to your
 files, repositories or contacts. They are stored with your account, and kept in a session
 cookie, sealed so that only the site can read it, while you stay signed in. For the plugin we
-keep only a fingerprint (hash) of its token; signing out in the plugin deletes it.
+keep only a fingerprint (hash) of its token and when it last saved an export; signing out in the
+plugin, or Disconnect on your Account page, deletes them.
+
+**More than one way in.** On your Account page you can connect a second Figma, GitHub or Google
+account. We keep its id and email address (or name) until you disconnect it. If that account
+already had projects here, they move into the one you connect it to.
 
 **My projects.** Projects you save from the plugin are stored with your account: the exported
 files, the page list and the warnings. Only you can see them, unless you share a link.
@@ -30,8 +35,8 @@ against forged requests. No analytics, no advertising, no tracking across sites.
 
 ## Your rights
 
-You can ask what we keep about you, have it corrected, or have your account and projects
-deleted. Signing out removes the session from your browser. Under the GDPR you can also
+You can delete your account with everything in it on the Account page, at once and for good.
+You can also ask what we keep about you, or have it corrected. Signing out removes the session from your browser. Under the GDPR you can also
 complain to your data protection authority (in Poland, the UODO).
 
 ## Contact
