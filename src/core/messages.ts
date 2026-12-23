@@ -20,7 +20,9 @@ export type UiToCode =
 export interface Account {
   token: string
   name: string
+  email?: string // missing for accounts saved before it was kept
   provider: string // figma, github or google: the account it was signed in with
+  avatar?: string | null // the photo as a data URL; none: initials
   save: boolean
 }
 

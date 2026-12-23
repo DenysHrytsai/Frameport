@@ -1,9 +1,9 @@
 <script setup lang="ts">
-withDefaults(defineProps<{ tone?: 'neutral' | 'brand' | 'success' | 'warning' | 'danger' }>(), { tone: 'neutral' })
+withDefaults(defineProps<{ tone?: 'neutral' | 'strong' | 'success' | 'warning' | 'danger' }>(), { tone: 'neutral' })
 
 const TONES = {
   neutral: 'bg-hover text-fg-secondary',
-  brand: 'bg-brand-soft text-fg-brand',
+  strong: 'bg-hover text-fg',
   success: 'bg-success/12 text-success',
   warning: 'bg-warning/12 text-warning',
   danger: 'bg-danger/12 text-danger',

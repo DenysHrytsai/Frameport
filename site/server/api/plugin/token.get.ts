@@ -4,9 +4,17 @@ export default defineEventHandler(async (event) => {
   const secret = bearerToken(event)
   if (!secret) throw createError({ statusCode: 400 })
   const slot = `plugin-login:${hashToken(secret)}`
-  const login = await useStorage().getItem<{ token: string; name: string; provider: string; expires: number }>(slot)
+  const login = await useStorage().getItem<{
+    token: string
+    name: string
+    email: string
+    provider: string
+    avatar: string | null
+    expires: number
+  }>(slot)
   if (!login) return setResponseStatus(event, 204)
   await useStorage().removeItem(slot)
   if (login.expires < Date.now()) return setResponseStatus(event, 204)
-  return { token: login.token, name: login.name, provider: login.provider }
+  const { expires: _, ...account } = login
+  return account
 })

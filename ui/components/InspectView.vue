@@ -91,7 +91,7 @@ const open = ref(true)
     <div class="flex items-center gap-2 rounded-[10px] border border-line bg-surface py-2 pr-2 pl-3">
       <span class="text-small text-fg-tertiary">Selected</span>
       <span class="min-w-0 flex-1 truncate font-medium" :title="subject.name">{{ subject.name }}</span>
-      <UiBadge tone="brand" class="max-w-[40%] truncate">{{ subject.kind }}</UiBadge>
+      <UiBadge tone="strong" class="max-w-[40%] truncate">{{ subject.kind }}</UiBadge>
       <IconButton label="Show in Figma" @click="$emit('focus', subject.id)">
         <LocateFixed class="text-fg-tertiary" />
       </IconButton>

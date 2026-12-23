@@ -16,7 +16,9 @@ export default defineEventHandler(async (event) => {
   await useStorage().setItem(`plugin-login:${key}`, {
     token,
     name: user.name,
+    email: user.email,
     provider: user.id.split(':')[0],
+    avatar: await avatarDataUrl(user.avatar),
     expires: Date.now() + LOGIN_TTL,
   })
   setResponseStatus(event, 204)

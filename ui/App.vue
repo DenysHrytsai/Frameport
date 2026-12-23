@@ -1,18 +1,21 @@
 <script setup lang="ts">
-import { BookOpen, ChevronDown, Code, Download, Eye, Layers, SlidersHorizontal, TriangleAlert } from 'lucide-vue-next'
+import { BookOpen, ChevronDown, CloudUpload, Code, Download, Eye, Layers, SlidersHorizontal, TriangleAlert } from 'lucide-vue-next'
 import { computed, ref, shallowRef, watch } from 'vue'
 import type { Issue } from '../src/core/lint.ts'
 import type { Account, ProjectView, SelectedLayer } from '../src/core/messages.ts'
+import AccountAvatar from './components/AccountAvatar.vue'
 import ExportSheet from './components/ExportSheet.vue'
 import IconButton from './components/IconButton.vue'
 import InspectView from './components/InspectView.vue'
 import IssuesView from './components/IssuesView.vue'
 import PagesView from './components/PagesView.vue'
 import PreviewView from './components/PreviewView.vue'
+import ProfileView from './components/ProfileView.vue'
 import ResizeHandles from './components/ResizeHandles.vue'
 import SettingsView from './components/SettingsView.vue'
 import SignInView from './components/SignInView.vue'
 import UiButton from './components/UiButton.vue'
+import UiToggle from './components/UiToggle.vue'
 import WelcomeView from './components/WelcomeView.vue'
 import { download, onMessage, send, zip } from './plugin.ts'
 import { compileProject, type PreviewPayload } from './preview/compile.ts'
@@ -33,7 +36,7 @@ const layer = ref<SelectedLayer | null>(null)
 const count = ref(0)
 
 const tab = ref<'pages' | 'inspect' | 'issues'>('pages')
-const view = ref<'tabs' | 'preview' | 'settings'>('tabs')
+const view = ref<'tabs' | 'preview' | 'settings' | 'profile'>('tabs')
 const sheet = ref(false) // the export options
 const opened = ref<string | null>(null) // route or overlay id shown in Inspect
 const route = ref('/') // the page in the site preview
@@ -69,9 +72,10 @@ async function startSignIn() {
   const controller = new AbortController()
   signing.value = controller
   const result = await signIn(controller.signal)
+  if (controller.signal.aborted) return // Cancel has already closed it
   signing.value = null
   if (result) setAccount({ ...result, save: false })
-  else if (!controller.signal.aborted) setStatus('Sign in didn’t finish. Press Sign in to try again.', true)
+  else setStatus('Sign in didn’t finish. Press Sign in to try again.', true)
 }
 const PROVIDERS: Record<string, string> = { figma: 'Figma', github: 'GitHub', google: 'Google' }
 const signedInWith = computed(() => {
@@ -79,14 +83,6 @@ const signedInWith = computed(() => {
   const via = PROVIDERS[account.value.provider] // missing for accounts saved before it was kept
   return via ? `Signed in with ${via}` : 'Signed in'
 })
-const initials = computed(() =>
-  (account.value?.name ?? '')
-    .split(/\s+/)
-    .map((w) => w[0])
-    .join('')
-    .slice(0, 2)
-    .toUpperCase(),
-)
 const menu = ref<HTMLElement>()
 function openProjects() {
   menu.value?.hidePopover()
@@ -94,6 +90,7 @@ function openProjects() {
 }
 async function logOut() {
   menu.value?.hidePopover()
+  view.value = 'tabs'
   if (account.value) await signOut(account.value.token)
   setAccount(null)
 }
@@ -266,11 +263,19 @@ const TABS = computed(() => [
         <template v-if="account">
           <button
             type="button"
-            popovertarget="account-menu"
-            class="account flex cursor-pointer items-center gap-2 rounded-lg font-medium focus-visible:outline-2 focus-visible:outline-focus"
-            :aria-label="`${account.name}, My projects`"
+            class="mr-1 cursor-pointer rounded-full transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            title="Your account"
+            aria-label="Your account"
+            :aria-pressed="view === 'profile'"
+            @click="view = view === 'profile' ? 'tabs' : 'profile'"
           >
-            <span class="flex size-7 shrink-0 items-center justify-center rounded-full bg-brand-soft text-caption text-fg-brand" aria-hidden="true">{{ initials }}</span>
+            <AccountAvatar :account="account" class="size-9 text-body" />
+          </button>
+          <button
+            type="button"
+            popovertarget="account-menu"
+            class="account flex h-8 cursor-pointer items-center gap-2 rounded-lg px-2 font-medium transition-colors hover:bg-hover focus-visible:outline-2 focus-visible:outline-focus"
+          >
             My projects
             <ChevronDown class="size-4 text-fg-secondary" aria-hidden="true" />
           </button>
@@ -290,7 +295,7 @@ const TABS = computed(() => [
       </IconButton>
     </header>
 
-    <nav v-if="account && project && view !== 'settings'" class="flex shrink-0" aria-label="Sections">
+    <nav v-if="account && project && (view === 'tabs' || view === 'preview')" class="flex shrink-0" aria-label="Sections">
       <button
         v-for="t in TABS"
         :key="t.id"
@@ -314,7 +319,8 @@ const TABS = computed(() => [
 
     <main class="min-h-0 flex-1" :class="view === 'preview' ? 'flex flex-col' : 'overflow-y-auto'">
       <template v-if="!accountLoaded" />
-      <SignInView v-else-if="!account" :signing="!!signing" :error="status" @sign-in="setStatus(''), startSignIn()" @cancel="signing?.abort()" />
+      <SignInView v-else-if="!account" :signing="!!signing" :error="status" @sign-in="setStatus(''), startSignIn()" @cancel="signing?.abort(), signing = null" />
+      <ProfileView v-else-if="view === 'profile'" :account="account" :signed-in-with="signedInWith" @settings="view = 'settings'" @sign-out="logOut" @close="view = 'tabs'" />
       <SettingsView
         v-else-if="view === 'settings'"
         v-model:components="components"
@@ -347,19 +353,26 @@ const TABS = computed(() => [
       <IssuesView v-else :issues="issues" :checking="checking" :error="checkError" @focus="focus" @check="check" />
     </main>
 
-    <footer v-if="account && project" class="flex shrink-0 gap-2.5 border-t border-line bg-subtle px-4 pt-3 pb-4">
-      <UiButton v-if="view === 'preview'" variant="secondary" size="site" class="flex-1" @click="view = 'tabs'">
-        <Code aria-hidden="true" />
-        Back to code
-      </UiButton>
-      <UiButton v-else variant="secondary" size="site" class="flex-1" :disabled="!project.pages.length" @click="openPreview(opened ?? undefined)">
-        <Eye aria-hidden="true" />
-        Preview
-      </UiButton>
-      <UiButton size="site" class="flex-1" @click="sheet = true">
-        <Download aria-hidden="true" />
-        Export code
-      </UiButton>
+    <footer v-if="account && project" class="flex shrink-0 flex-col gap-3 border-t border-line bg-subtle px-4 pt-3 pb-4">
+      <div class="flex items-center gap-2 text-small font-medium text-fg-secondary">
+        <CloudUpload class="size-4 shrink-0" aria-hidden="true" />
+        <span class="flex-1">Save to My projects</span>
+        <UiToggle v-model="saving" label="Save to My projects" />
+      </div>
+      <div class="flex gap-2.5">
+        <UiButton v-if="view === 'preview'" variant="secondary" size="site" class="flex-1" @click="view = 'tabs'">
+          <Code aria-hidden="true" />
+          Back to code
+        </UiButton>
+        <UiButton v-else variant="secondary" size="site" class="flex-1" :disabled="!project.pages.length" @click="openPreview(opened ?? undefined)">
+          <Eye aria-hidden="true" />
+          Preview
+        </UiButton>
+        <UiButton size="site" class="flex-1" @click="sheet = true">
+          <Download aria-hidden="true" />
+          Export code
+        </UiButton>
+      </div>
     </footer>
 
     <ExportSheet

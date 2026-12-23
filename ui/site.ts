@@ -1,5 +1,5 @@
 // The Frameport site: signing the plugin in and saving exports to My projects. No Vue here.
-import type { SaveMeta } from '../src/core/messages.ts'
+import type { Account, SaveMeta } from '../src/core/messages.ts'
 
 // ponytail: the dev server; the real domain goes here (and in manifest.json) when the site is deployed.
 export const SITE_URL = 'http://localhost:3000'
@@ -7,11 +7,13 @@ export const SITE_URL = 'http://localhost:3000'
 // Gets a one-time pair from the site: the key goes into the address of its Connect page, the secret
 // stays here. Then asks every 2 s, with the secret, for the token the site hands out once the person
 // presses Connect. Gives up after 10 minutes or when aborted.
-export async function signIn(signal: AbortSignal): Promise<{ token: string; name: string; provider: string } | null> {
+export async function signIn(signal: AbortSignal): Promise<Omit<Account, 'save'> | null> {
   const start = await fetch(`${SITE_URL}/api/plugin/start`, { method: 'POST', signal }).catch(() => null)
   if (!start?.ok) return null
   const { key, secret } = (await start.json()) as { key: string; secret: string }
-  window.open(`${SITE_URL}/plugin?key=${key}`, '_blank')
+  // app=1: Figma's desktop app, which the site can bring back with a figma:// link; in a browser it's a tab.
+  const app = /Electron|Figma\//.test(navigator.userAgent) ? '&app=1' : ''
+  window.open(`${SITE_URL}/plugin?key=${key}${app}`, '_blank')
   const until = Date.now() + 10 * 60 * 1000
   while (Date.now() < until && !signal.aborted) {
     await new Promise((r) => setTimeout(r, 2000))

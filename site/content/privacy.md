@@ -1,6 +1,6 @@
 # Privacy policy
 
-Last updated: 21 December 2026.
+Last updated: 23 December 2026.
 
 Frameport is a Figma plugin and this website, made as an engineering thesis project at
 Politechnika Opolska. This page says what data they handle and why.
@@ -9,7 +9,7 @@ Politechnika Opolska. This page says what data they handle and why.
 
 The plugin reads the open Figma file on your computer and builds the project there. To use it,
 you sign in to this website once; the plugin then keeps a token on your computer that says
-which account it belongs to. **Your design is not sent anywhere** unless you turn on **Save to
+which account it belongs to, with your name, email address and picture to show it. **Your design is not sent anywhere** unless you turn on **Save to
 My projects** when exporting: only then is that export uploaded to your account.
 
 Settings such as *Your components* are saved in the Figma file itself.
