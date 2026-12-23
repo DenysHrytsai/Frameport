@@ -4,15 +4,18 @@ import type { SaveMeta } from '../src/core/messages.ts'
 // ponytail: the dev server; the real domain goes here (and in manifest.json) when the site is deployed.
 export const SITE_URL = 'http://localhost:3000'
 
-// Opens the site's Connect page with a fresh random key, then asks the site every 2 s for the token
-// it hands out once the person presses Connect. Gives up after 10 minutes or when aborted.
+// Gets a one-time pair from the site: the key goes into the address of its Connect page, the secret
+// stays here. Then asks every 2 s, with the secret, for the token the site hands out once the person
+// presses Connect. Gives up after 10 minutes or when aborted.
 export async function signIn(signal: AbortSignal): Promise<{ token: string; name: string; provider: string } | null> {
-  const key = Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) => b.toString(16).padStart(2, '0')).join('')
+  const start = await fetch(`${SITE_URL}/api/plugin/start`, { method: 'POST', signal }).catch(() => null)
+  if (!start?.ok) return null
+  const { key, secret } = (await start.json()) as { key: string; secret: string }
   window.open(`${SITE_URL}/plugin?key=${key}`, '_blank')
   const until = Date.now() + 10 * 60 * 1000
   while (Date.now() < until && !signal.aborted) {
     await new Promise((r) => setTimeout(r, 2000))
-    const res = await fetch(`${SITE_URL}/api/plugin/token?key=${key}`, { signal }).catch(() => null)
+    const res = await fetch(`${SITE_URL}/api/plugin/token`, { headers: { authorization: `Bearer ${secret}` }, signal }).catch(() => null)
     if (res?.status === 200) return res.json()
   }
   return null

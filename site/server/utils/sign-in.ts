@@ -14,7 +14,8 @@ export async function finishSignIn(event: AnyEvent, user: User) {
     .insert(tables.users)
     .values(user)
     .onConflictDoUpdate({ target: tables.users.id, set: { name, email, avatar, signedInAt: new Date() } })
-  await setUserSession(event as H3Event, { user })
+  // Replace, not merge: switching accounts must leave nothing of the previous one (its picture).
+  await replaceUserSession(event as H3Event, { user })
   // Back to the page that asked for the sign in (the plugin's Connect page), else the welcome.
   const next = getCookie(event as H3Event, 'next')
   deleteCookie(event as H3Event, 'next')

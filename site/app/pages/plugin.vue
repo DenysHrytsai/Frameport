@@ -1,4 +1,4 @@
-<!-- Opened by Sign in in the Figma plugin, with the key the plugin made up. Connect gives the plugin
+<!-- Opened by Sign in in the Figma plugin, with a one-time key. Connect gives the plugin
      a token for this account; the plugin picks it up on its own and this page says to go back. -->
 <script setup lang="ts">
 import { Check, Lock } from 'lucide-vue-next'
@@ -7,7 +7,8 @@ definePageMeta({ layout: 'auth', middleware: 'auth' })
 useSeoMeta({ title: 'Connect the plugin — Frameport' })
 
 const { user } = useUserSession()
-const key = useRoute().query.key
+const route = useRoute()
+const key = route.query.key
 const valid = typeof key === 'string' && /^[0-9a-f]{64}$/.test(key)
 const state = ref<'ready' | 'busy' | 'done' | 'failed'>(valid ? 'ready' : 'failed')
 
@@ -60,6 +61,7 @@ async function connect() {
       >
         Connect
       </button>
+      <NuxtLink :to="{ path: '/sign-in', query: { next: route.fullPath } }" class="-mt-3 text-sm text-ink-muted underline hover:text-ice-950">Use another account</NuxtLink>
       <p class="flex w-[440px] gap-3 rounded-2xl bg-ice-100 px-4 py-3.5 text-left text-[13px] leading-[19px] text-ice-800">
         <Lock class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
         Connect only if you just pressed Sign in in the plugin yourself. Someone else’s link would give their plugin your account.

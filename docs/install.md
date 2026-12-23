@@ -8,7 +8,8 @@ Frameport is a Figma plugin. It runs in the Figma desktop app and in the browser
    Next time it is under **Plugins → Recents**.
 3. The first time, press **Sign in**. The Frameport site opens in your browser: sign in with
    Figma, GitHub or Google, press **Connect** and go back to Figma. The plugin stays signed in
-   on this computer; **Sign out** is in the menu under your initials.
+   on this computer; **Sign out** is in the menu under your initials. If the browser is signed in
+   to a different Frameport account, press **Use another account** before Connect.
 
 The plugin reads the design on your computer. Your design is not uploaded unless you turn on
 **Save to My projects** when exporting.

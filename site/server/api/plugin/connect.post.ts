@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
-// The Connect button on /plugin: a new token for the signed-in person, waiting under the key the
-// plugin made up until the plugin picks it up (GET /api/plugin/token). Unclaimed, it expires.
+// The Connect button on /plugin: a new token for the signed-in person, waiting under the key
+// from the address until the plugin picks it up with its secret (GET /api/plugin/token). Unclaimed, it expires.
 const LOGIN_TTL = 10 * 60 * 1000
 const bodySchema = z.object({ key: z.string().regex(/^[0-9a-f]{64}$/) })
 
