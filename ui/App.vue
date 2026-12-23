@@ -5,6 +5,7 @@ import type { Issue } from '../src/core/lint.ts'
 import type { Account, ProjectView, SelectedLayer } from '../src/core/messages.ts'
 import AccountAvatar from './components/AccountAvatar.vue'
 import ExportSheet from './components/ExportSheet.vue'
+import FrameportMark from './components/FrameportMark.vue'
 import IconButton from './components/IconButton.vue'
 import InspectView from './components/InspectView.vue'
 import IssuesView from './components/IssuesView.vue'
@@ -57,6 +58,11 @@ watch(components, (text) => {
 // Nothing works until there is one: the plugin shows Sign in first.
 const account = ref<Account | null>(null)
 const accountLoaded = ref(false) // the main thread has said whether one is saved
+// Nothing to show yet: no account answer, or no first look at the page.
+const loading = computed(
+  () =>
+    !accountLoaded.value || (!!account.value && !project.value && checking.value && (view.value === 'tabs' || view.value === 'preview')),
+)
 const signing = ref<AbortController | null>(null)
 function setAccount(a: Account | null) {
   account.value = a
@@ -260,7 +266,7 @@ const TABS = computed(() => [
   <div class="relative flex h-screen flex-col">
     <header class="flex shrink-0 items-center gap-1 py-2.5 pr-2.5 pl-4">
       <div class="flex min-w-0 flex-1 items-center">
-        <template v-if="account">
+        <template v-if="account && !loading">
           <button
             type="button"
             class="mr-1 cursor-pointer rounded-full transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
@@ -318,7 +324,10 @@ const TABS = computed(() => [
     </nav>
 
     <main class="min-h-0 flex-1" :class="view === 'preview' ? 'flex flex-col' : 'overflow-y-auto'">
-      <template v-if="!accountLoaded" />
+      <!-- Centered in the window: the header around it changes height as the account arrives. -->
+      <div v-if="loading" class="pointer-events-none fixed inset-0 flex items-center justify-center" role="status" aria-label="Loading">
+        <FrameportMark class="size-16 motion-safe:animate-[spin_1.6s_linear_infinite]" />
+      </div>
       <SignInView v-else-if="!account" :signing="!!signing" :error="status" @sign-in="setStatus(''), startSignIn()" @cancel="signing?.abort(), signing = null" />
       <ProfileView v-else-if="view === 'profile'" :account="account" :signed-in-with="signedInWith" @settings="view = 'settings'" @sign-out="logOut" @close="view = 'tabs'" />
       <SettingsView
@@ -327,7 +336,7 @@ const TABS = computed(() => [
         @dump="dump"
         @close="view = 'tabs'"
       />
-      <WelcomeView v-else-if="!project" :error="checkError" :checking="checking" :docs="DOCS_URL" @check="check" />
+      <WelcomeView v-else-if="!project" :error="checkError" :docs="DOCS_URL" @check="check" />
       <PreviewView v-else-if="view === 'preview'" v-model:route="route" :project="project" :preview="preview" :progress="previewing ? progress : status" />
       <PagesView
         v-else-if="tab === 'pages'"

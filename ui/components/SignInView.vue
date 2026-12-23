@@ -6,8 +6,6 @@ import UiButton from './UiButton.vue'
 
 defineProps<{ signing: boolean; error: string }>()
 defineEmits<{ signIn: []; cancel: [] }>()
-
-const TILE = 'flex size-16 items-center justify-center rounded-[18px] border border-line bg-surface'
 </script>
 
 <!-- The first screen until the plugin is linked to a Frameport account: everything else waits for it.
@@ -15,12 +13,12 @@ const TILE = 'flex size-16 items-center justify-center rounded-[18px] border bor
 <template>
   <section class="flex min-h-full flex-col items-center px-7 pb-6 text-center">
     <div class="my-auto flex w-full max-w-[360px] flex-col items-center gap-6 py-8">
-      <div class="flex items-center gap-3" aria-hidden="true">
-        <span :class="TILE"><FrameportMark class="size-8" /></span>
+      <div class="flex items-center gap-5" aria-hidden="true">
+        <FrameportMark class="size-10" />
         <span class="flex items-center gap-1.5" :class="{ signing }">
           <i v-for="n in 5" :key="n" class="dot rounded-full bg-brand" :class="n === 3 ? 'size-2' : 'size-1'" :style="{ animationDelay: `${n * 120}ms` }" />
         </span>
-        <span :class="TILE"><img :src="figmaLogo" alt="" width="20" height="30" /></span>
+        <img :src="figmaLogo" alt="" width="27" height="40" />
       </div>
 
       <div class="flex flex-col gap-2" role="status">

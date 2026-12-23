@@ -3,7 +3,7 @@ import { BookOpen, Lock, Play } from 'lucide-vue-next'
 import FrameportMark from './FrameportMark.vue'
 import UiButton from './UiButton.vue'
 
-defineProps<{ error: string; checking: boolean; docs: string }>()
+defineProps<{ error: string; docs: string }>()
 defineEmits<{ check: [] }>()
 
 const STEPS = [
@@ -32,16 +32,16 @@ const STEPS = [
       </li>
     </ol>
     <div class="flex flex-col gap-2">
-      <UiButton size="site" class="w-full" :disabled="checking" @click="$emit('check')">
+      <UiButton size="site" class="w-full" @click="$emit('check')">
         <Play aria-hidden="true" />
-        {{ checking ? 'Checking the page…' : 'Check this page' }}
+        Check this page
       </UiButton>
       <UiButton variant="ghost" size="site" class="w-full" :href="docs">
         <BookOpen aria-hidden="true" />
         Layer notation for fields
       </UiButton>
     </div>
-    <p v-if="error && !checking" class="text-small text-fg-secondary">{{ error }}</p>
+    <p v-if="error" class="text-small text-fg-secondary">{{ error }}</p>
     <p class="flex gap-2 text-small text-fg-tertiary">
       <Lock class="size-4 shrink-0" aria-hidden="true" />
       Your design stays on this computer unless you turn on Save to My projects.
