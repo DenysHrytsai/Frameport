@@ -26,12 +26,12 @@ const shown = computed(() => {
     <div v-else class="px-5 pt-8 pb-24 lg:px-10 lg:pt-14 lg:pb-32">
       <div class="flex justify-between gap-x-10 gap-y-6 max-lg:flex-col lg:items-end">
         <p class="max-w-[560px] text-2xl leading-snug tracking-[-0.02em] text-balance text-zinc-950">Saved from the Figma plugin. Each export keeps its own version.</p>
-        <div class="flex gap-2.5 max-sm:flex-col">
+        <div class="flex gap-2.5 max-sm:flex-col lg:shrink-0">
           <label class="flex h-12 items-center gap-2.5 rounded-full bg-zinc-100 px-4.5 focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-zinc-950 max-lg:flex-1 max-sm:flex-none lg:w-[300px]">
             <Search class="size-[18px] shrink-0 text-ink-muted" aria-hidden="true" />
             <input v-model="query" type="search" placeholder="Search projects" aria-label="Search projects" class="min-w-0 flex-1 bg-transparent text-base text-ink outline-none placeholder:text-ink-muted" />
           </label>
-          <label class="relative flex items-center rounded-full bg-zinc-100 text-base font-medium text-zinc-950 has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-zinc-950">
+          <label class="relative flex shrink-0 items-center rounded-full whitespace-nowrap bg-zinc-100 text-base font-medium text-zinc-950 has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-zinc-950">
             <select v-model="sort" aria-label="Sort projects" class="sort h-12 w-full cursor-pointer appearance-none bg-transparent pr-11 pl-5 outline-none">
               <option value="newest">Newest first</option>
               <option value="name">Name A–Z</option>

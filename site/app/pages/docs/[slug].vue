@@ -42,7 +42,7 @@ useSeoMeta({ title: () => `${page.value?.title} — Frameport docs`, description
       class="block bg-zinc-950 px-5 pt-10 pb-12 text-ice-300 transition-colors duration-300 hover:bg-ice-300 hover:text-zinc-950 lg:px-10 lg:pt-14 lg:pb-16"
     >
       <span class="text-base font-medium">Next</span>
-      <span class="mt-3 -ml-[0.04em] flex items-end justify-between gap-6 text-title">
+      <span class="mt-3 -ml-[0.04em] flex flex-wrap items-end justify-between gap-x-6 text-title">
         {{ next.title }}<span aria-hidden="true">→</span>
       </span>
     </NuxtLink>
