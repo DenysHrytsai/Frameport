@@ -31,8 +31,8 @@ const shown = computed(() => {
             <Search class="size-[18px] shrink-0 text-ink-muted" aria-hidden="true" />
             <input v-model="query" type="search" placeholder="Search projects" aria-label="Search projects" class="min-w-0 flex-1 bg-transparent text-base text-ink outline-none placeholder:text-ink-muted" />
           </label>
-          <label class="relative flex items-center rounded-full bg-zinc-100 text-base font-medium text-zinc-950 focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-zinc-950">
-            <select v-model="sort" aria-label="Sort projects" class="h-12 w-full cursor-pointer appearance-none bg-transparent pr-11 pl-5 outline-none">
+          <label class="relative flex items-center rounded-full bg-zinc-100 text-base font-medium text-zinc-950 has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-zinc-950">
+            <select v-model="sort" aria-label="Sort projects" class="sort h-12 w-full cursor-pointer appearance-none bg-transparent pr-11 pl-5 outline-none">
               <option value="newest">Newest first</option>
               <option value="name">Name A–Z</option>
             </select>
@@ -52,3 +52,43 @@ const shown = computed(() => {
     </div>
   </div>
 </template>
+
+<style scoped>
+/* The open list looks like the site's other menus. A browser without styleable selects shows its own. */
+@supports (appearance: base-select) {
+  .sort,
+  .sort::picker(select) {
+    appearance: base-select;
+  }
+  .sort {
+    display: flex;
+    align-items: center;
+  }
+  .sort::picker-icon {
+    display: none;
+  }
+  .sort::picker(select) {
+    inset: auto;
+    top: calc(anchor(bottom) + 6px);
+    right: anchor(right);
+    width: max(224px, anchor-size(width));
+    padding: 8px;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-card);
+    background: var(--color-white);
+    box-shadow: var(--shadow-menu);
+  }
+  .sort option {
+    justify-content: space-between;
+    padding: 10px 16px;
+    border-radius: 999px;
+    outline: none;
+  }
+  .sort option:is(:hover, :focus-visible) {
+    background: var(--color-zinc-100);
+  }
+  .sort option::checkmark {
+    order: 1;
+  }
+}
+</style>
