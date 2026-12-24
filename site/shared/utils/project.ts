@@ -1,7 +1,8 @@
 import { z } from 'zod'
 
 // Names come from layers, and a text layer is named after its whole text: a long one is cut, not refused.
-const text = (max: number) => z.string().transform((s) => s.slice(0, max))
+// Postgres takes neither half an emoji (from the cut) nor a zero character.
+const text = (max: number) => z.string().transform((s) => s.slice(0, max).toWellFormed().replaceAll('\0', ''))
 
 // What the plugin sends with each export, next to the zip: enough for the project page
 // (page list, overlays, warnings) without unpacking it.
