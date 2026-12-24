@@ -14,7 +14,7 @@ import { Plus } from 'lucide-vue-next'
       <h2 class="text-[clamp(40px,4.4vw,72px)] leading-[0.95] font-medium tracking-[-0.05em] text-zinc-950">No projects yet</h2>
       <p class="mt-5 text-2xl leading-snug tracking-[-0.02em] text-balance text-zinc-950">In the Figma plugin, turn on Save to My projects and press Export code. The export shows up here.</p>
       <div class="mt-8 flex flex-wrap gap-2.5">
-        <UiButton :to="PLUGIN_URL" variant="solid" size="lg">Install for Figma</UiButton>
+        <UiButton to="/docs/install" variant="solid" size="lg">Install for Figma</UiButton>
         <UiButton to="/docs/first-export" size="lg">Read the guide</UiButton>
       </div>
     </div>

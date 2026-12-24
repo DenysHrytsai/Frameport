@@ -31,7 +31,7 @@ const toTop = () => scrollTo(0, 0)
     <!-- Install goes through Sign in first: the plugin needs an account to save projects.
          A phone has room for it or for the account photo, not for both. -->
     <NuxtLink
-      :to="loggedIn ? PLUGIN_URL : '/sign-in'"
+      :to="loggedIn ? '/docs/install' : '/sign-in'"
       class="ml-1 flex h-11 items-center rounded-full bg-ice-300 px-5 text-zinc-950 hover:bg-ice-200"
       :class="{ 'max-[560px]:hidden': loggedIn }"
     >

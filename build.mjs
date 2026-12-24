@@ -1,8 +1,10 @@
 // Builds the plugin: src/plugin/code.ts -> dist/code.js (esbuild), ui/ -> dist/ui.html (Vite).
-// `--watch` rebuilds both on change.
+// Also packs the plugin into site/public/frameport.zip, the download on the site's Install page.
+// `--watch` rebuilds both on change, without the zip.
 
-import { mkdir } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import * as esbuild from 'esbuild'
+import JSZip from 'jszip'
 import { build as vite } from 'vite'
 
 const watch = process.argv.includes('--watch')
@@ -24,4 +26,7 @@ if (watch) {
   await vite({ configFile: 'vite.config.ts', build: { watch: {}, minify: false } })
 } else {
   await Promise.all([esbuild.build(code), vite({ configFile: 'vite.config.ts', logLevel: 'warn' })])
+  const zip = new JSZip()
+  for (const file of ['manifest.json', 'dist/code.js', 'dist/ui.html', 'LICENSE']) zip.file(file, await readFile(file))
+  await writeFile('site/public/frameport.zip', await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' }))
 }

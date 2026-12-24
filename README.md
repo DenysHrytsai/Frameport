@@ -28,7 +28,7 @@ Requires Node.js 24+ and the Figma desktop app.
 
 ```bash
 npm install
-npm run build      # plugin into dist/ (or: npm run watch)
+npm run build      # plugin into dist/, and the zip the site offers (or: npm run watch)
 npm run ui:dev     # plugin UI in the browser, with hot reload
 npm run lint       # Biome: lint + formatting check (npm run format to fix)
 npm run typecheck

@@ -1,15 +1,17 @@
 # Install
 
-Frameport is a Figma plugin. It runs in the Figma desktop app and in the browser.
+Frameport is a Figma plugin. It runs in the [Figma desktop app](https://www.figma.com/downloads/).
 
-1. Open [Frameport on Figma Community](https://www.figma.com/community) and click **Open in…**,
-   then pick a file. The plugin is now in your list.
-2. In any design file: **Actions** (Ctrl + K) → type *Frameport* → run it.
-   Next time it is under **Plugins → Recents**.
-3. The first time, press **Sign in**. The Frameport site opens in your browser: sign in with
+1. [Download Frameport](/frameport.zip) and unzip it. Keep the folder: Figma runs the plugin from it.
+2. Open any design file in the desktop app: **Plugins → Development → Import plugin from manifest…**
+   and pick `manifest.json` in that folder.
+3. Run it: **Plugins → Development → Frameport**.
+4. The first time, press **Sign in**. The Frameport site opens in your browser: sign in with
    Figma, GitHub or Google, press **Connect** and go back to Figma. The plugin stays signed in
    on this computer; **Sign out** is in the menu under your initials. If the browser is signed in
    to a different Frameport account, press **Use another account** before Connect.
+
+To update, download it again and replace the files in the folder.
 
 The plugin reads the design on your computer. Your design is not uploaded unless you turn on
 **Save to My projects** when exporting.
