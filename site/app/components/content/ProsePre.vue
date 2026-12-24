@@ -1,4 +1,4 @@
-<!-- A code block: the dark card of the Figma file. A note after "←" is the lighter comment. -->
+<!-- A code block. A note after "←" is the lighter comment. -->
 <script setup lang="ts">
 const props = defineProps<{ code: string }>()
 const lines = computed(() =>
@@ -13,6 +13,6 @@ const lines = computed(() =>
 </script>
 
 <template>
-  <pre class="overflow-x-auto rounded-2xl bg-ice-950 px-5 py-4 font-mono text-[13px] leading-[22px] text-ice-50"><code><template v-for="(line, i) in lines" :key="i">{{ line.code }}<span v-if="line.note" class="text-ice-300">{{ line.note }}</span>
+  <pre class="overflow-x-auto rounded-2xl bg-zinc-950 px-6 py-5 font-mono text-[15px] leading-[26px] text-white"><code><template v-for="(line, i) in lines" :key="i">{{ line.code }}<span v-if="line.note" class="text-ice-300">{{ line.note }}</span>
 </template></code></pre>
 </template>

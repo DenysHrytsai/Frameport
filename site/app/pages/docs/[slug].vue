@@ -1,4 +1,4 @@
-<!-- One article of the docs: the menu, the article card and its contents, as in the Figma file. -->
+<!-- One article of the docs: its title, the menu, the text and its contents, then the way to the next one. -->
 <script setup lang="ts">
 const route = useRoute()
 const slug = computed(() => String(route.params.slug))
@@ -17,47 +17,34 @@ useSeoMeta({ title: () => `${page.value?.title} — Frameport docs`, description
 </script>
 
 <template>
-  <div class="grid grid-cols-[272px_824px_1fr] items-start gap-x-6 px-10 pb-24">
-    <DocsSidebar class="sticky top-[116px]" />
+  <div v-if="page">
+    <TitleFrame :name="`${entry?.group} / ${page.title}`" :title="page.title" :file="`${slug}.md`" />
 
-    <article v-if="page" class="flex flex-col gap-5 rounded-card border border-line bg-surface px-14 py-12 shadow-card">
-      <p class="flex gap-2 text-[13px]">
-        <span class="font-medium text-ice-800">{{ entry?.group }}</span>
-        <span class="text-ink-subtle">/</span>
-        <span class="text-ink-subtle">{{ page.title }}</span>
-      </p>
-      <ContentRenderer :value="page" class="doc" />
+    <div
+      class="grid grid-cols-[minmax(0,1fr)] gap-x-16 gap-y-10 px-5 pt-6 pb-24 lg:grid-cols-[240px_minmax(0,720px)] lg:px-10 lg:pt-16 lg:pb-32 xl:grid-cols-[minmax(240px,1fr)_minmax(0,720px)_minmax(200px,1fr)]"
+    >
+      <DocsSidebar class="lg:sticky lg:top-[108px] lg:max-h-[calc(100dvh-132px)] lg:max-w-[260px] lg:self-start lg:overflow-y-auto lg:[scrollbar-width:none]" />
 
-      <nav aria-label="Previous and next" class="mt-1 flex gap-3 border-t border-line pt-5">
-        <NuxtLink v-if="prev" :to="`/docs/${prev.slug}`" class="doc-step">
-          <span class="text-xs text-ink-subtle">Previous</span>
-          <span class="text-[15px] font-medium text-ice-800">← {{ prev.title }}</span>
-        </NuxtLink>
-        <NuxtLink v-if="next" :to="`/docs/${next.slug}`" class="doc-step ml-auto items-end">
-          <span class="text-xs text-ink-subtle">Next</span>
-          <span class="text-[15px] font-medium text-ice-800">{{ next.title }} →</span>
-        </NuxtLink>
-      </nav>
-    </article>
+      <article>
+        <ContentRenderer :value="page" class="doc" />
+        <p class="mt-20 flex flex-wrap gap-x-8 gap-y-3 text-base font-medium text-zinc-950">
+          <NuxtLink v-if="prev" :to="`/docs/${prev.slug}`" class="underline-offset-4 hover:underline">← {{ prev.title }}</NuxtLink>
+          <a :href="`${REPO_URL}/edit/main/docs/${slug}.md`" target="_blank" class="underline-offset-4 hover:underline lg:ml-auto">Edit this page on GitHub</a>
+        </p>
+      </article>
 
-    <DocsToc v-if="page" :links="page.body.toc?.links ?? []" :file="`docs/${slug}.md`" class="sticky top-[132px] ml-2 pt-4" />
+      <DocsToc v-if="page.body.toc?.links?.length" :links="page.body.toc.links" class="sticky top-[108px] self-start justify-self-end max-xl:hidden" />
+    </div>
+
+    <NuxtLink
+      v-if="next"
+      :to="`/docs/${next.slug}`"
+      class="block bg-zinc-950 px-5 pt-10 pb-12 text-ice-300 transition-colors duration-300 hover:bg-ice-300 hover:text-zinc-950 lg:px-10 lg:pt-14 lg:pb-16"
+    >
+      <span class="text-base font-medium">Next</span>
+      <span class="mt-3 -ml-[0.04em] flex items-end justify-between gap-6 text-title">
+        {{ next.title }}<span aria-hidden="true">→</span>
+      </span>
+    </NuxtLink>
   </div>
 </template>
-
-<style scoped>
-.doc-step {
-  display: flex;
-  flex: 1 1 0;
-  flex-direction: column;
-  gap: 4px;
-  max-width: calc(50% - 6px);
-  border: 1px solid var(--color-line);
-  border-radius: 16px;
-  padding: 14px 18px;
-  transition: background-color 0.2s;
-}
-
-.doc-step:hover {
-  background-color: var(--color-ice-50);
-}
-</style>

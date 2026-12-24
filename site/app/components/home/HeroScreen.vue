@@ -19,7 +19,7 @@ defineProps<{
         <div class="world" :inert="picture">
           <div class="frame">
             <PageFrame />
-            <div class="selection" aria-hidden="true"><i /><i /><i /><i /><span v-if="size" class="tabular-nums">{{ size }}</span></div>
+            <SelectionFrame class="selection text-zinc-950"><span v-if="size" class="size tabular-nums">{{ size }}</span></SelectionFrame>
           </div>
         </div>
         <slot />
@@ -80,39 +80,11 @@ defineProps<{
 /* Figma's selection around the page: inside the screen's edge at first, on the page's own edge
    once it turns. */
 .selection {
-  position: absolute;
   inset: calc((1 - var(--iso, 0)) * 12px);
-  border: 2px solid var(--color-zinc-950);
-  pointer-events: none;
-}
-
-.selection i {
-  position: absolute;
-  width: 12px;
-  height: 12px;
-  border: 2px solid var(--color-zinc-950);
-  background: var(--color-white);
-}
-
-.selection i:nth-child(1) {
-  top: -7px;
-  left: -7px;
-}
-.selection i:nth-child(2) {
-  top: -7px;
-  right: -7px;
-}
-.selection i:nth-child(3) {
-  bottom: -7px;
-  left: -7px;
-}
-.selection i:nth-child(4) {
-  right: -7px;
-  bottom: -7px;
 }
 
 /* The size of the reader's own window, where Figma shows the size of a frame. */
-.selection span {
+.size {
   position: absolute;
   bottom: 0;
   left: 50%;

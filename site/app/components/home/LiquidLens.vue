@@ -1,9 +1,11 @@
 <!-- Two layers on top of each other. A drop of liquid follows the pointer and shows the lower one
      through the upper one; without a pointer it wanders on its own. -->
 <script setup lang="ts">
-const { open = () => 1 } = defineProps<{
+const { open = () => 1, center = [0.36, 0.42] } = defineProps<{
   /** Size of the drop, 0 (closed) to 1. A function, so a scroll scene can drive it every frame. */
   open?: () => number
+  /** The point it wanders around, as parts of the width and the height. */
+  center?: [number, number]
 }>()
 
 const root = useTemplateRef<HTMLElement>('root')
@@ -72,7 +74,7 @@ useFrameLoop(root, (time) => {
   let target = pointer
   if (!target) {
     const t = reduce ? 0.6 : time
-    target = { x: width * (0.36 + 0.24 * Math.sin(t * 0.55)), y: height * (0.42 + 0.17 * Math.sin(t * 0.83 + 1)) }
+    target = { x: width * (center[0] + 0.24 * Math.sin(t * 0.55)), y: height * (center[1] + 0.17 * Math.sin(t * 0.83 + 1)) }
   }
   for (const blob of BLOBS) {
     const follow = started ? blob.follow : 1
