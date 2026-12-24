@@ -2,7 +2,7 @@
      The buttons are plain links: each one leaves the site for the provider and comes back
      through the matching /auth/* server route. -->
 <script setup lang="ts">
-import { Github, Lock } from 'lucide-vue-next'
+import { Github } from 'lucide-vue-next'
 
 definePageMeta({ layout: 'auth' })
 useSeoMeta({ title: 'Sign in — Frameport' })
@@ -11,45 +11,44 @@ const route = useRoute()
 const failed = route.query.error !== undefined
 // Where to go after signing in: kept in a cookie, because the provider's round trip drops the query.
 const next = safeNext(route.query.next)
-if (next) useCookie('next', { maxAge: 600, sameSite: 'lax' }).value = next
-const BUTTON = 'flex h-12 items-center justify-center gap-2.5 rounded-full px-5 transition-colors duration-200'
-const OUTLINED = `${BUTTON} border border-line bg-surface text-ice-800 hover:bg-ice-50`
+const kept = useCookie('next', { maxAge: 600, sameSite: 'lax' })
+if (next) kept.value = next
+// Opened by the plugin: after a failed try only the cookie remembers it.
+const fromPlugin = kept.value?.startsWith('/plugin')
+const BUTTON = 'flex h-16 items-center justify-center gap-3 rounded-full px-6 transition-colors duration-200'
+const QUIET = `${BUTTON} bg-zinc-100 text-zinc-950 hover:bg-ice-200`
 </script>
 
 <template>
-  <section class="mt-28 mb-16 flex w-[440px] flex-col gap-7 rounded-card border border-line bg-surface p-10 shadow-card">
-    <div class="flex flex-col gap-2.5">
-      <h1 class="text-[32px] leading-[38px] font-medium tracking-[-0.02em] text-ice-950">Sign in to Frameport</h1>
-      <p class="text-[15px] leading-[22px] text-ink-muted">
-        Use the account you already have in Figma, or GitHub or Google. Saved exports show up in My projects.
-      </p>
-    </div>
+  <AuthScreen :title="['Sign', 'in']" :code="['/sign', '-in']">
+    <p class="text-2xl leading-snug tracking-[-0.02em] text-balance text-zinc-950">
+      <template v-if="fromPlugin">Sign in to connect the Figma plugin. Then we take you back to Figma.</template>
+      <template v-else>Use the account you already have. Your saved exports show up in My projects.</template>
+    </p>
 
-    <p v-if="failed" role="alert" class="rounded-2xl border border-danger/30 px-4 py-3.5 text-[13px] leading-[19px] text-danger">
+    <p v-if="failed" role="alert" class="mt-6 rounded-2xl border-2 border-danger px-5 py-4 text-base text-danger">
       Sign in didn’t finish. Try again, or pick another account.
     </p>
 
-    <div class="flex flex-col gap-2.5 text-[15px] font-medium">
-      <a href="/auth/figma" :class="BUTTON" class="bg-ice-800 text-ice-50 hover:bg-ice-700">
-        <img src="/brand/figma.svg" alt="" width="12" height="18" />
+    <div class="mt-8 flex flex-col gap-3 text-lg font-medium">
+      <a href="/auth/figma" :class="BUTTON" class="bg-zinc-950 text-white hover:bg-ice-300 hover:text-zinc-950">
+        <img src="/brand/figma.svg" alt="" width="14" height="21" />
         Continue with Figma
       </a>
-      <a href="/auth/github" :class="OUTLINED">
-        <Github class="size-[18px]" aria-hidden="true" />
+      <a href="/auth/github" :class="QUIET">
+        <Github class="size-5" aria-hidden="true" />
         Continue with GitHub
       </a>
-      <a href="/auth/google" :class="OUTLINED">
-        <IconGoogle class="size-[18px]" />
+      <a href="/auth/google" :class="QUIET">
+        <IconGoogle class="size-5" />
         Continue with Google
       </a>
     </div>
 
-    <p class="flex gap-3 rounded-2xl bg-ice-100 px-4 py-3.5 text-[13px] leading-[19px] text-ice-800">
-      <Lock class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-      Exports stay on your computer. Only projects you save with Save to My projects are uploaded.
+    <p class="mt-8 text-base text-ink-muted">
+      Exports stay on your computer. Only projects you save with Save to My projects are uploaded. By continuing you accept the
+      <NuxtLink to="/terms" class="font-medium text-zinc-950 underline underline-offset-4">Terms</NuxtLink> and the
+      <NuxtLink to="/privacy" class="font-medium text-zinc-950 underline underline-offset-4">Privacy policy</NuxtLink>.
     </p>
-
-    <p class="text-xs leading-[18px] text-ink-subtle">By continuing you accept the <NuxtLink to="/terms" class="underline hover:text-ice-950">Terms</NuxtLink> and the <NuxtLink to="/privacy" class="underline hover:text-ice-950">Privacy policy</NuxtLink>.</p>
-  </section>
+  </AuthScreen>
 </template>
-

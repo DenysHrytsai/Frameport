@@ -1,7 +1,7 @@
 <!-- Opened by Sign in in the Figma plugin, with a one-time key. Connect gives the plugin
      a token for this account; the plugin picks it up on its own and this page brings Figma back. -->
 <script setup lang="ts">
-import { ArrowRight, Check, Lock } from 'lucide-vue-next'
+import { ArrowRight } from 'lucide-vue-next'
 
 definePageMeta({ layout: 'auth', middleware: 'auth' })
 useSeoMeta({ title: 'Connect the plugin — Frameport' })
@@ -13,12 +13,25 @@ const inApp = route.query.app === '1' // the plugin runs in Figma's desktop app,
 const valid = typeof key === 'string' && /^[0-9a-f]{64}$/.test(key)
 const state = ref<'ready' | 'busy' | 'done' | 'failed'>(valid ? 'ready' : 'failed')
 
+const WORDS = {
+  ready: { title: ['Connect', 'plugin'], code: ['POST', '/plugin'] },
+  busy: { title: ['Connect', 'plugin'], code: ['POST', '/plugin'] },
+  done: { title: ['All', 'set'], code: ['200', 'OK'] },
+  failed: { title: ['Dead', 'link'], code: ['Error', '404'] },
+}
+const LEAD = 'mt-6 text-2xl leading-snug tracking-[-0.02em] text-balance text-zinc-950'
+const BUTTON = 'flex h-16 items-center justify-center gap-3 rounded-full px-6 transition-colors duration-200'
+const MAIN = `${BUTTON} bg-zinc-950 text-white hover:bg-ice-300 hover:text-zinc-950 disabled:opacity-60`
+const QUIET = `${BUTTON} bg-zinc-100 text-zinc-950 hover:bg-ice-200`
+
 async function connect() {
   state.value = 'busy'
   try {
     await $fetch('/api/plugin/connect', { method: 'POST', body: { key } })
     state.value = 'done'
-    if (inApp) window.location.href = 'figma://' // the browser asks whether to open Figma
+    if (inApp)
+      window.location.href = 'figma://' // the browser asks whether to open Figma
+    else window.close() // the plugin opened this tab next to Figma's; a browser that refuses leaves the page open
   } catch {
     state.value = 'failed'
   }
@@ -26,59 +39,31 @@ async function connect() {
 </script>
 
 <template>
-  <section v-if="user" class="mt-[162px] mb-16 flex flex-col items-center gap-8 text-center">
-    <div class="flex items-center gap-4" aria-hidden="true">
-      <span class="flex size-22 items-center justify-center rounded-3xl border border-line bg-surface shadow-card"><LogoMark class="size-10 text-ice-500" /></span>
-      <img src="/brand/handoff-path.svg" alt="" width="66" height="10" />
-      <span class="flex size-22 items-center justify-center rounded-3xl border border-line bg-surface shadow-card"><img src="/brand/figma.svg" alt="" width="24" height="36" /></span>
-    </div>
-
-    <p class="flex items-center gap-2 rounded-full border border-line bg-surface py-1.5 pr-4 pl-1.5 text-sm">
-      <UserAvatar :user="user" class="size-7 border border-line text-xs" />
-      <span class="text-ink-muted">Signed in as</span>
-      <span class="font-medium text-ice-950">{{ user.email }}</span>
-    </p>
+  <AuthScreen v-if="user" v-bind="WORDS[state]">
+    <SignedInAs :user="user" />
 
     <template v-if="state === 'done'">
-      <div class="flex flex-col items-center gap-3" role="status">
-        <h1 class="flex items-center gap-3 text-[44px] leading-[50px] font-medium tracking-[-0.03em] text-ice-950">
-          <Check class="size-10 text-success" aria-hidden="true" />
-          You’re all set
-        </h1>
-        <p class="w-[480px] text-[17px] leading-[26px] text-ink-muted">
-          The plugin is connected to this account. Go back to {{ inApp ? 'Figma' : 'the tab with Figma' }} and start exporting.
-        </p>
-      </div>
-      <div class="flex items-center gap-5 text-[15px] font-medium">
-        <a v-if="inApp" href="figma://" class="flex h-11 items-center gap-2 rounded-full bg-ice-800 px-[22px] text-ice-50 transition-colors duration-200 hover:bg-ice-700">
+      <p :class="LEAD" role="status">The plugin is connected. {{ inApp ? 'Your browser asks to open Figma: allow it and start exporting.' : 'Go back to the tab with Figma and start exporting.' }}</p>
+      <div class="mt-8 flex flex-col gap-3 text-lg font-medium">
+        <a v-if="inApp" href="figma://" :class="MAIN">
           Back to Figma
-          <ArrowRight class="size-4" aria-hidden="true" />
+          <ArrowRight class="size-5" aria-hidden="true" />
         </a>
-        <NuxtLink to="/projects" class="text-ice-800 hover:text-ice-950">Go to My projects</NuxtLink>
+        <NuxtLink to="/projects" :class="QUIET">Go to My projects</NuxtLink>
       </div>
     </template>
-    <div v-else-if="state === 'failed'" class="flex flex-col items-center gap-3" role="alert">
-      <h1 class="text-[44px] leading-[50px] font-medium tracking-[-0.03em] text-ice-950">This link didn’t work</h1>
-      <p class="w-[480px] text-[17px] leading-[26px] text-ink-muted">Press Sign in in the Frameport plugin again: it opens a new link.</p>
-    </div>
+
+    <p v-else-if="state === 'failed'" :class="LEAD" role="alert">This link didn’t work. Press Sign in in the Frameport plugin again: it opens a new link.</p>
+
     <template v-else>
-      <div class="flex flex-col items-center gap-3">
-        <h1 class="text-[44px] leading-[50px] font-medium tracking-[-0.03em] text-ice-950">Connect the Figma plugin</h1>
-        <p class="w-[480px] text-[17px] leading-[26px] text-ink-muted">The plugin will save exports to My projects in this account.</p>
+      <p :class="LEAD">Connect the Figma plugin to this account. It will save your exports to My projects.</p>
+      <div class="mt-8 flex flex-col gap-3 text-lg font-medium">
+        <button type="button" :disabled="state === 'busy'" :class="MAIN" @click="connect">Connect</button>
+        <NuxtLink :to="{ path: '/sign-in', query: { next: route.fullPath } }" :class="QUIET">Use another account</NuxtLink>
       </div>
-      <button
-        type="button"
-        :disabled="state === 'busy'"
-        class="flex h-11 items-center rounded-full bg-ice-800 px-[22px] text-[15px] font-medium text-ice-50 transition-colors duration-200 hover:bg-ice-700 disabled:opacity-60"
-        @click="connect"
-      >
-        Connect
-      </button>
-      <NuxtLink :to="{ path: '/sign-in', query: { next: route.fullPath } }" class="-mt-3 text-sm text-ink-muted underline hover:text-ice-950">Use another account</NuxtLink>
-      <p class="flex w-[440px] gap-3 rounded-2xl bg-ice-100 px-4 py-3.5 text-left text-[13px] leading-[19px] text-ice-800">
-        <Lock class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+      <p class="mt-8 text-base text-ink-muted">
         Connect only if you just pressed Sign in in the plugin yourself. Someone else’s link would give their plugin your account.
       </p>
     </template>
-  </section>
+  </AuthScreen>
 </template>
