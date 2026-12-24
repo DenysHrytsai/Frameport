@@ -12,8 +12,19 @@ const MIN = 340
 // The margin leaves room for "Drag me" beside the window.
 const max = () => clamp((innerWidth - 250) / scale.value, MIN, 1240)
 
+// How wide the window is, from 0 (MIN) to 1 (max). The scroll moves it from wherever it is now, so
+// after a drag it goes on from the dragged width and still reaches the end with the scene.
+let share = 1
+let last = 0
+
 useScrub(track, (p) => {
-  const at = ramp(p, 0.08, 0.92)
+  const now = ramp(p, 0.08, 0.92)
+  if (!held.value) {
+    if (now > last) share *= (1 - now) / (1 - last)
+    if (now < last) share = 1 - ((1 - share) * now) / last
+  }
+  last = now
+  const at = 1 - share
   const screen = pane.value?.parentElement
   if (screen && innerWidth / innerHeight <= 0.8) {
     const wide = innerWidth - 32
@@ -25,11 +36,12 @@ useScrub(track, (p) => {
   }
   scale.value = innerHeight < 500 ? 0.55 : 1 // a phone on its side
   height.value = '62svh'
-  if (!held.value) width.value = Math.round(mix(max(), MIN, at))
+  width.value = Math.round(mix(max(), MIN, at))
 })
 
 const fit = (px: number) => {
   width.value = Math.round(clamp(px, MIN, max()))
+  share = (width.value - MIN) / Math.max(1, max() - MIN)
 }
 function drag(event: PointerEvent) {
   if (!held.value || !pane.value) return
