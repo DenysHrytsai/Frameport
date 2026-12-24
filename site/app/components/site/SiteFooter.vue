@@ -13,7 +13,7 @@ const LINKS = [
 <template>
   <footer class="flex flex-wrap items-center gap-x-7 gap-y-2 text-base">
     <p class="about mr-auto">Engineering thesis project, Politechnika Opolska. Not affiliated with Figma or Nuxt.</p>
-    <nav class="contents" aria-label="Footer">
+    <nav class="flex flex-wrap gap-x-7 gap-y-2" aria-label="Footer">
       <NuxtLink v-for="link in LINKS" :key="link.label" :to="link.to" class="font-medium underline-offset-4 hover:underline">{{ link.label }}</NuxtLink>
     </nav>
   </footer>

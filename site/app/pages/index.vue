@@ -78,7 +78,7 @@ useSeoMeta({ title: 'Frameport — Drawn in Figma, built in Nuxt' })
 /* A tall screen (4/5 and narrower everywhere on this page): the title takes three lines. */
 @container (max-aspect-ratio: 4 / 5) {
   .hero-line {
-    --size: min(34cqw, 17cqh);
+    --size: min(34cqw, 17cqh, (94cqh - var(--top) - 195px) / 2.6);
   }
   .hero-line br {
     display: inline;
