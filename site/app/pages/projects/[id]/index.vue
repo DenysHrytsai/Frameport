@@ -71,8 +71,7 @@ function previewVersion(v: string) {
       <p class="mt-5 text-base font-medium wrap-anywhere">{{ details }}</p>
     </TitleFrame>
 
-    <!-- The right side is left free for the account photo, which this row scrolls under. -->
-    <div class="flex items-center justify-between gap-x-6 gap-y-3 px-5 py-5 max-md:flex-col max-md:items-stretch md:pr-[104px] lg:pl-10">
+    <div class="flex items-center justify-between gap-x-6 gap-y-3 px-5 py-5 max-md:flex-col max-md:items-stretch lg:px-10">
       <nav class="flex gap-0.5 overflow-x-auto rounded-full bg-zinc-100 p-1 [scrollbar-width:none]" aria-label="Project">
         <button
           v-for="t in TABS"
