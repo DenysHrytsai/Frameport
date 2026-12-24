@@ -20,7 +20,7 @@ const BUTTON = 'flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-x
       <li v-for="(v, i) in versions" :key="v.id" class="flex items-center gap-5 border-line p-3.5 not-first:border-t">
         <div class="flex h-16 w-[104px] shrink-0 items-center justify-center overflow-hidden rounded-xl bg-ice-100">
           <img v-if="v.hasThumb" :src="`/api/versions/${v.id}/thumb`" alt="" class="h-12 w-[84px] rounded object-cover object-top" loading="lazy" />
-          <ProjectSketch v-else class="origin-center scale-25" />
+          <EmptyFrame v-else class="relative h-10 w-16" />
         </div>
         <div class="flex flex-1 flex-col gap-1">
           <p class="flex items-center gap-2.5 font-medium text-ice-950">

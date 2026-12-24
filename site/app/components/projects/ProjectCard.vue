@@ -1,5 +1,5 @@
-<!-- A saved project: the home page picture, name, status and what the latest export has.
-     The ⋯ menu downloads it or deletes it. -->
+<!-- A saved project: its home page, name and what the latest export has. Under the pointer it is
+     selected, like a frame in Figma. The ⋯ menu downloads it or deletes it. -->
 <script setup lang="ts">
 import { Download, Ellipsis, Trash2 } from 'lucide-vue-next'
 
@@ -17,14 +17,14 @@ const summary = computed(() =>
   [
     count(meta.value.pages.length, 'page'),
     meta.value.overlays.length ? count(meta.value.overlays.length, 'overlay') : '',
-    `Exported ${ago(props.project.latest.createdAt)}`,
+    ago(props.project.latest.createdAt),
   ]
     .filter(Boolean)
     .join(' · '),
 )
 
 const menu = useTemplateRef<HTMLElement>('menu')
-const ROW = 'flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium hover:bg-ice-50'
+const ROW = 'flex w-full items-center gap-2.5 rounded-full px-4 py-2.5 text-base font-medium hover:bg-zinc-100'
 
 async function remove() {
   menu.value?.hidePopover()
@@ -35,50 +35,48 @@ async function remove() {
 </script>
 
 <template>
-  <article class="relative flex flex-col rounded-3xl border border-line bg-surface p-2.5 transition-shadow duration-200 hover:shadow-card">
-    <div class="h-[210px] overflow-hidden rounded-2xl bg-ice-100">
-      <img
-        v-if="project.latest.hasThumb"
-        :src="`/api/versions/${project.latest.id}/thumb`"
-        alt=""
-        class="mx-auto mt-7 h-[172px] w-[336px] rounded-[10px] object-cover object-top shadow-[0_8px_24px_rgb(10_43_82/0.12)]"
-        loading="lazy"
-      />
-      <ProjectSketch v-else class="mx-auto mt-7" />
+  <article class="group relative">
+    <div class="relative aspect-[16/11] overflow-hidden bg-zinc-100 px-[11%] pt-[9%] transition-colors duration-300 group-focus-within:bg-ice-300 group-hover:bg-ice-300">
+      <img v-if="project.latest.hasThumb" :src="`/api/versions/${project.latest.id}/thumb`" alt="" class="size-full object-cover object-top" loading="lazy" />
+      <EmptyFrame v-else :name="meta.pages[0]?.name" class="absolute inset-x-[18%] inset-y-[21%]" />
+      <SelectionFrame class="inset-3 text-zinc-950 opacity-0 transition-opacity duration-200 group-focus-within:opacity-100 group-hover:opacity-100">
+        <span class="absolute bottom-0 left-1/2 -translate-x-1/2 bg-zinc-950 px-2.5 py-1 text-sm font-medium text-white tabular-nums">v{{ project.latest.number }}</span>
+      </SelectionFrame>
     </div>
-    <div class="flex flex-col gap-1.5 px-2.5 py-3.5">
-      <div class="flex items-center gap-2.5">
+    <div class="mt-5 flex items-start justify-between gap-4">
+      <div class="min-w-0">
         <!-- The whole card opens the project; the menu button sits above the link. -->
-        <NuxtLink :to="`/projects/${project.id}`" class="truncate text-[17px] font-medium text-ice-950 after:absolute after:inset-0 after:rounded-3xl">
-          {{ project.name }}
-        </NuxtLink>
-        <ProjectStatus :warnings="meta.warnings.length" :version="project.latest.number" />
-        <button
-          type="button"
-          :popovertarget="`menu-${project.id}`"
-          :aria-label="`${project.name} actions`"
-          class="relative ml-auto rounded-full p-1 text-ink-muted hover:bg-ice-50 hover:text-ice-950"
-          :style="{ anchorName: `--card-${project.id}` }"
-        >
-          <Ellipsis class="size-[18px]" />
-        </button>
+        <h2 class="truncate text-card text-zinc-950">
+          <NuxtLink :to="`/projects/${project.id}`" class="outline-none after:absolute after:inset-0">{{ project.name }}</NuxtLink>
+        </h2>
+        <p class="mt-1 text-base text-ink-muted">
+          {{ summary }}<span v-if="meta.warnings.length" class="font-medium text-zinc-950"> · {{ count(meta.warnings.length, 'warning') }}</span>
+        </p>
       </div>
-      <p class="text-[13px] text-ink-muted">{{ summary }}</p>
+      <button
+        type="button"
+        :popovertarget="`menu-${project.id}`"
+        :aria-label="`${project.name} actions`"
+        class="relative -mr-2 flex size-11 shrink-0 items-center justify-center rounded-full text-zinc-950 hover:bg-zinc-100"
+        :style="{ anchorName: `--card-${project.id}` }"
+      >
+        <Ellipsis class="size-6" />
+      </button>
     </div>
 
     <div
       :id="`menu-${project.id}`"
       ref="menu"
       popover
-      class="card-menu w-52 rounded-panel border border-line bg-surface p-2 shadow-menu"
+      class="card-menu w-56 rounded-card border border-line bg-white p-2 shadow-menu"
       :style="{ positionAnchor: `--card-${project.id}` }"
     >
-      <a :href="`/api/versions/${project.latest.id}/zip`" download :class="ROW" class="text-ink" @click="menu?.hidePopover()">
-        <Download class="size-4" aria-hidden="true" />
+      <a :href="`/api/versions/${project.latest.id}/zip`" download :class="ROW" class="text-zinc-950" @click="menu?.hidePopover()">
+        <Download class="size-5" aria-hidden="true" />
         Download zip
       </a>
       <button type="button" :class="ROW" class="text-danger" @click="remove">
-        <Trash2 class="size-4" aria-hidden="true" />
+        <Trash2 class="size-5" aria-hidden="true" />
         Delete
       </button>
     </div>

@@ -1,4 +1,4 @@
-<!-- Pill button or link. Variants and sizes are the button styles of the Figma file. -->
+<!-- Pill button or link. Dark for the main action, grey for the rest. -->
 <script setup lang="ts">
 import type { Component } from 'vue'
 import { NuxtLink } from '#components'
@@ -15,8 +15,8 @@ const props = withDefaults(
 )
 
 const VARIANTS = {
-  solid: 'bg-ice-950 text-ice-50 hover:bg-ice-900',
-  surface: 'bg-surface text-ice-950 hover:bg-ice-50',
+  solid: 'bg-zinc-950 text-white hover:bg-ice-300 hover:text-zinc-950',
+  surface: 'bg-zinc-100 text-zinc-950 hover:bg-ice-200',
 }
 const SIZES = {
   sm: 'h-[52px] px-6 text-base gap-2',

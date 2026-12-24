@@ -1,7 +1,7 @@
-<!-- The top of a text page: its title as a selected layer in Figma, with the layer's name over it.
-     The liquid from the home page shows the file the page is written in. -->
+<!-- The top of a page: its title as a selected layer in Figma, with the layer's name over it.
+     The liquid from the home page shows the file the page is written in, or the folder it lists. -->
 <script setup lang="ts">
-defineProps<{ name: string; title: string; file: string }>()
+const { kind = 'Markdown' } = defineProps<{ name: string; title: string; file: string; kind?: string }>()
 </script>
 
 <template>
@@ -15,7 +15,7 @@ defineProps<{ name: string; title: string; file: string }>()
       </template>
       <template #under>
         <div class="place h-full bg-zinc-950 text-ice-300">
-          <p class="name">Markdown</p>
+          <p class="name">{{ kind }}</p>
           <p class="title text-title">{{ file }}</p>
         </div>
       </template>
