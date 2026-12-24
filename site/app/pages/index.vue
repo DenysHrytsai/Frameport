@@ -1,4 +1,4 @@
-<!-- The home page: scenes driven by the scroll, with a menu of its own (no layout). -->
+<!-- The home page: scenes driven by the scroll, so without the layout. -->
 <script setup lang="ts">
 definePageMeta({ layout: false })
 useSeoMeta({ title: 'Frameport — Drawn in Figma, built in Nuxt' })
@@ -6,7 +6,7 @@ useSeoMeta({ title: 'Frameport — Drawn in Figma, built in Nuxt' })
 
 <template>
   <div class="bg-ice-300">
-    <header class="@container fixed inset-x-0 top-5 z-50 flex justify-center"><HomeNav /></header>
+    <SiteHeader />
     <main>
       <SceneHero />
       <ScrollWords class="bg-white text-zinc-950" text="You draw three frames. Frameport writes every width between them." />

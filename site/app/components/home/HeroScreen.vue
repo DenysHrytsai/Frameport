@@ -48,7 +48,7 @@ defineProps<{
       </template>
     </LiquidLens>
     <!-- Over the drop, like the real header is in the hero. -->
-    <div v-if="picture" class="absolute top-5 left-1/2 -translate-x-1/2" inert><HomeNav /></div>
+    <div v-if="picture" class="absolute top-5 left-1/2 -translate-x-1/2" inert><NavPicture /></div>
   </div>
 </template>
 

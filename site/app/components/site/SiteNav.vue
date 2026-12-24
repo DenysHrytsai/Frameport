@@ -1,58 +1,41 @@
-<!-- The white pill with the site sections. The section of the current page is highlighted, and
-     a soft rounded backdrop slides under whichever link the pointer is on. -->
+<!-- The dark pill with the sections and Install. -->
 <script setup lang="ts">
-const route = useRoute()
+const { loggedIn } = useUserSession()
 
 const LINKS = [
   { label: 'Docs', to: '/docs' },
-  { label: 'Changelog', to: CHANGELOG_URL },
   { label: 'My projects', to: '/projects' },
-  { label: 'GitHub', to: REPO_URL },
 ]
 
-// A link lights up on its own page and the pages under it (Docs on every /docs/… article).
-const active = computed(
-  () =>
-    LINKS.filter((l) => l.to.startsWith('/') && (route.path === l.to || route.path.startsWith(`${l.to}/`))).sort(
-      (a, b) => b.to.length - a.to.length,
-    )[0]?.to,
-)
-
-// Where the hover backdrop sits. It only fades when the pointer leaves the pill, so moving from
-// link to link it slides over instead of jumping.
-const hover = reactive({ left: 0, width: 0, shown: false })
-
-function point(e: Event) {
-  // The link's list item: its offset is measured from the list, which holds the backdrop.
-  const el = (e.currentTarget as HTMLElement).parentElement as HTMLElement
-  hover.left = el.offsetLeft
-  hover.width = el.offsetWidth
-  hover.shown = true
-}
+// From the home page the logo goes nowhere new, so the router does nothing: scroll up instead.
+const toTop = () => scrollTo(0, 0)
 </script>
 
 <template>
-  <nav aria-label="Main" class="rounded-full bg-surface p-1.5">
-    <ul class="relative flex items-center gap-1" @mouseleave="hover.shown = false">
-      <span
-        class="absolute inset-y-0 left-0 rounded-full bg-ice-50 ease-out-soft"
-        :class="hover.shown ? 'opacity-100 transition-[translate,width,opacity] duration-300' : 'opacity-0 transition-opacity duration-200'"
-        :style="{ translate: `${hover.left}px 0`, width: `${hover.width}px` }"
-        aria-hidden="true"
-      />
-      <li v-for="link in LINKS" :key="link.to" class="relative">
-        <NuxtLink
-          :to="link.to"
-          :target="link.to.startsWith('http') ? '_blank' : undefined"
-          :aria-current="active === link.to ? 'page' : undefined"
-          class="flex h-10 items-center rounded-full px-4 text-base font-medium"
-          :class="active === link.to ? 'bg-ice-100 text-ice-800' : 'text-ink'"
-          @mouseenter="point"
-          @focus="point"
-        >
-          {{ link.label }}
-        </NuxtLink>
-      </li>
-    </ul>
+  <nav
+    class="flex h-14 w-max items-center gap-1 rounded-full bg-zinc-950 pr-1.5 pl-4 text-base font-medium whitespace-nowrap text-white ring-1 ring-white/15"
+    aria-label="Main"
+  >
+    <NuxtLink to="/" aria-label="Frameport home" @click="toTop" class="mr-2 text-ice-300"><LogoMark class="size-7" /></NuxtLink>
+    <!-- Docs stays lit on every article under it, My projects on every project. -->
+    <NuxtLink
+      v-for="link in LINKS"
+      :key="link.to"
+      :to="link.to"
+      class="rounded-full px-3.5 py-2 max-[380px]:px-2"
+      :class="$route.path.startsWith(link.to) ? 'bg-white/15' : 'hover:bg-white/10'"
+    >
+      {{ link.label }}
+    </NuxtLink>
+    <NuxtLink :to="REPO_URL" target="_blank" class="rounded-full px-3.5 py-2 hover:bg-white/10 max-[640px]:hidden">GitHub</NuxtLink>
+    <!-- Install goes through Sign in first: the plugin needs an account to save projects.
+         A phone has room for it or for the account photo, not for both. -->
+    <NuxtLink
+      :to="loggedIn ? PLUGIN_URL : '/sign-in'"
+      class="ml-1 flex h-11 items-center rounded-full bg-ice-300 px-5 text-zinc-950 hover:bg-ice-200"
+      :class="{ 'max-[560px]:hidden': loggedIn }"
+    >
+      Install
+    </NuxtLink>
   </nav>
 </template>

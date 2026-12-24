@@ -1,9 +1,7 @@
 <template>
-  <div class="relative flex min-h-dvh flex-col">
-    <!-- Next to the header's circle; scrolls away while the header stays. -->
-    <AppWordmark class="absolute top-[49px] left-[93px]" />
+  <div class="flex min-h-dvh flex-col">
     <SiteHeader />
-    <main class="flex-1">
+    <main class="flex-1 pt-[124px]">
       <slot />
     </main>
     <!-- My projects and Account are a workspace: no footer under them. -->

@@ -7,8 +7,8 @@ import { Download } from 'lucide-vue-next'
 <template>
   <div class="page">
     <div class="layer ground" style="--lift: 0"><span class="tag">&lt;HomeHero&gt;</span></div>
-    <!-- Under the real, fixed header until the page comes apart. -->
-    <div class="layer nav" style="--lift: 2.7" inert><HomeNav /><span class="tag">&lt;SiteHeader&gt;</span></div>
+    <!-- The real, fixed header stands in for it until the page turns. -->
+    <div class="layer nav" style="--lift: 2.7" inert><NavPicture /><span class="tag">&lt;SiteHeader&gt;</span></div>
     <h1>
       <span class="sr-only">Drawn in Figma, built in Nuxt</span>
       <span aria-hidden="true" class="layer hero-line hero-first" style="--lift: 1.9">Drawn <br />in<span class="tag">&lt;h1 class="text-hero"&gt;</span></span>
@@ -56,6 +56,7 @@ h1 {
   top: 20px;
   left: 50%;
   translate: -50% 0;
+  opacity: calc(var(--iso, 0) * 12);
   border-radius: 99px;
   box-shadow: 0 0 0 calc(var(--apart, 0) * 3px) var(--color-ice-300);
 }

@@ -22,8 +22,8 @@ async function signOut() {
 
 <template>
   <template v-if="user">
-    <button type="button" popovertarget="account-menu" aria-label="Account menu" class="rounded-full">
-      <UserAvatar :user="user" class="size-[52px] text-[19px]" />
+    <button type="button" popovertarget="account-menu" aria-label="Account menu" class="block rounded-full">
+      <UserAvatar :user="user" class="size-11 text-lg" />
     </button>
 
     <div id="account-menu" ref="menu" popover class="account-menu w-70 rounded-panel border border-line bg-surface p-2 shadow-menu">
@@ -51,9 +51,15 @@ async function signOut() {
 </template>
 
 <style scoped>
-/* Under the avatar, lined up with the header's right edge. */
+/* Under the photo, lined up with its right edge (see SiteHeader). */
 .account-menu {
-  inset: 92px 40px auto auto;
+  inset: 86px 40px auto auto;
   margin: 0;
+}
+
+@media (max-width: 560px) {
+  .account-menu {
+    right: 12px;
+  }
 }
 </style>

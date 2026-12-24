@@ -6,7 +6,7 @@ import { NuxtLink } from '#components'
 const props = withDefaults(
   defineProps<{
     to?: string
-    variant?: 'solid' | 'surface' | 'brand'
+    variant?: 'solid' | 'surface'
     size?: 'sm' | 'md' | 'lg'
     icon?: Component
     trailingIcon?: Component
@@ -17,7 +17,6 @@ const props = withDefaults(
 const VARIANTS = {
   solid: 'bg-ice-950 text-ice-50 hover:bg-ice-900',
   surface: 'bg-surface text-ice-950 hover:bg-ice-50',
-  brand: 'bg-ice-300 text-ink hover:bg-ice-400',
 }
 const SIZES = {
   sm: 'h-[52px] px-6 text-base gap-2',
