@@ -1,17 +1,14 @@
-<!-- The avatar in the header and the menu it opens. The menu is a native popover: it closes on
-     Escape and on a click outside without any script of ours. -->
+<!-- The avatar in the header and the menu it opens, black like the main menu. It is a native popover:
+     it closes on Escape and on a click outside without any script of ours. -->
 <script setup lang="ts">
-import { BookOpen, Folder, LogOut, User } from 'lucide-vue-next'
-
 const { user, clear } = useUserSession()
 const menu = useTemplateRef<HTMLElement>('menu')
 
 const LINKS = [
-  { label: 'My projects', to: '/projects', icon: Folder },
-  { label: 'Account', to: '/account', icon: User },
-  { label: 'Docs', to: '/docs', icon: BookOpen },
+  { label: 'My projects', to: '/projects' },
+  { label: 'Account', to: '/account' },
+  { label: 'Docs', to: '/docs' },
 ]
-const ROW = 'flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors duration-200 hover:bg-ice-50'
 
 async function signOut() {
   menu.value?.hidePopover()
@@ -26,26 +23,25 @@ async function signOut() {
       <UserAvatar :user="user" class="size-11 text-lg" />
     </button>
 
-    <div id="account-menu" ref="menu" popover class="account-menu w-70 rounded-panel border border-line bg-surface p-2 shadow-menu">
-      <div class="flex items-center gap-3 px-3 pt-3 pb-3.5">
-        <UserAvatar :user="user" class="size-11 border border-line text-lg" />
-        <p class="flex min-w-0 flex-col gap-0.5 font-medium">
-          <span class="text-xs text-ink-subtle">Signed in</span>
-          <span class="truncate text-sm text-ink">{{ user.email }}</span>
-        </p>
-      </div>
-      <hr class="border-line" />
-      <nav aria-label="Account" class="flex flex-col gap-0.5 py-0.5">
-        <NuxtLink v-for="link in LINKS" :key="link.to" :to="link.to" :class="ROW" class="text-ink" @click="menu?.hidePopover()">
-          <component :is="link.icon" class="size-4" aria-hidden="true" />
+    <div id="account-menu" ref="menu" popover class="account-menu w-80 max-w-[calc(100vw-24px)] rounded-card bg-zinc-950 p-3 text-base font-medium text-white shadow-menu ring-1 ring-white/15">
+      <p class="px-4 pt-3 wrap-anywhere">
+        {{ user.name }}
+        <!-- A long address breaks after the @, not inside a word. -->
+        <span class="block font-normal text-zinc-400"><template v-for="(part, i) in user.email.split(/(?<=@)/)" :key="i"><wbr v-if="i" />{{ part }}</template></span>
+      </p>
+      <nav aria-label="Account" class="mt-5 text-card">
+        <NuxtLink
+          v-for="link in LINKS"
+          :key="link.to"
+          :to="link.to"
+          class="block rounded-full px-4 py-2 hover:bg-white/10"
+          :class="{ 'text-ice-300': $route.path.startsWith(link.to) }"
+          @click="menu?.hidePopover()"
+        >
           {{ link.label }}
         </NuxtLink>
       </nav>
-      <hr class="border-line" />
-      <button type="button" :class="ROW" class="mt-0.5 w-full text-danger" @click="signOut">
-        <LogOut class="size-4" aria-hidden="true" />
-        Sign out
-      </button>
+      <button type="button" class="mt-5 h-[52px] w-full rounded-full bg-white/15 transition-colors duration-200 hover:bg-ice-300 hover:text-zinc-950" @click="signOut">Sign out</button>
     </div>
   </template>
 </template>
@@ -54,12 +50,28 @@ async function signOut() {
 /* Under the photo, lined up with its right edge (see SiteHeader). */
 .account-menu {
   inset: 86px 40px auto auto;
+  max-height: calc(100dvh - 98px);
   margin: 0;
+  color-scheme: dark;
+  scrollbar-width: thin;
 }
 
 @media (max-width: 560px) {
   .account-menu {
     right: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .account-menu:popover-open {
+    transition:
+      opacity 200ms,
+      translate 300ms var(--ease-out-soft);
+
+    @starting-style {
+      opacity: 0;
+      translate: 0 -10px;
+    }
   }
 }
 </style>

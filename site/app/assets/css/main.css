@@ -41,7 +41,6 @@
   --color-line-strong: var(--color-zinc-300);
   --color-ink: var(--color-zinc-900);
   --color-ink-muted: var(--color-zinc-600);
-  --color-ink-subtle: var(--color-zinc-500);
   --color-brand: var(--color-ice-500);
   --color-danger: var(--color-red-600);
   --color-success: var(--color-green-600);
@@ -65,7 +64,6 @@
   --text-card--letter-spacing: -0.015em;
   --text-card--font-weight: 500;
 
-  --radius-panel: 20px;
   --radius-card: 28px;
 
   --shadow-card: 0 4px 8px rgb(8 51 77 / 0.08);
