@@ -16,7 +16,7 @@ export const versionMetaSchema = z.object({
         group: z.string().max(40),
         message: text(1000),
         layer: text(200),
-        page: z.string().max(200).optional(),
+        page: text(200).optional(),
       }),
     )
     .max(2000),

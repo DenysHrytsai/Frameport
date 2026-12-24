@@ -4,7 +4,9 @@ The **Issues** tab of the panel lists what will differ between the design and th
 Click an issue to select its layer on the canvas, even on another Figma page or inside an
 instance. Fix it in Figma and press ↻ to check again.
 
-The same list goes into `FRAMEPORT_WARNINGS.md` in the export.
+The export has a shorter list, `FRAMEPORT_WARNINGS.md`: only what was approximated or skipped.
+Saved to My projects, it also has an **Issues** tab with everything from the panel except the
+`Naming` and `Colors` tips.
 
 | Group | What it means |
 |---|---|

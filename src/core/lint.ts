@@ -4,6 +4,7 @@
 import { fontSource, fontWarning } from './fonts.ts'
 import { linkScrollNotation } from './generate/index.ts'
 import { childNodes, type IRDocument, type IRNode, type IRPaint, type IRWarning, type WarningCategory } from './ir.ts'
+import type { SaveMeta } from './messages.ts'
 
 export type Severity = 'error' | 'warning' | 'hint'
 
@@ -113,7 +114,7 @@ export function lint(doc: IRDocument): Issue[] {
         add({
           nodeId: n.id,
           nodeName: n.name,
-          message: `No auto layout: ${placed} layers placed by hand won't adapt to other screens.`,
+          message: "No auto layout: layers placed by hand won't adapt to other screens.",
           severity: 'warning',
           group: 'Layout',
         })
@@ -163,4 +164,26 @@ export function lint(doc: IRDocument): Issue[] {
   }
 
   return issues.sort((x, y) => RANK[x.severity] - RANK[y.severity])
+}
+
+// The page (or overlay) each layer is on, by the layer's id. Read before generating, which moves layers around.
+export function layerPages(doc: IRDocument): Map<string, string> {
+  const pages = new Map<string, string>()
+  for (const p of doc.pages) walk(p.root, (n) => pages.set(n.id, p.title))
+  for (const o of doc.overlays ?? []) walk(o.root, (n) => pages.set(n.id, o.root.name))
+  return pages
+}
+
+const MAX_SAVED = 2000 // the site takes no more
+
+// What My projects lists for an export: the panel's errors and warnings, without its hints, and then
+// what only the export itself ran into (a missing image, say).
+export function savedWarnings(issues: Issue[], generated: IRWarning[], pages: Map<string, string>): SaveMeta['warnings'] {
+  const found = issues.filter((i) => i.severity !== 'hint')
+  // A font is reported once per family, so its layer may differ.
+  const known = (w: IRWarning) => found.some((i) => i.message === w.message && (i.nodeId === w.nodeId || i.group === 'Fonts'))
+  const rest = generated.filter((w) => !known(w)).map((w) => ({ ...w, group: FROM_CATEGORY[w.category ?? 'unsupported'].group }))
+  return [...found, ...rest]
+    .slice(0, MAX_SAVED)
+    .map(({ group, message, nodeId, nodeName }) => ({ group, message, layer: nodeName, page: pages.get(nodeId) }))
 }

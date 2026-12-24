@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { describeLayer, indexLayers } from '../src/core/inspect.ts'
 import type { IRBox, IRDocument, IRNode, IRText } from '../src/core/ir.ts'
-import { lint } from '../src/core/lint.ts'
+import { layerPages, lint, savedWarnings } from '../src/core/lint.ts'
 import { parseNotation } from '../src/core/notation.ts'
 
 let ids = 0
@@ -68,7 +68,7 @@ test('lint: notation errors first, then layout, pages, naming and near colors', 
   const byGroup = (g: string) => issues.filter((i) => i.group === g)
   assert.equal(issues[0].severity, 'error')
   assert.equal(byGroup('Notation')[0].message, 'unknown tag')
-  assert.match(byGroup('Layout')[0].message, /3 layers placed by hand/)
+  assert.match(byGroup('Layout')[0].message, /layers placed by hand/)
   assert.ok(byGroup('Pages').some((i) => /Only a mobile design/.test(i.message)))
   assert.equal(byGroup('Naming')[0].nodeName, 'Frame 12')
   assert.match(byGroup('Colors')[0].message, /#090909 and #080808 look the same/)
@@ -83,6 +83,19 @@ test('lint: a font that is not on Google Fonts, once per family', () => {
   const fonts = lint(d).filter((i) => i.group === 'Fonts')
   assert.equal(fonts.length, 1)
   assert.match(fonts[0].message, /"Satoshi" is not on Google Fonts/)
+})
+
+test('My projects gets errors and warnings with their page, no hints, nothing twice', () => {
+  const d = doc()
+  const t = text('Hello')
+  t.spans[0].style.family = 'Satoshi'
+  ;(d.pages[0].root as IRBox).children.push(t)
+  const font = lint(d).find((i) => i.group === 'Fonts')!
+  const generated = [...d.warnings, { ...font, nodeId: 'other' }, { nodeId: t.id, nodeName: 'Photo', message: 'Asset is missing.' }]
+  const saved = savedWarnings(lint(d), generated, layerPages(d))
+  assert.deepEqual([...new Set(saved.map((w) => w.group))].sort(), ['Fonts', 'Layout', 'Notation', 'Pages', 'Unsupported'])
+  assert.equal(saved.filter((w) => w.group === 'Fonts' || w.group === 'Notation').length, 2)
+  assert.deepEqual(saved.at(-1), { group: 'Unsupported', message: 'Asset is missing.', layer: 'Photo', page: 'Home' })
 })
 
 test('inspect: what a layer becomes', () => {

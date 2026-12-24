@@ -31,7 +31,7 @@ export interface SaveMeta {
   file: string
   pages: { name: string; route: string }[]
   overlays: string[]
-  warnings: { group: string; message: string; layer: string }[]
+  warnings: { group: string; message: string; layer: string; page?: string }[]
 }
 
 // One route of the project and the frames merged into it, widest first.

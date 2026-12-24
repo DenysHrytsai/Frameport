@@ -14,7 +14,7 @@ const issues: Issue[] = [
   {
     nodeId: '2',
     nodeName: '02 / Hero — Music & artist',
-    message: "No auto layout: 6 layers placed by hand won't adapt to other screens.",
+    message: "No auto layout: layers placed by hand won't adapt to other screens.",
     severity: 'warning',
     group: 'Layout',
   },

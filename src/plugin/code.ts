@@ -1,7 +1,7 @@
 import { generateProject, pageFile, parseComponentMap, usedPages } from '../core/generate/index.ts'
 import { describeLayer, indexLayers, type LayerIndex } from '../core/inspect.ts'
-import type { IRDocument, IRPage, IRWarning, WarningCategory } from '../core/ir.ts'
-import { type Issue, lint } from '../core/lint.ts'
+import type { IRDocument, IRPage } from '../core/ir.ts'
+import { type Issue, layerPages, lint, savedWarnings } from '../core/lint.ts'
 import type { Account, CodeToUi, PageView, ProjectView, SaveMeta, UiToCode } from '../core/messages.ts'
 import { slugify } from '../core/slug.ts'
 import { fetchAssets, previewPaths } from './assets.ts'
@@ -35,6 +35,7 @@ const defaultName = () => slugify(figma.root.name) || 'frameport-site'
 async function build(selection: boolean, name: string) {
   send({ type: 'progress', message: 'Reading the design…' })
   const doc = await extractDocument(selection)
+  const found = { issues: lint(doc), layers: layerPages(doc) }
   doc.pages = usedPages(doc.pages) // both designs of responsive pages
 
   const roots = [...doc.pages.map((p) => p.root), ...(doc.overlays ?? []).map((o) => o.root)]
@@ -43,27 +44,27 @@ async function build(selection: boolean, name: string) {
   )
 
   send({ type: 'progress', message: 'Generating code…' })
-  return { doc, assets: assets.files, ...generateProject(doc, assets.paths, name, ownComponents()) }
+  return { doc, found, assets: assets.files, ...generateProject(doc, assets.paths, name, ownComponents()) }
 }
 
 async function exportProject({ name: given, selection = false, bench = false, save = false }: Extract<UiToCode, { type: 'export' }>) {
   const name = slugify(given ?? '') || defaultName()
-  const { doc, files, assets, warnings } = await build(selection, name)
+  const { doc, found, files, assets, warnings } = await build(selection, name)
   const shots = bench ? await benchShots(doc.pages) : {}
-  const saved = save ? { meta: saveMeta(doc, warnings), thumb: await homeShot(doc.pages) } : undefined
+  const saved = save
+    ? { meta: saveMeta(doc, savedWarnings(found.issues, warnings, found.layers)), thumb: await homeShot(doc.pages) }
+    : undefined
   send({ type: 'files', name, files: { ...files, ...assets, ...shots }, warnings: warnings.length, save: saved })
 }
 
-const GROUPS: Record<WarningCategory, string> = { notation: 'Notation', prototype: 'Prototype', pages: 'Pages', unsupported: 'Unsupported' }
-
 // The page list, overlays and warnings for My projects, so the site needn't unpack the zip.
-function saveMeta(doc: IRDocument, warnings: IRWarning[]): SaveMeta {
+function saveMeta(doc: IRDocument, warnings: SaveMeta['warnings']): SaveMeta {
   const pages = new Map(doc.pages.map((p) => [p.route, { name: p.title, route: p.route }]))
   return {
     file: figma.root.name,
     pages: [...pages.values()],
     overlays: (doc.overlays ?? []).map((o) => o.root.name),
-    warnings: warnings.map((w) => ({ group: GROUPS[w.category ?? 'unsupported'], message: w.message, layer: w.nodeName })),
+    warnings,
   }
 }
 

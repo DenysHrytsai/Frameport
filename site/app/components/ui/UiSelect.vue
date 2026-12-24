@@ -30,10 +30,14 @@ const model = defineModel<T>({ required: true })
     display: none;
   }
   select::picker(select) {
-    inset: auto;
-    top: calc(anchor(bottom) + 6px);
-    width: max(224px, anchor-size(width));
-    max-height: min(420px, 60dvh);
+    /* Opens down, or up where it wouldn't fit; half a screen is always free on one side. */
+    position-try: flip-block;
+    margin-block: 6px;
+    width: max-content;
+    min-width: max(224px, anchor-size(width));
+    max-width: calc(100vw - 40px);
+    overflow-x: hidden;
+    max-height: min(420px, 50dvh - 36px);
     padding: 8px;
     border: 1px solid var(--color-line);
     border-radius: var(--radius-card);
@@ -42,13 +46,14 @@ const model = defineModel<T>({ required: true })
     scrollbar-width: thin;
   }
   .left::picker(select) {
-    left: anchor(left);
+    position-area: block-end span-inline-end;
   }
   .right::picker(select) {
-    right: anchor(right);
+    position-area: block-end span-inline-start;
   }
   option {
     justify-content: space-between;
+    gap: 24px;
     padding: 10px 16px;
     border-radius: 999px;
     outline: none;

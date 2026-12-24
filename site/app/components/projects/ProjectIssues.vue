@@ -15,6 +15,7 @@ const rows = computed(() => {
   }
   return [...byMessage.values()].map((row) => ({ ...row, layers: [...row.layers] }))
 })
+const opened = ref(new Set<number>()) // the rows that show all their layers
 </script>
 
 <template>
@@ -32,8 +33,10 @@ const rows = computed(() => {
           <h2 class="mt-1.5 text-card wrap-anywhere text-zinc-950">{{ row.message }}</h2>
         </div>
         <ul v-if="row.layers.length" class="flex flex-wrap content-start gap-2 lg:pt-1" aria-label="Layers">
-          <li v-for="[layer, times] in row.layers.slice(0, SHOWN)" :key="layer" class="rounded-2xl bg-ice-200 px-3.5 py-1.5 text-base wrap-anywhere text-zinc-950">{{ layer }}{{ times > 1 ? ` ×${times}` : '' }}</li>
-          <li v-if="row.layers.length > SHOWN" class="px-2 py-1.5 text-base text-ink-muted">and {{ row.layers.length - SHOWN }} more in FRAMEPORT_WARNINGS.md</li>
+          <li v-for="[layer, times] in row.layers.slice(0, opened.has(i) ? undefined : SHOWN)" :key="layer" class="rounded-2xl bg-ice-200 px-3.5 py-1.5 text-base wrap-anywhere text-zinc-950">{{ layer }}{{ times > 1 ? ` ×${times}` : '' }}</li>
+          <li v-if="row.layers.length > SHOWN && !opened.has(i)">
+            <button type="button" class="rounded-full bg-zinc-100 px-3.5 py-1.5 text-base font-medium text-zinc-950 hover:bg-zinc-200" @click="opened.add(i)">{{ row.layers.length - SHOWN }} more</button>
+          </li>
         </ul>
       </li>
     </ul>
