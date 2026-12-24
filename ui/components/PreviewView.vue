@@ -71,7 +71,7 @@ const nextZoom = () => {
         aria-haspopup="listbox"
         :aria-expanded="menuOpen"
         aria-label="Page"
-        class="flex h-8 min-w-0 cursor-pointer items-center gap-1.5 rounded-lg border bg-inset pr-2 pl-2.5 focus-visible:outline-2 focus-visible:outline-focus"
+        class="flex h-8 min-w-0 cursor-pointer items-center gap-1.5 rounded-full border bg-inset pr-2.5 pl-3 focus-visible:outline-2 focus-visible:outline-focus"
         :class="menuOpen ? 'border-focus' : 'border-line hover:border-line-strong'"
       >
         <span class="font-mono text-small text-fg-brand">/</span>
@@ -85,7 +85,7 @@ const nextZoom = () => {
         popover
         role="listbox"
         aria-label="Pages"
-        class="inset-auto m-0 max-h-72 w-72 overflow-y-auto rounded-[10px] border border-line bg-surface p-1 text-fg shadow-xl"
+        class="inset-auto m-0 max-h-72 w-72 overflow-y-auto rounded-[20px] border border-line bg-surface p-1 text-fg shadow-xl"
         :style="menuAt"
         @toggle="onToggle"
       >
@@ -95,7 +95,7 @@ const nextZoom = () => {
           type="button"
           role="option"
           :aria-selected="p.route === page.route"
-          class="flex h-8 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left text-small hover:bg-hover focus-visible:bg-hover focus-visible:outline-none"
+          class="flex h-8 w-full cursor-pointer items-center gap-2 rounded-full px-3 text-left text-small hover:bg-hover focus-visible:bg-hover focus-visible:outline-none"
           :class="{ 'bg-hover': p.route === page.route }"
           @click="pick(p.route)"
         >
@@ -108,7 +108,7 @@ const nextZoom = () => {
       <UiSegmented v-if="widths.length > 1" v-model="width" :options="widths" />
       <button
         type="button"
-        class="h-8 w-11 shrink-0 cursor-pointer rounded-lg text-small font-medium text-fg-secondary hover:bg-hover focus-visible:outline-2 focus-visible:outline-focus"
+        class="h-8 w-11 shrink-0 cursor-pointer rounded-full text-small font-medium text-fg-secondary hover:bg-hover focus-visible:outline-2 focus-visible:outline-focus"
         title="Zoom"
         @click="nextZoom"
       >

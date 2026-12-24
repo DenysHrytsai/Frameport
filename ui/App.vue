@@ -280,15 +280,15 @@ const TABS = computed(() => [
           <button
             type="button"
             popovertarget="account-menu"
-            class="account flex h-8 cursor-pointer items-center gap-2 rounded-lg px-2 font-medium transition-colors hover:bg-hover focus-visible:outline-2 focus-visible:outline-focus"
+            class="account flex h-8 cursor-pointer items-center gap-2 rounded-full pr-2 pl-3 font-medium transition-colors hover:bg-hover focus-visible:outline-2 focus-visible:outline-focus"
           >
             My projects
             <ChevronDown class="size-4 text-fg-secondary" aria-hidden="true" />
           </button>
-          <div id="account-menu" ref="menu" popover class="account-menu m-0 min-w-48 rounded-[10px] border border-line bg-surface p-1 text-fg shadow-lg">
-            <p class="px-2.5 pt-1.5 pb-2 text-small text-fg-tertiary">{{ signedInWith }} as {{ account.name }}</p>
-            <button type="button" class="w-full cursor-pointer rounded-md px-2.5 py-1.5 text-left hover:bg-hover" @click="openProjects">Open My projects</button>
-            <button type="button" class="w-full cursor-pointer rounded-md px-2.5 py-1.5 text-left hover:bg-hover" @click="logOut">Sign out</button>
+          <div id="account-menu" ref="menu" popover class="account-menu m-0 min-w-48 rounded-[20px] border border-line bg-surface p-1 text-fg shadow-lg">
+            <p class="px-3 pt-1.5 pb-2 text-small text-fg-tertiary">{{ signedInWith }} as {{ account.name }}</p>
+            <button type="button" class="w-full cursor-pointer rounded-full px-3 py-1.5 text-left hover:bg-hover" @click="openProjects">Open My projects</button>
+            <button type="button" class="w-full cursor-pointer rounded-full px-3 py-1.5 text-left hover:bg-hover" @click="logOut">Sign out</button>
           </div>
         </template>
       </div>
@@ -306,19 +306,24 @@ const TABS = computed(() => [
         v-for="t in TABS"
         :key="t.id"
         type="button"
-        class="flex h-11 flex-1 cursor-pointer items-center justify-center gap-1.5 border-b px-3 font-medium transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus [&_svg]:size-4"
-        :class="tab === t.id && view === 'tabs' ? 'border-b-2 border-brand text-fg' : 'border-line text-fg-tertiary hover:bg-hover hover:text-fg-secondary'"
+        class="group flex h-11 flex-1 cursor-pointer items-center justify-center border-b px-1 font-medium transition-colors focus-visible:outline-none"
+        :class="tab === t.id && view === 'tabs' ? 'border-b-2 border-brand text-fg' : 'border-line text-fg-tertiary hover:text-fg-secondary'"
         :aria-current="tab === t.id && view === 'tabs' ? 'page' : undefined"
         @click="showTab(t.id)"
       >
-        <component :is="t.icon" aria-hidden="true" />
-        {{ t.label }}
         <span
-          v-if="t.count"
-          class="flex h-5 items-center rounded-full px-[7px] text-caption"
-          :class="tab === t.id && view === 'tabs' ? 'bg-brand-soft text-fg-brand' : 'bg-hover text-fg-secondary'"
+          class="flex h-8 items-center gap-1.5 rounded-full px-3 transition-colors group-focus-visible:outline-2 group-focus-visible:outline-focus [&_svg]:size-4"
+          :class="{ 'group-hover:bg-hover': !(tab === t.id && view === 'tabs') }"
         >
-          {{ t.count }}
+          <component :is="t.icon" aria-hidden="true" />
+          {{ t.label }}
+          <span
+            v-if="t.count"
+            class="flex h-5 items-center rounded-full px-[7px] text-caption"
+            :class="tab === t.id && view === 'tabs' ? 'bg-brand-soft text-fg-brand' : 'bg-hover text-fg-secondary'"
+          >
+            {{ t.count }}
+          </span>
         </span>
       </button>
     </nav>

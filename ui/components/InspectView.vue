@@ -99,7 +99,7 @@ const open = ref(true)
     <p v-if="!opened && count > 1" class="-mt-1 text-small text-fg-tertiary">{{ count }} layers selected, showing the first</p>
 
     <div class="flex items-center gap-2">
-      <span class="flex h-8 items-center gap-1.5 rounded-lg border border-line bg-inset px-2.5 text-small font-medium">
+      <span class="flex h-8 items-center gap-1.5 rounded-full border border-line bg-inset px-2.5 text-small font-medium">
         <svg viewBox="0 0 24 24" class="size-4" aria-hidden="true">
           <path
             fill="#00DC82"
@@ -115,7 +115,7 @@ const open = ref(true)
     <CodeView v-if="files.length" :files="files" />
     <div v-else-if="!subject.rows.length" class="flex items-center gap-2 rounded-[10px] border border-line bg-surface px-3.5 py-2.5 text-fg-secondary">
       <span class="flex-1">Not in the last check: it changed, or it isn't exported.</span>
-      <button type="button" class="cursor-pointer rounded-md px-1.5 py-0.5 font-medium text-fg hover:bg-hover" @click="$emit('check')">Check</button>
+      <button type="button" class="cursor-pointer rounded-full px-2.5 py-0.5 font-medium text-fg hover:bg-hover" @click="$emit('check')">Check</button>
     </div>
 
     <template v-if="subject.rows.length">
