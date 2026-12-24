@@ -6,7 +6,7 @@
     <main class="flex-1">
       <slot />
     </main>
-    <!-- My projects and Account are a workspace: no install pitch under them. -->
-    <SiteFooter v-if="!/^\/(projects|account)/.test($route.path)" />
+    <!-- My projects and Account are a workspace: no footer under them. -->
+    <SiteFooter class="px-10 pt-16 pb-10 text-ink" v-if="!/^\/(projects|account)/.test($route.path)" />
   </div>
 </template>

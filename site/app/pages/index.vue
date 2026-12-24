@@ -1,4 +1,4 @@
-<!-- The home page: scenes driven by the scroll, with a menu and a footer of its own (no layout). -->
+<!-- The home page: scenes driven by the scroll, with a menu of its own (no layout). -->
 <script setup lang="ts">
 definePageMeta({ layout: false })
 useSeoMeta({ title: 'Frameport — Drawn in Figma, built in Nuxt' })
@@ -27,8 +27,8 @@ useSeoMeta({ title: 'Frameport — Drawn in Figma, built in Nuxt' })
           anywhere, or never open the plugin again.
         </p>
       </section>
+      <SceneClose />
     </main>
-    <SceneClose />
   </div>
 </template>
 

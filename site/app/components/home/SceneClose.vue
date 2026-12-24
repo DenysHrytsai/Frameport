@@ -1,6 +1,7 @@
-<!-- The last screen: the name, the liquid from the first screen again, and the way to the plugin. -->
+<!-- The last screen: the name, the liquid from the first screen again, and the way to the plugin.
+     The footer lies on it, so the liquid can recolor it too. -->
 <template>
-  <footer class="last relative h-svh">
+  <section class="last relative h-svh">
     <LiquidLens>
       <template #top>
         <div class="absolute inset-0 bg-ice-300" />
@@ -13,7 +14,7 @@
         <CloseLayer dark />
       </template>
     </LiquidLens>
-  </footer>
+  </section>
 </template>
 
 <style scoped>

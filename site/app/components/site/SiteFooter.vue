@@ -1,86 +1,28 @@
-<!-- Footer card: brand, the install call to action and the link columns. -->
+<!-- The footer of every page: one row, colored and placed by whoever shows it. -->
 <script setup lang="ts">
-import { ArrowRight, Download } from 'lucide-vue-next'
-
-const COLUMNS = [
-  {
-    title: 'Product',
-    links: [
-      { label: 'Install plugin', to: '/sign-in' },
-      { label: 'My projects', to: '/projects' },
-      { label: 'Changelog', to: CHANGELOG_URL },
-    ],
-  },
-  {
-    title: 'Docs',
-    links: [
-      { label: 'Preparing a design', to: '/docs/frames-and-pages' },
-      { label: 'Layer notation', to: '/docs/notation' },
-      { label: 'FAQ', to: '/docs/faq' },
-    ],
-  },
-  {
-    title: 'Project',
-    links: [
-      { label: 'GitHub', to: REPO_URL },
-      { label: 'MIT license', to: `${REPO_URL}/blob/main/LICENSE` },
-      { label: 'Privacy', to: '/privacy' },
-    ],
-  },
+const LINKS = [
+  { label: 'Docs', to: '/docs' },
+  { label: 'My projects', to: '/projects' },
+  { label: 'Changelog', to: CHANGELOG_URL },
+  { label: 'GitHub', to: REPO_URL },
+  { label: 'Privacy', to: '/privacy' },
+  { label: 'Terms', to: '/terms' },
 ]
 </script>
 
 <template>
-  <footer class="px-10 pt-10">
-    <div class="flex gap-16 rounded-card bg-surface p-10">
-      <div class="flex w-[340px] shrink-0 flex-col gap-5">
-        <AppLogo />
-        <p class="text-ink-muted">
-          Figma frames in, a Nuxt project out.<br />
-          An engineering thesis project at Politechnika Opolska.
-        </p>
-      </div>
-
-      <div class="flex min-w-0 flex-1 flex-col gap-10">
-        <div class="flex flex-col gap-8 rounded-panel bg-ice-100 p-9">
-          <h2 class="text-display text-ice-950">Got a Figma file?</h2>
-          <div class="flex items-end justify-between gap-6">
-            <div class="flex flex-col gap-2">
-              <p class="text-ink-muted">Turn it into a Nuxt site in about a minute.</p>
-              <p class="flex gap-1.5 text-ink-muted">
-                Found a design it can’t handle?
-                <NuxtLink :to="`${REPO_URL}/issues`" target="_blank" class="group inline-flex items-center gap-1 font-medium text-ice-800">
-                  Open an issue
-                  <ArrowRight class="size-4 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true" />
-                </NuxtLink>
-              </p>
-            </div>
-            <UiButton to="/sign-in" variant="solid" size="lg" :icon="Download">Install for Figma</UiButton>
-          </div>
-        </div>
-
-        <nav aria-label="Footer" class="grid grid-cols-3 gap-8">
-          <div v-for="column in COLUMNS" :key="column.title" class="flex flex-col gap-3.5">
-            <h3 class="text-sm font-medium text-ink-subtle">{{ column.title }}</h3>
-            <ul class="contents">
-              <li v-for="link in column.links" :key="link.label">
-                <NuxtLink
-                  :to="link.to"
-                  :target="link.to.startsWith('http') ? '_blank' : undefined"
-                  class="text-ink transition-colors duration-200 hover:text-ice-800"
-                >
-                  {{ link.label }}
-                </NuxtLink>
-              </li>
-            </ul>
-          </div>
-        </nav>
-      </div>
-    </div>
-
-    <div class="flex justify-between gap-6 pt-6 pb-8 text-sm text-ice-900">
-      <p>© 2026 Frameport</p>
-      <p>Not affiliated with Figma or Nuxt.</p>
-    </div>
+  <footer class="flex flex-wrap items-center gap-x-7 gap-y-2 text-base">
+    <p class="about mr-auto">Engineering thesis project, Politechnika Opolska. Not affiliated with Figma or Nuxt.</p>
+    <nav class="contents" aria-label="Footer">
+      <NuxtLink v-for="link in LINKS" :key="link.label" :to="link.to" class="font-medium underline-offset-4 hover:underline">{{ link.label }}</NuxtLink>
+    </nav>
   </footer>
 </template>
+
+<style scoped>
+@media (max-aspect-ratio: 4 / 5) {
+  .about {
+    width: 100%;
+  }
+}
+</style>

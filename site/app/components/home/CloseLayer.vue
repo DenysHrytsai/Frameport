@@ -1,18 +1,9 @@
-<!-- What the last screen shows in both of its layers: the logo, the button and the links, dark on
+<!-- What the last screen shows in both of its layers: the logo, the button and the footer, dark on
      the blue one and blue on the dark one under the liquid. -->
 <script setup lang="ts">
 import { Download } from 'lucide-vue-next'
 
 defineProps<{ dark?: boolean }>()
-
-const LINKS = [
-  { label: 'Docs', to: '/docs' },
-  { label: 'My projects', to: '/projects' },
-  { label: 'Changelog', to: CHANGELOG_URL },
-  { label: 'GitHub', to: REPO_URL },
-  { label: 'Privacy', to: '/privacy' },
-  { label: 'Terms', to: '/terms' },
-]
 </script>
 
 <template>
@@ -26,10 +17,7 @@ const LINKS = [
       >
         <Download class="size-6" aria-hidden="true" />Install for Figma
       </NuxtLink>
-      <nav class="absolute right-[max(28px,2.8vw)] bottom-[4svh] left-[max(28px,2.8vw)] flex flex-wrap items-center gap-x-7 gap-y-2 text-base" aria-label="Footer">
-        <span class="about mr-auto">Engineering thesis project, Politechnika Opolska. Not affiliated with Figma or Nuxt.</span>
-        <NuxtLink v-for="link in LINKS" :key="link.label" :to="link.to" class="font-medium underline-offset-4 hover:underline">{{ link.label }}</NuxtLink>
-      </nav>
+      <SiteFooter class="absolute right-[max(28px,2.8vw)] bottom-[4svh] left-[max(28px,2.8vw)]" />
     </div>
   </div>
 </template>
@@ -43,7 +31,7 @@ const LINKS = [
   animation: turn 24s linear infinite;
 }
 
-/* The button and the links: each in its own corner, on a tall screen one under the other. */
+/* The button and the footer: each in its own corner, on a tall screen one under the other. */
 .end {
   display: contents;
 }
@@ -67,9 +55,6 @@ const LINKS = [
     justify-content: center;
     height: 64px;
     font-size: 20px;
-  }
-  .about {
-    width: 100%;
   }
 }
 
