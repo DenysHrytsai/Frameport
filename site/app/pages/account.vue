@@ -21,9 +21,19 @@ function connected() {
 // Once: a reload or a shared link shouldn't repeat it.
 onMounted(() => {
   if (message.value) history.replaceState(history.state, '', '/account')
+  watch(message, hideLater, { immediate: true })
 })
 
+// The message leaves by itself: the page shows how things are.
+let timer: ReturnType<typeof setTimeout> | undefined
+function hideLater() {
+  clearTimeout(timer)
+  if (message.value) timer = setTimeout(() => (message.value = ''), 8000)
+}
+onUnmounted(() => clearTimeout(timer))
+
 async function run(action: () => Promise<unknown>, done: string) {
+  message.value = ''
   try {
     await action()
     failed.value = false
@@ -53,6 +63,7 @@ async function leave() {
 async function deleteAccount() {
   const projects = account.value?.projects ? ` and ${count(account.value.projects, 'project')} in it` : ''
   if (!confirm(`Delete your account${projects}? This can't be undone.`)) return
+  message.value = ''
   try {
     await $fetch('/api/account', { method: 'DELETE' })
   } catch {
@@ -65,30 +76,27 @@ async function deleteAccount() {
 </script>
 
 <template>
-  <div class="px-20 pb-24">
-    <div class="flex items-end justify-between gap-6">
-      <h1 class="text-5xl leading-[54px] font-medium tracking-[-0.03em] text-ice-950">Account</h1>
-      <p :role="failed ? 'alert' : 'status'" class="text-[15px]" :class="failed ? 'text-danger' : 'text-ice-800'">{{ message }}</p>
+  <div>
+    <TitleFrame :name="`${user?.name || 'Frameport'} / Account`" title="Account" kind="Signed in with" :file="NAMES[user?.provider ?? ''] ?? 'Frameport'" />
+
+    <div v-if="user && account" class="flex flex-col gap-24 px-5 pt-8 pb-24 lg:gap-36 lg:px-10 lg:pt-14 lg:pb-32">
+      <AccountProfile :user="user" :since="account.createdAt" :projects="account.projects" @sign-out="leave" />
+      <AccountMethods :methods="account.methods" @disconnect="disconnectMethod" />
+      <AccountPlugins :plugins="account.plugins" @disconnect="disconnectPlugin" />
+      <AccountSection title="Delete account" text="Removes every project saved here. Zips you downloaded stay with you.">
+        <div class="border-y-2 border-zinc-950 py-6">
+          <button type="button" class="h-[52px] rounded-full border-2 border-danger px-6 text-base font-medium text-danger transition-colors duration-200 hover:bg-danger hover:text-white max-sm:w-full" @click="deleteAccount">Delete account…</button>
+        </div>
+      </AccountSection>
+    </div>
+    <div v-else-if="!account" class="px-5 pt-8 pb-24 lg:px-10 lg:pt-14">
+      <p class="text-2xl tracking-[-0.02em] text-zinc-950" role="alert">The account didn’t load.</p>
+      <UiButton variant="solid" size="lg" class="mt-8" @click="refresh()">Try again</UiButton>
     </div>
 
-    <div v-if="user && account" class="mt-8 grid grid-cols-[clamp(300px,28.6vw,412px)_minmax(0,1fr)] gap-6">
-      <AccountProfile :user="user" :since="account.createdAt" @sign-out="leave" />
-      <div class="grid grid-rows-[1fr_auto] gap-6">
-        <AccountMethods :methods="account.methods" @disconnect="disconnectMethod" />
-        <div class="grid gap-6 xl:grid-cols-[minmax(0,1fr)_300px]">
-          <AccountPlugins :plugins="account.plugins" @disconnect="disconnectPlugin" />
-          <section class="flex flex-col items-start justify-between gap-8 rounded-card bg-line p-9">
-            <div class="flex flex-col gap-2">
-              <h2 class="text-card">Delete account</h2>
-              <p class="text-sm text-ink-muted">Removes every saved project. Zips you downloaded stay with you.</p>
-            </div>
-            <button type="button" class="rounded-full bg-surface px-[18px] py-2.5 text-sm font-medium text-danger transition-colors duration-200 hover:bg-danger hover:text-white" @click="deleteAccount">
-              Delete…
-            </button>
-          </section>
-        </div>
-      </div>
+    <!-- Over the page, so it is seen from any part of it. -->
+    <div class="pointer-events-none fixed inset-x-5 bottom-6 z-40 flex justify-center" :role="failed ? 'alert' : 'status'">
+      <p v-if="message" class="rounded-[26px] bg-zinc-950 px-6 outline-4 outline-white py-3.5 text-base font-medium text-white">{{ message }}</p>
     </div>
-    <p v-else class="mt-8 text-ink-muted">The account didn’t load. Reload the page.</p>
   </div>
 </template>

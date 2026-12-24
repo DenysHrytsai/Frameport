@@ -1,45 +1,39 @@
-<!-- Who is signed in: the photo selected like a frame in Figma, with the person's own cursor on it. -->
+<!-- Who is signed in: the photo selected like a layer in Figma, with the person's own cursor on it. -->
 <script setup lang="ts">
 import type { User } from '#auth-utils'
 
-const props = defineProps<{ user: User; since: string }>()
+const props = defineProps<{ user: User; since: string; projects: number }>()
 const emit = defineEmits<{ signOut: [] }>()
 
 // Google's photo address carries its size, 96 px: ask for one that stays sharp here.
-const user = computed(() => ({ ...props.user, avatar: props.user.avatar?.replace(/=s\d+-c$/, '=s400-c') ?? null }))
-const HANDLES = ['-top-1.5 -left-1.5', '-top-1.5 -right-1.5', '-bottom-1.5 -left-1.5', '-right-1.5 -bottom-1.5']
-const TILE = 'tile absolute flex size-[104px] items-center justify-center rounded-[26px]'
+const photo = computed(() => props.user.avatar?.replace(/=s\d+-c$/, '=s600-c'))
+const name = computed(() => props.user.name || props.user.email)
 </script>
 
 <template>
-  <section class="profile relative flex min-h-[624px] flex-col justify-between overflow-hidden rounded-card bg-ice-300 p-9 text-ice-800">
-    <div class="flex flex-col gap-1.5">
-      <h2 class="truncate text-card">{{ user.name }}</h2>
-      <p class="truncate text-[15px] leading-[22px]">{{ user.email }}</p>
-    </div>
-
-    <div aria-hidden="true">
-      <span :class="TILE" class="top-[205px] -left-5 rotate-[-12deg] bg-ice-200 text-ice-500"><LogoMark class="size-[58px]" /></span>
-      <span :class="TILE" class="top-[375px] -right-7 rotate-10 bg-ice-800 text-ice-300"><LogoMark class="size-[58px]" /></span>
-      <div class="absolute top-[216px] left-1/2 -translate-x-1/2">
-        <UserAvatar :user="user" class="size-44 bg-white text-[72px] font-medium" />
-        <div class="selection absolute -inset-2 border-2 border-ice-500">
-          <span v-for="h in HANDLES" :key="h" class="absolute size-2.5 border-[1.5px] border-ice-500 bg-white" :class="h" />
-        </div>
-        <div class="cursor absolute -right-6 -bottom-9 flex">
-          <svg viewBox="0 0 22 22" class="size-[22px]">
-            <path d="M3 2.5 19 9l-7 2.6L9.2 19 3 2.5Z" class="fill-violet-700 stroke-white" stroke-width="1.5" stroke-linejoin="round" />
+  <section class="grid items-center gap-x-10 gap-y-9 md:grid-cols-2">
+    <div class="profile relative flex aspect-[16/11] items-center justify-center overflow-hidden bg-zinc-100" aria-hidden="true">
+      <div class="relative aspect-square h-[58%]">
+        <img v-if="photo" :src="photo" alt="" class="size-full object-cover" referrerpolicy="no-referrer" />
+        <span v-else class="flex size-full items-center justify-center bg-ice-300 text-[clamp(96px,13vw,220px)] leading-none font-medium tracking-[-0.05em] text-zinc-950">{{ name.charAt(0).toUpperCase() }}</span>
+        <SelectionFrame class="selection inset-0 text-zinc-950" />
+        <div class="cursor absolute -right-9 -bottom-10 flex">
+          <svg viewBox="0 0 22 22" class="size-7">
+            <path d="M3 2.5 19 9l-7 2.6L9.2 19 3 2.5Z" class="fill-zinc-950 stroke-white" stroke-width="1.5" stroke-linejoin="round" />
           </svg>
-          <span class="mt-[18px] -ml-0.5 rounded-md bg-violet-700 px-2 py-1 text-[13px] leading-4 font-medium text-white">You</span>
+          <span class="mt-5 -ml-1 rounded-full bg-zinc-950 px-3 py-1 text-base font-medium text-white">You</span>
         </div>
       </div>
     </div>
 
-    <div class="flex items-center justify-between gap-4">
-      <p class="font-mono text-[13px]">since {{ fullDate(since) }}</p>
-      <button type="button" class="rounded-full bg-surface px-[18px] py-2.5 text-sm font-medium transition-colors duration-200 hover:bg-ice-50" @click="emit('signOut')">
-        Sign out
-      </button>
+    <div class="min-w-0">
+      <h2 class="text-[clamp(40px,4.4vw,72px)] leading-[0.95] font-medium tracking-[-0.05em] wrap-anywhere text-zinc-950">{{ name }}</h2>
+      <p class="mt-5 text-2xl leading-snug tracking-[-0.02em] wrap-anywhere text-zinc-950">{{ user.email }}</p>
+      <p class="mt-2 text-base text-ink-muted">{{ count(projects, 'project') }} · here since {{ fullDate(since) }}</p>
+      <div class="mt-8 flex flex-wrap gap-2.5">
+        <UiButton to="/projects" variant="solid" size="lg">My projects</UiButton>
+        <UiButton size="lg" @click="emit('signOut')">Sign out</UiButton>
+      </div>
     </div>
   </section>
 </template>
@@ -56,22 +50,8 @@ const TILE = 'tile absolute flex size-[104px] items-center justify-center rounde
     animation: arrive 700ms var(--ease-out-soft) 250ms backwards;
   }
 
-  .tile {
-    transition: translate 600ms var(--ease-out-soft);
-  }
-
-  .profile:hover {
-    & .cursor {
-      translate: -10px -10px;
-    }
-
-    & .tile:first-child {
-      translate: 8px -6px;
-    }
-
-    & .tile:nth-child(2) {
-      translate: -8px 6px;
-    }
+  .profile:hover .cursor {
+    translate: -16px -16px;
   }
 }
 

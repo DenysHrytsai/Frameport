@@ -15,11 +15,9 @@
   --color-ice-400: #38bdf8;
   --color-ice-500: #0ea5e9;
   --color-ice-600: #0284c7;
-  --color-ice-700: #0369a1;
   --color-ice-800: #075985;
   --color-ice-900: #142a35;
   --color-ice-950: #0b2c52;
-  --color-slate-50: #f1f5fb;
 
   --color-zinc-50: #fafafa;
   --color-zinc-100: #f4f4f5;
@@ -37,7 +35,6 @@
   --color-amber-700: #b45309;
 
   /* Semantic roles (Color › Light). Components use these, not the palette, where a role exists. */
-  --color-page: var(--color-slate-50);
   --color-surface: var(--color-white);
   --color-hover: var(--color-zinc-100);
   --color-line: var(--color-zinc-200);
@@ -68,7 +65,6 @@
   --text-card--letter-spacing: -0.015em;
   --text-card--font-weight: 500;
 
-  --radius-tile: 14px;
   --radius-panel: 20px;
   --radius-card: 28px;
 
@@ -81,7 +77,7 @@
 
 @layer base {
   html {
-    background: var(--color-page);
+    background: var(--color-surface);
     color: var(--color-ink);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
