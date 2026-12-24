@@ -96,7 +96,7 @@ function previewVersion(v: string) {
       v-model:width="width"
       :files="files ?? null"
       :meta="version.meta"
-      :new-tab="`/projects/${project.id}/preview?v=${version.id}&page=${encodeURIComponent(path)}&w=${width}`"
+      :new-tab="`/projects/${project.id}/preview?v=${version.id}&page=${encodeURIComponent(path)}`"
     />
     <ProjectCode v-else-if="tab === 'code' && files" :key="version.id" :texts="files.texts" :total="files.count" />
     <ProjectIssues v-else-if="tab === 'issues'" :warnings="version.meta.warnings" />
