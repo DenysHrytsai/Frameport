@@ -29,7 +29,8 @@ onMounted(() => {
 function move(event: PointerEvent) {
   if (event.pointerType === 'touch' || !root.value) return
   const box = root.value.getBoundingClientRect()
-  pointer = { x: event.clientX - box.left, y: event.clientY - box.top }
+  const scale = root.value.clientWidth / box.width // the box may be drawn smaller than it is
+  pointer = { x: (event.clientX - box.left) * scale, y: (event.clientY - box.top) * scale }
 }
 
 /** The outline around all blobs, found by walking out from the first one until the field fades. */

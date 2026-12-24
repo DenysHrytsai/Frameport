@@ -6,7 +6,7 @@ useSeoMeta({ title: 'Frameport — Drawn in Figma, built in Nuxt' })
 
 <template>
   <div class="bg-ice-300">
-    <header class="fixed inset-x-0 top-5 z-50 flex justify-center"><HomeNav /></header>
+    <header class="@container fixed inset-x-0 top-5 z-50 flex justify-center"><HomeNav /></header>
     <main>
       <SceneHero />
       <ScrollWords class="bg-white text-zinc-950" text="You draw three frames. Frameport writes every width between them." />
@@ -33,9 +33,13 @@ useSeoMeta({ title: 'Frameport — Drawn in Figma, built in Nuxt' })
 </template>
 
 <style>
-/* The first screen, shared by its drawn layers (PageFrame) and the built version under them. */
+/* The first screen, shared by its drawn layers (PageFrame) and the built version under them. Its units are
+   those of the screen it is drawn on (HeroScreen), which is not always the whole window. */
 .hero-line {
-  --size: min(24vw, 43svh);
+  /* Clear of the menu on a low screen. */
+  --top: max(13cqh, 92px);
+  /* The last part keeps the second line off the lead: either above it or to its right. */
+  --size: min(24cqw, 43cqh, max((94cqh - var(--top) - 170px) / 1.6, 38cqw - 165px));
   position: absolute;
   font-size: var(--size);
   font-weight: 500;
@@ -45,26 +49,26 @@ useSeoMeta({ title: 'Frameport — Drawn in Figma, built in Nuxt' })
 }
 
 .hero-first {
-  top: 13svh;
-  left: 2.4vw;
+  top: var(--top);
+  left: 2.4cqw;
 }
 
 .hero-second {
-  top: calc(13svh + var(--size) * 0.86);
-  right: 3.4vw;
+  top: calc(var(--top) + var(--size) * 0.86);
+  right: 3.4cqw;
 }
 
 .hero-lead {
-  bottom: calc(6svh + 80px);
-  left: max(32px, 3.1vw);
-  width: min(21em, 100vw - 64px);
-  font-size: clamp(18px, 1.35vw, 26px);
+  bottom: calc(6cqh + 80px);
+  left: max(32px, 3.1cqw);
+  width: min(21em, 100cqw - 64px);
+  font-size: clamp(18px, 1.35cqw, 26px);
   line-height: 1.4;
 }
 
 .hero-button {
-  bottom: 6svh;
-  left: max(32px, 3.1vw);
+  bottom: 6cqh;
+  left: max(32px, 3.1cqw);
 }
 
 .hero-line br {
@@ -72,33 +76,34 @@ useSeoMeta({ title: 'Frameport — Drawn in Figma, built in Nuxt' })
 }
 
 /* A tall screen (4/5 and narrower everywhere on this page): the title takes three lines. */
-@media (max-aspect-ratio: 4 / 5) {
+@container (max-aspect-ratio: 4 / 5) {
   .hero-line {
-    --size: min(34vw, 17svh);
+    --size: min(34cqw, 17cqh);
   }
   .hero-line br {
     display: inline;
   }
   .hero-first {
-    left: 5vw;
+    left: 5cqw;
   }
   .hero-second {
-    top: calc(13svh + var(--size) * 1.72);
-    right: 6vw;
+    top: calc(var(--top) + var(--size) * 1.72);
+    right: 6cqw;
   }
   .hero-lead,
   .hero-button {
-    left: max(32px, 5.8vw);
+    left: max(32px, 5.8cqw);
   }
   .hero-lead {
-    font-size: clamp(18px, 2.7vw, 28px);
+    font-size: clamp(18px, 2.7cqw, 28px);
   }
 }
 
 /* A phone on its side. */
-@media (max-height: 500px) {
+@container (max-height: 500px) {
   .hero-line {
-    --size: min(24vw, 36svh);
+    --top: 13cqh;
+    --size: min(24cqw, 36cqh);
   }
 }
 

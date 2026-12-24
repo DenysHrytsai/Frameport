@@ -1,6 +1,6 @@
-<!-- An example site in a window that narrows with the scroll; its edge can also be dragged. The number
-     behind it is the window's real width. A tall screen has no room for a desktop page, so there the
-     window is a scaled-down one that turns from a desktop into a phone. -->
+<!-- The first screen of this page in a window that narrows with the scroll; its edge can also be
+     dragged. The number behind it is the window's real width. A tall screen has no room for a desktop
+     page, so there the window is a scaled-down one that turns from a desktop into a phone. -->
 <script setup lang="ts">
 const track = useTemplateRef<HTMLElement>('track')
 const pane = useTemplateRef<HTMLElement>('pane')
@@ -57,10 +57,10 @@ function grab(event: PointerEvent) {
 <template>
   <section ref="track" class="relative h-[320svh] bg-white text-zinc-950">
     <div class="sticky top-0 flex h-svh flex-col items-center overflow-hidden">
-      <p class="number text-ice-300 tabular-nums" aria-hidden="true">{{ width }}</p>
+      <p class="number text-ice-200 tabular-nums" aria-hidden="true">{{ width }}</p>
       <div ref="pane" class="pane" :style="{ width: `${width * scale}px`, height }">
         <div class="h-full overflow-hidden rounded-t-[14px]">
-          <div class="origin-top-left" :style="{ width: `${width}px`, height: `${100 / scale}%`, scale }"><SitePage /></div>
+          <div class="origin-top-left" :style="{ width: `${width}px`, height: `${100 / scale}%`, scale }"><HeroScreen class="upright" picture /></div>
         </div>
         <button
           type="button"
