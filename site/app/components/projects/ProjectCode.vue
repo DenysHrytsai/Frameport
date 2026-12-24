@@ -84,7 +84,7 @@ async function copy() {
         <ChevronDown class="size-5 transition-transform duration-200" :class="{ 'rotate-180': tree }" aria-hidden="true" />
       </button>
       <h2 class="px-3 pb-4 text-base font-medium text-zinc-950 max-lg:hidden">{{ count(total, 'file') }}</h2>
-      <nav id="files" class="min-h-0 flex-1 overflow-y-auto [scrollbar-width:thin] max-lg:mt-3 max-lg:max-h-[60dvh]" :class="{ 'max-lg:hidden': !tree }" aria-label="Files">
+      <nav id="files" class="min-h-0 flex-1 overflow-y-auto [scrollbar-width:none] max-lg:mt-3 max-lg:max-h-[60dvh]" :class="{ 'max-lg:hidden': !tree }" aria-label="Files">
         <template v-for="row in rows" :key="row.path">
           <p v-if="row.dir" class="flex items-center gap-2 py-2 pr-3 text-base text-ink-muted" :style="{ paddingLeft: `${12 + row.depth * 16}px` }">
             <Folder class="size-4 shrink-0" aria-hidden="true" />
@@ -112,7 +112,7 @@ async function copy() {
           {{ copied ? 'Copied' : 'Copy' }}
         </button>
       </div>
-      <pre ref="code" tabindex="0" class="min-h-0 flex-1 overflow-auto px-5 pb-8 font-mono text-[15px] leading-[26px] [color-scheme:dark] max-lg:max-h-[75dvh] lg:px-8"><code class="block w-max"><span v-for="(line, i) in lines" :key="i" class="block"><span class="mr-6 inline-block w-8 text-right text-zinc-500 select-none">{{ i + 1 }}</span><span v-for="(t, j) in line" :key="j" :class="t.cls">{{ t.text }}</span></span></code></pre>
+      <pre ref="code" tabindex="0" class="min-h-0 flex-1 overflow-auto px-5 pb-8 font-mono text-[15px] leading-[26px] [scrollbar-width:none] max-lg:max-h-[75dvh] lg:px-8"><code class="block w-max"><span v-for="(line, i) in lines" :key="i" class="block"><span class="mr-6 inline-block w-8 text-right text-zinc-500 select-none">{{ i + 1 }}</span><span v-for="(t, j) in line" :key="j" :class="t.cls">{{ t.text }}</span></span></code></pre>
     </section>
   </div>
 </template>

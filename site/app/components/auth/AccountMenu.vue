@@ -52,8 +52,7 @@ async function signOut() {
   inset: 86px 40px auto auto;
   max-height: calc(100dvh - 98px);
   margin: 0;
-  color-scheme: dark;
-  scrollbar-width: thin;
+  scrollbar-width: none;
 }
 
 @media (max-width: 560px) {

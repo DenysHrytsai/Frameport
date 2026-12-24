@@ -43,7 +43,7 @@ const model = defineModel<T>({ required: true })
     border-radius: var(--radius-card);
     background: var(--color-white);
     box-shadow: var(--shadow-menu);
-    scrollbar-width: thin;
+    scrollbar-width: none;
   }
   .left::picker(select) {
     position-area: block-end span-inline-end;
