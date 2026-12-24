@@ -78,7 +78,7 @@ const COLUMNS = [
       </div>
     </div>
 
-    <div class="footer-note flex justify-between gap-6 pt-6 pb-8 text-sm text-ice-900">
+    <div class="flex justify-between gap-6 pt-6 pb-8 text-sm text-ice-900">
       <p>© 2026 Frameport</p>
       <p>Not affiliated with Figma or Nuxt.</p>
     </div>

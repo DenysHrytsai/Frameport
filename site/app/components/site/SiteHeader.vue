@@ -2,16 +2,7 @@
      background of its own, and moves up a little once the page moves; the mark then gets its
      white circle. The wordmark is not part of it: it sits in the layout and scrolls away. -->
 <script setup lang="ts">
-const route = useRoute()
 const { loggedIn } = useUserSession()
-
-// On the home page the link goes nowhere new, so the router does nothing: scroll up instead.
-// From any other page it opens home, which starts at the top anyway.
-function toTop() {
-  if (route.path !== '/') return
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
-  scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' })
-}
 </script>
 
 <template>
@@ -19,7 +10,6 @@ function toTop() {
     <NuxtLink
       to="/"
       aria-label="Frameport home"
-      @click="toTop"
       class="logo-circle flex size-[52px] items-center justify-center justify-self-start rounded-full bg-surface text-ice-500"
     >
       <LogoMark class="size-7" />

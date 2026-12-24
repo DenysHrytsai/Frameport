@@ -35,7 +35,6 @@ export default defineNuxtConfig({
     families: [
       { name: 'Geist', provider: 'google', weights: [400, 500, 600] },
       { name: 'Geist Mono', provider: 'google', weights: [400, 500] },
-      { name: 'Schibsted Grotesk', provider: 'google', weights: [600] },
     ],
   },
   typescript: { strict: true },

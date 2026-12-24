@@ -1,53 +1,127 @@
+<!-- The home page: scenes driven by the scroll, with a menu and a footer of its own (no layout). -->
 <script setup lang="ts">
-import { ArrowRight, Download, Github, Layers } from 'lucide-vue-next'
-import { ArtAssets, ArtField, ArtPrototype, ArtRoutes, ArtTerminal, ArtTokens, ArtWarnings, ArtWidths } from '#components'
-
-const FEATURES = [
-  { title: 'Every frame becomes a page, with its own route.', tone: 'sky', art: ArtRoutes },
-  { title: 'Prototype links, hovers and overlays keep working.', tone: 'white', art: ArtPrototype },
-  { title: 'Three widths become one responsive page.', tone: 'grey', art: ArtWidths },
-  { title: 'Name a layer input:email and get a real form field.', tone: 'navy', art: ArtField },
-] as const
-
-const ZIP = [
-  { title: 'A Nuxt project that runs right away.', tone: 'white', art: ArtTerminal },
-  { title: 'Colors and type land in @theme tokens.', tone: 'sky', art: ArtTokens },
-  { title: 'Fonts and images ship inside the zip.', tone: 'grey', art: ArtAssets },
-  { title: 'A warnings file says what was approximated.', tone: 'navy', art: ArtWarnings },
-] as const
+definePageMeta({ layout: false })
+useSeoMeta({ title: 'Frameport — Drawn in Figma, built in Nuxt' })
 </script>
 
 <template>
-  <HomeHero />
-
-  <HomeStatement first="From Figma frames" before="to" after="real sites" scene="--scene-1">
-    <template #tile><StatementTile :tilt="6" /></template>
-    <UiButton to="#export" :trailing-icon="ArrowRight">See how it works</UiButton>
-  </HomeStatement>
-
-  <HomeCardRail id="export" topic="Export" :icon="Layers" label="What the export does" class="scroll-mt-32">
-    <HomeFeatureCard v-for="(card, i) in FEATURES" :key="card.title" :title="card.title" :tone="card.tone" :index="i">
-      <component :is="card.art" />
-    </HomeFeatureCard>
-  </HomeCardRail>
-
-  <HomeStatement first="Code a developer" before="would" after="keep" scene="--scene-2">
-    <template #tile><StatementTile kind="code" :tilt="-5" /></template>
-    <UiButton to="/docs" :trailing-icon="ArrowRight">Read the docs</UiButton>
-  </HomeStatement>
-
-  <HomeCardRail topic="Inside the zip" :icon="Layers" label="What is inside the zip">
-    <HomeFeatureCard v-for="(card, i) in ZIP" :key="card.title" :title="card.title" :tone="card.tone" :index="i">
-      <component :is="card.art" />
-    </HomeFeatureCard>
-  </HomeCardRail>
-
-  <HomeStatement first="Ready when" before="your" after="design is." scene="--scene-3" dark>
-    <template #tile><StatementTile tone="ice-300" :tilt="-4" /></template>
-    <div class="mt-[29px] flex gap-3">
-      <UiButton to="/sign-in" variant="brand" size="lg" :icon="Download">Install for Figma</UiButton>
-      <UiButton :to="REPO_URL" variant="surface" size="lg" :icon="Github">Source on GitHub</UiButton>
-    </div>
-    <p class="scene-caption text-sm text-ice-800">Free · MIT · Runs in Figma on your computer</p>
-  </HomeStatement>
+  <div class="bg-ice-300">
+    <header class="fixed inset-x-0 top-5 z-50 flex justify-center"><HomeNav /></header>
+    <main>
+      <SceneHero />
+      <ScrollWords class="bg-white text-zinc-950" text="You draw three frames. Frameport writes every width between them." />
+      <SceneWidths />
+      <SceneSteps />
+      <section class="fine-print">
+        <p>
+          Frameport is a Figma plugin for people who care how a site looks and would rather not build it twice. You pick the frames. It reads the
+          layout, the colors, the type and the prototype, and writes them down as a website: pages, links, hover states and animations, with every
+          width between your frames filled in.
+        </p>
+        <p>
+          Before you export, it shows you the pages it found and the places that need a second look. The colors and text styles you named in Figma keep
+          their names in the code, together in one file, so changing a color there changes it on every page that uses it.
+        </p>
+        <p>
+          What you get is a plain Nuxt project with TypeScript and Tailwind. Nothing in it depends on Frameport. You can rename it, rewrite it, host it
+          anywhere, or never open the plugin again.
+        </p>
+      </section>
+    </main>
+    <SceneClose />
+  </div>
 </template>
+
+<style>
+/* The first screen, shared by its drawn layers (PageFrame) and the built version under them. */
+.hero-line {
+  --size: min(24vw, 43svh);
+  position: absolute;
+  font-size: var(--size);
+  font-weight: 500;
+  line-height: 0.86;
+  letter-spacing: -0.065em;
+  white-space: nowrap;
+}
+
+.hero-first {
+  top: 13svh;
+  left: 2.4vw;
+}
+
+.hero-second {
+  top: calc(13svh + var(--size) * 0.86);
+  right: 3.4vw;
+}
+
+.hero-lead {
+  bottom: calc(6svh + 80px);
+  left: max(32px, 3.1vw);
+  width: min(21em, 100vw - 64px);
+  font-size: clamp(18px, 1.35vw, 26px);
+  line-height: 1.4;
+}
+
+.hero-button {
+  bottom: 6svh;
+  left: max(32px, 3.1vw);
+}
+
+.hero-line br {
+  display: none;
+}
+
+/* A tall screen (4/5 and narrower everywhere on this page): the title takes three lines. */
+@media (max-aspect-ratio: 4 / 5) {
+  .hero-line {
+    --size: min(34vw, 17svh);
+  }
+  .hero-line br {
+    display: inline;
+  }
+  .hero-first {
+    left: 5vw;
+  }
+  .hero-second {
+    top: calc(13svh + var(--size) * 1.72);
+    right: 6vw;
+  }
+  .hero-lead,
+  .hero-button {
+    left: max(32px, 5.8vw);
+  }
+  .hero-lead {
+    font-size: clamp(18px, 2.7vw, 28px);
+  }
+}
+
+/* A phone on its side. */
+@media (max-height: 500px) {
+  .hero-line {
+    --size: min(24vw, 36svh);
+  }
+}
+
+/* A quiet moment before the last screen. */
+.fine-print {
+  display: grid;
+  gap: 1.1em;
+  justify-content: center;
+  background: var(--color-white);
+  padding: 150px 28px;
+  color: var(--color-zinc-950);
+  font: italic 400 clamp(19px, 1.25vw, 24px) / 1.42 "Newsreader", Georgia, serif;
+  text-align: center;
+  text-wrap: pretty;
+}
+
+@media (max-aspect-ratio: 4 / 5) {
+  .fine-print {
+    padding-block: 104px;
+  }
+}
+
+.fine-print p {
+  max-width: 60em;
+}
+</style>

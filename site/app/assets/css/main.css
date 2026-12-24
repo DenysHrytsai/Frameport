@@ -58,17 +58,8 @@
 
   --font-sans: "Geist", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "Geist Mono", ui-monospace, monospace;
-  --font-display: "Schibsted Grotesk", var(--font-sans);
 
   /* Text styles: size / line height / tracking / weight, as in the Site/* styles. */
-  --text-hero: 88px;
-  --text-hero--line-height: 92px;
-  --text-hero--letter-spacing: -0.02em;
-  --text-hero--font-weight: 600;
-  --text-statement: 88px;
-  --text-statement--line-height: 92px;
-  --text-statement--letter-spacing: -0.03em;
-  --text-statement--font-weight: 500;
   --text-display: 56px;
   --text-display--line-height: 64px;
   --text-display--letter-spacing: -0.03em;
@@ -85,8 +76,6 @@
   --shadow-card: 0 4px 8px rgb(8 51 77 / 0.08);
   --shadow-menu: 0 16px 40px rgb(8 51 77 / 0.14);
   --shadow-page: 0 12px 28px rgb(8 51 77 / 0.18);
-  --shadow-chip: 0 8px 20px rgb(0 0 0 / 0.08);
-  --shadow-glow: 0 8px 32px rgb(125 212 252 / 0.35);
 
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -114,63 +103,6 @@
   :focus-visible {
     outline: 2px solid var(--color-ice-500);
     outline-offset: 3px;
-  }
-}
-
-/* The page changes colour with the scroll. Each statement scene (HomeStatement) tints it
-   while its text appears in the middle of the screen and keeps that colour (fill forwards) until
-   the next scene takes over; the last one keeps it down to the footer. Each tint starts from the
-   colour of the one before it, so the colours hand over instead of flashing the page colour. */
-@media (prefers-reduced-motion: no-preference) {
-  @supports (animation-timeline: view()) {
-    html {
-      timeline-scope: --scene-1, --scene-2, --scene-3;
-      animation:
-        tint-violet linear forwards,
-        tint-ice linear forwards,
-        tint-navy linear forwards;
-      animation-timeline: --scene-1, --scene-2, --scene-3;
-      animation-range: contain 0% contain 40%;
-    }
-
-    /* The footer's last line sits on the page colour: light once the last scene went navy.
-       Pages without the scenes have no --scene-3, and the line keeps its own colour. */
-    .footer-note {
-      animation: footer-note-light linear forwards;
-      animation-timeline: --scene-3;
-      animation-range: contain 0% contain 40%;
-    }
-  }
-}
-
-@keyframes tint-violet {
-  to {
-    background-color: var(--color-violet-200);
-  }
-}
-
-/* The light blue of the footer panel. */
-@keyframes tint-ice {
-  from {
-    background-color: var(--color-violet-200);
-  }
-  to {
-    background-color: var(--color-ice-100);
-  }
-}
-
-@keyframes tint-navy {
-  from {
-    background-color: var(--color-ice-100);
-  }
-  to {
-    background-color: var(--color-ice-950);
-  }
-}
-
-@keyframes footer-note-light {
-  to {
-    color: var(--color-ice-300);
   }
 }
 
