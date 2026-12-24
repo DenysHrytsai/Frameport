@@ -65,7 +65,7 @@ const base = (path: string) => path.slice(path.lastIndexOf('/') + 1)
 const files = computed(() => {
   const s = subject.value
   if (!s) return []
-  const out = 'snippet' in s && s.snippet ? [{ name: 'Layer', code: s.snippet }] : []
+  const out: { name: string; code: string; path?: string }[] = 'snippet' in s && s.snippet ? [{ name: 'Layer', code: s.snippet }] : []
   if (s.file)
     for (const path of sourcesOf(props.project.files, s.file)) out.push({ name: base(path), path, code: props.project.files[path] ?? '' })
   return out

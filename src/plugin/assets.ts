@@ -28,6 +28,25 @@ function collectRefs(roots: IRNode[]): Map<string, { id: string; name: string }>
   return refs
 }
 
+// Everything that shapes a childless layer's picture, as a string: layers that match look the same, so one
+// render does for all. Their renders can't be compared: the bytes differ with the layer's sub-pixel position.
+// Undefined (render it on its own) for layers with children and for mixed values (say, uneven corners).
+const LOOK = [
+  ...['type', 'fills', 'strokes', 'strokeWeight', 'strokeAlign', 'strokeCap', 'strokeJoin', 'dashPattern'],
+  ...['effects', 'opacity', 'blendMode', 'cornerRadius', 'cornerSmoothing', 'arcData'],
+]
+const PLAIN = new Set<string>(['RECTANGLE', 'ELLIPSE', 'FRAME', 'INSTANCE'])
+async function lookOf(key: string): Promise<string | undefined> {
+  const [, kind, id] = /^(node|baked):(.+)$/.exec(key) ?? []
+  const node = kind ? await figma.getNodeByIdAsync(id) : null
+  if (!node || !PLAIN.has(node.type) || !('absoluteTransform' in node) || ('children' in node && node.children.length)) return undefined
+  const values = LOOK.map((p) => (p in node ? (node as unknown as Record<string, unknown>)[p] : null))
+  if (values.some((v) => typeof v === 'symbol')) return undefined
+  const [[a, b], [c, d]] = node.absoluteTransform // rotation and flips, not the position
+  const turn = [a, b, c, d].map((v) => Math.round(v * 1000))
+  return JSON.stringify([Math.round(node.width), Math.round(node.height), turn, values])
+}
+
 async function load(key: string): Promise<{ data: Uint8Array | string; ext: string; dir: string }> {
   const sep = key.indexOf(':')
   const kind = key.slice(0, sep)
@@ -63,25 +82,30 @@ export async function fetchAssets(
   const files: Record<string, Uint8Array | string> = {}
   const byHash = new Map<string, string>()
   const svgs: { data: string; path: string }[] = []
+  const byLook = new Map<string, string>()
 
   let done = 0
   for (const [key, ref] of refs) {
     onProgress(done++, refs.size)
     try {
+      const look = await lookOf(key)
+      const twin = look && byLook.get(look)
+      if (twin) {
+        paths[key] = twin
+        continue
+      }
       const { data, ext, dir } = await load(key)
       const hash = fnv1a(data)
       // Same content from different layers -> one file.
       // ponytail: linear scan over the SVGs so far, fine for a site's few dozen icons.
       const existing = byHash.get(hash) ?? (typeof data === 'string' ? svgs.find((s) => sameSvg(s.data, data))?.path : undefined)
-      if (existing) {
-        paths[key] = existing
-        continue
-      }
-      const path = `/${dir}/${slugify(titleOf(ref.name)) || 'asset'}-${hash}.${ext}`
+      const path = existing ?? `/${dir}/${slugify(titleOf(ref.name)) || 'asset'}-${hash}.${ext}`
+      paths[key] = path
+      if (look) byLook.set(look, path)
+      if (existing) continue
       files[`public${path}`] = data
       byHash.set(hash, path)
       if (typeof data === 'string') svgs.push({ data, path })
-      paths[key] = path
     } catch (e) {
       warnings.push({
         nodeId: ref.id,
