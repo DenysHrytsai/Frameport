@@ -2,7 +2,7 @@ import { eq, max, sql } from 'drizzle-orm'
 import { z } from 'zod'
 
 // ponytail: one cap for every export; raise it (and the body limit of the host) for big image sets.
-const MAX_ZIP = 25 * 1024 * 1024
+const MAX_ZIP_MB = 100
 const MAX_THUMB = 1024 * 1024
 
 const fieldsSchema = z.object({
@@ -29,8 +29,10 @@ export default defineEventHandler(async (event) => {
   const thumb = field('thumb')?.data
   const thumbOk = !thumb || (thumb.length <= MAX_THUMB && thumb.readUInt32BE(0) === 0x89504e47)
   // A zip starts with "PK".
-  if (!fields.success || !thumbOk || !zip || zip.length > MAX_ZIP || zip.readUInt16LE(0) !== 0x4b50)
-    throw createError({ statusCode: 400, statusMessage: 'Send name, meta and a zip of at most 25 MB' })
+  if (!fields.success || !thumbOk || !zip || zip.length < 4 || zip.readUInt16LE(0) !== 0x4b50)
+    throw createError({ statusCode: 400, statusMessage: 'Send name, meta and a zip' })
+  // The plugin shows this text as is.
+  if (zip.length > MAX_ZIP_MB * 1024 * 1024) throw createError({ statusCode: 413, statusMessage: `the zip is over ${MAX_ZIP_MB} MB` })
 
   return useDb().transaction(async (tx) => {
     const [project] = await tx

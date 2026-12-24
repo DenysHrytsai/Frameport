@@ -29,6 +29,14 @@ export async function signOut(token: string) {
 
 export class SignedOut extends Error {}
 
+// The top of the home page, as much as the project card shows. The whole page of a long design is megabytes.
+async function cardPicture(png: Uint8Array): Promise<Blob> {
+  const page = await createImageBitmap(new Blob([png as BlobPart]))
+  const canvas = new OffscreenCanvas(page.width, Math.min(page.height, Math.round(page.width * 0.78)))
+  canvas.getContext('2d')!.drawImage(page, 0, 0)
+  return canvas.convertToBlob({ type: 'image/png' })
+}
+
 // One more version of the project in My projects; the number it got.
 export async function save(
   token: string,
@@ -41,9 +49,10 @@ export async function save(
   form.append('name', name)
   form.append('meta', JSON.stringify(meta))
   form.append('zip', zip, `${name}.zip`)
-  if (thumb) form.append('thumb', new Blob([thumb as BlobPart], { type: 'image/png' }), 'thumb.png')
+  if (thumb) form.append('thumb', await cardPicture(thumb), 'thumb.png')
   const res = await fetch(`${SITE_URL}/api/projects`, { method: 'POST', headers: { authorization: `Bearer ${token}` }, body: form })
   if (res.status === 401) throw new SignedOut()
+  if (res.status === 413) throw new Error((await res.json()).statusMessage)
   if (!res.ok) throw new Error(`the site answered ${res.status}`)
   const body = (await res.json()) as { projectId: string; version: { number: number } }
   return { projectId: body.projectId, number: body.version.number }
