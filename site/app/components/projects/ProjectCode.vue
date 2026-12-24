@@ -1,8 +1,10 @@
-<!-- Code tab: the files of the export as a tree, the open one with line numbers and colours. -->
+<!-- Code tab: the files of the export as a tree, the open one with line numbers and colours.
+     On a small screen the tree is behind a button; on a large one the menu's height is left free, so
+     the page never scrolls the panel under the menu. -->
 <script setup lang="ts">
-import { Check, Copy, File, Folder } from 'lucide-vue-next'
+import { Check, ChevronDown, Copy, Folder } from 'lucide-vue-next'
 
-const props = defineProps<{ texts: Record<string, string>; count: number }>()
+const props = defineProps<{ texts: Record<string, string>; total: number }>()
 const open = ref(Object.keys(props.texts).find((p) => p === 'app/pages/index.vue') ?? Object.keys(props.texts)[0] ?? '')
 
 // Folders first, then files, each level sorted; one row per folder and file, indented by depth.
@@ -44,13 +46,21 @@ const lines = computed(() =>
       let last = 0
       for (const m of line.matchAll(TOKEN)) {
         if (m.index > last) out.push({ text: line.slice(last, m.index) })
-        out.push({ text: m[0], cls: m[1] ? 'text-code-tag' : m[2] ? 'text-code-attr' : 'text-code-string' })
+        out.push({ text: m[0], cls: m[1] ? 'text-ice-300' : m[2] ? 'text-violet-200' : 'text-zinc-400' })
         last = m.index + m[0].length
       }
       if (last < line.length) out.push({ text: line.slice(last) })
       return out
     }),
 )
+
+const tree = ref(false)
+const code = useTemplateRef<HTMLElement>('code')
+function show(path: string) {
+  open.value = path
+  tree.value = false
+  code.value?.scrollTo(0, 0)
+}
 
 const copied = ref(false)
 async function copy() {
@@ -61,36 +71,48 @@ async function copy() {
 </script>
 
 <template>
-  <div class="grid h-[680px] grid-cols-[280px_1fr] overflow-hidden rounded-card border border-line bg-surface shadow-card">
-    <nav class="overflow-y-auto border-r border-line p-3" aria-label="Files">
-      <p class="px-2 pt-1 pb-2.5 font-mono text-[11px] font-medium tracking-[0.08em] text-ink-subtle">FILES · {{ count }}</p>
-      <template v-for="row in rows" :key="row.path">
-        <p v-if="row.dir" class="flex items-center gap-2 py-1.5 pr-2 text-[13px] text-ice-950" :style="{ paddingLeft: `${8 + row.depth * 14}px` }">
-          <Folder class="size-3.5 shrink-0 text-ink-subtle" aria-hidden="true" />
-          {{ row.name }}
-        </p>
-        <button
-          v-else
-          type="button"
-          class="flex w-full items-center gap-2 rounded-[10px] border py-1.5 pr-2 text-left font-mono text-[13px]"
-          :class="row.path === open ? 'border-line text-ice-800' : 'border-transparent text-ink-muted hover:bg-ice-50'"
-          :style="{ paddingLeft: `${8 + row.depth * 14}px` }"
-          @click="open = row.path"
-        >
-          <File class="size-3.5 shrink-0" aria-hidden="true" />
-          <span class="truncate">{{ row.name }}</span>
-        </button>
-      </template>
-    </nav>
-    <section class="flex min-w-0 flex-col" :aria-label="open">
-      <div class="flex items-center justify-between border-b border-line px-4 py-3">
-        <p class="font-mono text-xs text-ice-950">{{ open }}</p>
-        <button type="button" class="flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-xs font-medium text-ice-800 hover:bg-ice-50" @click="copy">
-          <component :is="copied ? Check : Copy" class="size-3.5" aria-hidden="true" />
+  <div class="grid grid-cols-[minmax(0,1fr)] lg:h-[calc(100dvh-96px)] lg:min-h-[420px] lg:grid-cols-[320px_minmax(0,1fr)]">
+    <div class="flex min-h-0 flex-col bg-zinc-100 px-5 py-4 lg:pt-8 lg:pr-5 lg:pl-7">
+      <button
+        type="button"
+        class="flex h-12 w-full items-center justify-between rounded-full bg-white pr-4 pl-5 text-base font-medium text-zinc-950 lg:hidden"
+        :aria-expanded="tree"
+        aria-controls="files"
+        @click="tree = !tree"
+      >
+        {{ count(total, 'file') }}
+        <ChevronDown class="size-5 transition-transform duration-200" :class="{ 'rotate-180': tree }" aria-hidden="true" />
+      </button>
+      <h2 class="px-3 pb-4 text-base font-medium text-zinc-950 max-lg:hidden">{{ count(total, 'file') }}</h2>
+      <nav id="files" class="min-h-0 flex-1 overflow-y-auto [scrollbar-width:thin] max-lg:mt-3 max-lg:max-h-[60dvh]" :class="{ 'max-lg:hidden': !tree }" aria-label="Files">
+        <template v-for="row in rows" :key="row.path">
+          <p v-if="row.dir" class="flex items-center gap-2 py-2 pr-3 text-base text-ink-muted" :style="{ paddingLeft: `${12 + row.depth * 16}px` }">
+            <Folder class="size-4 shrink-0" aria-hidden="true" />
+            <span class="truncate">{{ row.name }}</span>
+          </p>
+          <button
+            v-else
+            type="button"
+            class="block w-full truncate rounded-full py-2 pr-3 text-left text-base text-zinc-950 focus-visible:-outline-offset-2"
+            :class="row.path === open ? 'bg-ice-300 font-medium' : 'hover:bg-zinc-200'"
+            :style="{ paddingLeft: `${12 + row.depth * 16}px` }"
+            :aria-current="row.path === open || undefined"
+            @click="show(row.path)"
+          >
+            {{ row.name }}
+          </button>
+        </template>
+      </nav>
+    </div>
+    <section class="flex min-h-0 min-w-0 flex-col bg-zinc-950 text-white" :aria-label="open">
+      <div class="flex items-center justify-between gap-4 px-5 pt-5 pb-3 lg:px-8 lg:pt-6">
+        <h2 class="min-w-0 text-base font-medium wrap-anywhere">{{ open }}</h2>
+        <button type="button" class="flex h-11 shrink-0 items-center gap-2 rounded-full bg-white/10 pr-5 pl-4 text-base font-medium hover:bg-ice-300 hover:text-zinc-950" @click="copy">
+          <component :is="copied ? Check : Copy" class="size-[18px]" aria-hidden="true" />
           {{ copied ? 'Copied' : 'Copy' }}
         </button>
       </div>
-      <pre class="flex-1 overflow-auto px-5 py-4 font-mono text-[13px] leading-[22px] text-ice-950"><code><span v-for="(line, i) in lines" :key="i" class="block"><span class="mr-5 inline-block w-6 text-right text-ink-subtle select-none">{{ i + 1 }}</span><span v-for="(t, j) in line" :key="j" :class="t.cls">{{ t.text }}</span></span></code></pre>
+      <pre ref="code" tabindex="0" class="min-h-0 flex-1 overflow-auto px-5 pb-8 font-mono text-[15px] leading-[26px] [color-scheme:dark] max-lg:max-h-[75dvh] lg:px-8"><code class="block w-max"><span v-for="(line, i) in lines" :key="i" class="block"><span class="mr-6 inline-block w-8 text-right text-zinc-500 select-none">{{ i + 1 }}</span><span v-for="(t, j) in line" :key="j" :class="t.cls">{{ t.text }}</span></span></code></pre>
     </section>
   </div>
 </template>

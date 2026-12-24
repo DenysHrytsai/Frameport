@@ -1,25 +1,41 @@
-<!-- Issues tab: the export's warnings, as the panel listed them. -->
+<!-- Issues tab: the export's warnings. The same warning on many layers is one row with its layers. -->
 <script setup lang="ts">
-import { TriangleAlert } from 'lucide-vue-next'
+const props = defineProps<{ warnings: VersionMeta['warnings'] }>()
 
-defineProps<{ warnings: VersionMeta['warnings'] }>()
+const SHOWN = 6
+const rows = computed(() => {
+  const byMessage = new Map<string, { group: string; message: string; total: number; layers: Map<string, number> }>()
+  for (const w of props.warnings) {
+    const key = `${w.group}\n${w.message}`
+    const row = byMessage.get(key) ?? { group: w.group, message: w.message, total: 0, layers: new Map() }
+    const layer = [w.page, w.layer].filter(Boolean).join(' › ')
+    row.total++
+    if (layer) row.layers.set(layer, (row.layers.get(layer) ?? 0) + 1)
+    byMessage.set(key, row)
+  }
+  return [...byMessage.values()].map((row) => ({ ...row, layers: [...row.layers] }))
+})
 </script>
 
 <template>
-  <div class="flex flex-col gap-4">
-    <p class="flex items-baseline gap-2">
-      <span class="text-xl font-medium text-ice-950">{{ warnings.length ? count(warnings.length, 'warning') : 'No warnings' }}</span>
-      <span class="text-[13px] text-ink-muted">· nothing blocks the export. The same list is in FRAMEPORT_WARNINGS.md.</span>
+  <div class="px-5 pt-8 pb-24 lg:px-10 lg:pt-14 lg:pb-32">
+    <p class="max-w-[640px] text-2xl leading-snug tracking-[-0.02em] text-balance text-zinc-950">
+      <template v-if="warnings.length">
+        Nothing here blocks the export: the site runs, but these places can look different from the design. <NuxtLink to="/docs/issues" class="underline decoration-ice-400 decoration-2 underline-offset-4 hover:bg-ice-200">What they mean</NuxtLink>
+      </template>
+      <template v-else>No warnings: everything in this export was turned into code as it was drawn.</template>
     </p>
-    <article v-for="(w, i) in warnings" :key="i" class="flex items-start gap-4 rounded-3xl border border-line bg-surface p-5">
-      <span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-warning/12 text-warning"><TriangleAlert class="size-[18px]" aria-hidden="true" /></span>
-      <div class="flex flex-col gap-1.5">
-        <h3 class="font-medium text-ice-950">{{ w.message }}</h3>
-        <p class="flex items-center gap-2 text-xs">
-          <span class="font-mono text-ink-muted">{{ [w.page, w.layer].filter(Boolean).join(' › ') }}</span>
-          <span class="rounded-full bg-ice-100 px-2.5 py-0.5 font-medium text-ice-800">{{ w.group }}</span>
-        </p>
-      </div>
-    </article>
+    <ul v-if="rows.length" class="mt-10 border-b-2 border-zinc-950 lg:mt-14">
+      <li v-for="(row, i) in rows" :key="i" class="grid gap-x-10 gap-y-4 border-t border-line py-6 first:border-t-2 first:border-zinc-950 lg:grid-cols-2 lg:py-8">
+        <div>
+          <p class="text-base font-medium text-ink-muted">{{ row.group }}{{ row.total > 1 ? ` · ${row.total} times` : '' }}</p>
+          <h2 class="mt-1.5 text-card wrap-anywhere text-zinc-950">{{ row.message }}</h2>
+        </div>
+        <ul v-if="row.layers.length" class="flex flex-wrap content-start gap-2 lg:pt-1" aria-label="Layers">
+          <li v-for="[layer, times] in row.layers.slice(0, SHOWN)" :key="layer" class="rounded-2xl bg-ice-200 px-3.5 py-1.5 text-base wrap-anywhere text-zinc-950">{{ layer }}{{ times > 1 ? ` ×${times}` : '' }}</li>
+          <li v-if="row.layers.length > SHOWN" class="px-2 py-1.5 text-base text-ink-muted">and {{ row.layers.length - SHOWN }} more in FRAMEPORT_WARNINGS.md</li>
+        </ul>
+      </li>
+    </ul>
   </div>
 </template>

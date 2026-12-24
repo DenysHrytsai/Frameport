@@ -9,13 +9,14 @@ const route = useRoute()
 const versionId = computed(() => (typeof route.query.v === 'string' ? route.query.v : undefined))
 const path = ref(typeof route.query.page === 'string' ? route.query.page : '/')
 const width = Number(route.query.w) || 1440
-const { data: files } = useProjectFiles(versionId)
+const { data: files, error } = useProjectFiles(versionId)
 const payload = computed(() => (files.value ? compileProject(files.value.texts) : null))
 useSeoMeta({ title: 'Preview — Frameport' })
 </script>
 
 <template>
-  <div class="flex h-dvh bg-ice-100">
+  <div class="flex h-dvh bg-zinc-100">
     <PreviewFrame v-if="payload && files" v-model:path="path" :payload="payload" :assets="files.assets" :width="width" :zoom="1" />
+    <p v-else class="m-auto text-base text-ink-muted" role="status">{{ error ? "The export didn't open. Reload the page to try again." : 'Unpacking the export…' }}</p>
   </div>
 </template>

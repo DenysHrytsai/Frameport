@@ -1,8 +1,7 @@
 <script setup lang="ts">
-// A project and Account are a workspace on the grey page; the rest are on white and draw their own
-// top under the menu.
+// Account is on the grey page; the rest are on white and draw their own top under the menu.
 const route = useRoute()
-const workspace = computed(() => /^\/(projects\/.|account)/.test(route.path))
+const workspace = computed(() => route.path.startsWith('/account'))
 const footer = computed(() => !/^\/(projects|account)/.test(route.path))
 </script>
 

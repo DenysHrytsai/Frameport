@@ -1,7 +1,7 @@
 <!-- One project: its name and latest export, then tabs: the live preview, the code, the warnings
      and the versions. The tab, version, page and width are in the address, so a reload keeps them. -->
 <script setup lang="ts">
-import { Code, Download, Eye, RefreshCw, TriangleAlert } from 'lucide-vue-next'
+import { Download } from 'lucide-vue-next'
 
 definePageMeta({ middleware: 'auth' })
 
@@ -30,16 +30,19 @@ watch([tab, versionId, path, width], () => {
     },
   })
 })
+// A phone opens the site's phone width.
+onMounted(() => {
+  if (!q('w') && innerWidth < 640) width.value = 390
+})
 
 const version = computed(() => project.value!.versions.find((v) => v.id === versionId.value) ?? project.value!.versions[0]!)
-const latest = computed(() => version.value.id === latestId)
-const { data: files } = useProjectFiles(computed(() => version.value.id))
+const { data: files, error, refresh } = useProjectFiles(computed(() => version.value.id))
 
 const TABS = computed(() => [
-  { key: 'preview', label: 'Preview', icon: Eye },
-  { key: 'code', label: 'Code', icon: Code },
-  { key: 'issues', label: 'Issues', icon: TriangleAlert, count: version.value.meta.warnings.length },
-  { key: 'versions', label: 'Versions', icon: RefreshCw },
+  { key: 'preview', label: 'Preview' },
+  { key: 'code', label: 'Code' },
+  { key: 'issues', label: 'Issues', count: version.value.meta.warnings.length },
+  { key: 'versions', label: 'Versions' },
 ])
 
 const details = computed(() =>
@@ -55,53 +58,55 @@ const details = computed(() =>
 function previewVersion(v: string) {
   versionId.value = v
   tab.value = 'preview'
+  scrollTo(0, 0)
 }
 </script>
 
 <template>
-  <div v-if="project" class="flex flex-col gap-6 px-20 pb-24">
-    <div class="flex items-end justify-between gap-6">
-      <div class="flex flex-col gap-3.5">
-        <NuxtLink to="/projects" class="text-sm font-medium text-ice-800 hover:text-ice-950">← My projects</NuxtLink>
-        <div class="flex items-center gap-3">
-          <h1 class="text-[44px] leading-[50px] font-medium tracking-[-0.03em] text-ice-950">{{ project.name }}</h1>
-          <span class="rounded-full bg-ice-100 px-2.5 py-1 text-xs font-medium text-ice-800">v{{ version.number }}{{ latest ? ' · latest' : '' }}</span>
-          <ProjectStatus :warnings="version.meta.warnings.length" :version="1" />
-        </div>
-        <p class="text-[15px] text-ink-muted">{{ details }}</p>
-      </div>
-      <UiButton :to="`/api/versions/${version.id}/zip`" variant="solid" size="sm" :icon="Download" external download>Download zip</UiButton>
+  <div v-if="project">
+    <TitleFrame name="My projects" :title="project.name" kind="Download" :file="`${project.name}.zip`" fit>
+      <template #name>
+        <NuxtLink to="/projects" class="underline-offset-4 hover:underline">My projects</NuxtLink> / v{{ version.number }}{{ version.id === latestId ? '' : ' (older)' }}
+      </template>
+      <p class="mt-5 text-base font-medium wrap-anywhere">{{ details }}</p>
+    </TitleFrame>
+
+    <!-- The right side is left free for the account photo, which this row scrolls under. -->
+    <div class="flex items-center justify-between gap-x-6 gap-y-3 px-5 py-5 max-md:flex-col max-md:items-stretch md:pr-[104px] lg:pl-10">
+      <nav class="flex gap-0.5 overflow-x-auto rounded-full bg-zinc-100 p-1 [scrollbar-width:none]" aria-label="Project">
+        <button
+          v-for="t in TABS"
+          :key="t.key"
+          type="button"
+          class="flex h-11 grow items-center justify-center gap-1.5 rounded-full px-3 text-base font-medium whitespace-nowrap focus-visible:-outline-offset-2 max-[400px]:px-2 sm:px-5"
+          :class="tab === t.key ? 'bg-zinc-950 text-white' : 'text-zinc-950 hover:bg-zinc-200'"
+          :aria-current="tab === t.key ? 'page' : undefined"
+          @click="tab = t.key"
+        >
+          {{ t.label }}
+          <span v-if="t.count" class="tabular-nums" :class="tab === t.key ? 'text-ice-300' : 'text-ink-muted'">{{ t.count }}</span>
+        </button>
+      </nav>
+      <UiButton :to="`/api/versions/${version.id}/zip`" variant="solid" :icon="Download" external download class="justify-center">Download zip</UiButton>
     </div>
 
-    <nav class="flex w-fit gap-1 rounded-full border border-line bg-surface p-1" aria-label="Project">
-      <button
-        v-for="t in TABS"
-        :key="t.key"
-        type="button"
-        class="flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-medium"
-        :class="tab === t.key ? 'bg-ice-100 text-ice-800' : 'text-ink-muted hover:text-ice-950'"
-        :aria-current="tab === t.key ? 'page' : undefined"
-        @click="tab = t.key"
-      >
-        <component :is="t.icon" class="size-4" aria-hidden="true" />
-        {{ t.label }}
-        <span v-if="t.count" class="rounded-full bg-warning/12 px-[7px] py-px text-xs text-warning">{{ t.count }}</span>
-      </button>
-    </nav>
-
     <ProjectPreview
-      v-if="tab === 'preview'"
+      v-if="tab === 'preview' && !error"
       v-model:path="path"
       v-model:width="width"
       :files="files ?? null"
       :meta="version.meta"
       :new-tab="`/projects/${project.id}/preview?v=${version.id}&page=${encodeURIComponent(path)}&w=${width}`"
     />
-    <template v-else-if="tab === 'code'">
-      <ProjectCode v-if="files" :key="version.id" :texts="files.texts" :count="files.count" />
-      <p v-else class="text-sm text-ink-muted">Unpacking the export…</p>
-    </template>
+    <ProjectCode v-else-if="tab === 'code' && files" :key="version.id" :texts="files.texts" :total="files.count" />
     <ProjectIssues v-else-if="tab === 'issues'" :warnings="version.meta.warnings" />
-    <ProjectVersions v-else :versions="project.versions" :current="version.id" @preview="previewVersion" />
+    <ProjectVersions v-else-if="tab === 'versions'" :versions="project.versions" :current="version.id" @preview="previewVersion" />
+    <div v-else class="flex h-[60dvh] min-h-[320px] flex-col items-center justify-center gap-5 bg-zinc-100 px-5 text-center text-base text-ink-muted" role="status">
+      <template v-if="error">
+        The export didn't open.
+        <UiButton variant="solid" @click="refresh()">Try again</UiButton>
+      </template>
+      <template v-else>Unpacking the export…</template>
+    </div>
   </div>
 </template>

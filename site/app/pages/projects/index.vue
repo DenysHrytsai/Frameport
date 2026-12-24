@@ -1,6 +1,6 @@
 <!-- My projects: what the person saved from the plugin, as large pictures, with search and sorting. -->
 <script setup lang="ts">
-import { ChevronDown, Search } from 'lucide-vue-next'
+import { Search } from 'lucide-vue-next'
 
 definePageMeta({ middleware: 'auth' })
 useSeoMeta({ title: 'My projects — Frameport' })
@@ -9,6 +9,10 @@ const { user } = useUserSession()
 const { data: projects, refresh } = await useFetch('/api/projects', { default: () => [] })
 const query = ref('')
 const sort = ref<'newest' | 'name'>('newest')
+const SORTS = [
+  { value: 'newest' as const, label: 'Newest first' },
+  { value: 'name' as const, label: 'Name A–Z' },
+]
 
 const shown = computed(() => {
   const q = query.value.trim().toLowerCase()
@@ -31,13 +35,7 @@ const shown = computed(() => {
             <Search class="size-[18px] shrink-0 text-ink-muted" aria-hidden="true" />
             <input v-model="query" type="search" placeholder="Search projects" aria-label="Search projects" class="min-w-0 flex-1 bg-transparent text-base text-ink outline-none placeholder:text-ink-muted" />
           </label>
-          <label class="relative flex shrink-0 items-center rounded-full whitespace-nowrap bg-zinc-100 text-base font-medium text-zinc-950 has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-zinc-950">
-            <select v-model="sort" aria-label="Sort projects" class="sort h-12 w-full cursor-pointer appearance-none bg-transparent pr-11 pl-5 outline-none">
-              <option value="newest">Newest first</option>
-              <option value="name">Name A–Z</option>
-            </select>
-            <ChevronDown class="pointer-events-none absolute right-4 size-5" aria-hidden="true" />
-          </label>
+          <UiSelect v-model="sort" label="Sort projects" :options="SORTS" align="right" class="shrink-0 bg-zinc-100" />
         </div>
       </div>
 
@@ -53,42 +51,3 @@ const shown = computed(() => {
   </div>
 </template>
 
-<style scoped>
-/* The open list looks like the site's other menus. A browser without styleable selects shows its own. */
-@supports (appearance: base-select) {
-  .sort,
-  .sort::picker(select) {
-    appearance: base-select;
-  }
-  .sort {
-    display: flex;
-    align-items: center;
-  }
-  .sort::picker-icon {
-    display: none;
-  }
-  .sort::picker(select) {
-    inset: auto;
-    top: calc(anchor(bottom) + 6px);
-    right: anchor(right);
-    width: max(224px, anchor-size(width));
-    padding: 8px;
-    border: 1px solid var(--color-line);
-    border-radius: var(--radius-card);
-    background: var(--color-white);
-    box-shadow: var(--shadow-menu);
-  }
-  .sort option {
-    justify-content: space-between;
-    padding: 10px 16px;
-    border-radius: 999px;
-    outline: none;
-  }
-  .sort option:is(:hover, :focus-visible) {
-    background: var(--color-zinc-100);
-  }
-  .sort option::checkmark {
-    order: 1;
-  }
-}
-</style>

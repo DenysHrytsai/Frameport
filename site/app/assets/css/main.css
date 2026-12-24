@@ -31,10 +31,7 @@
   --color-zinc-900: #18181b;
   --color-zinc-950: #111113;
 
-  --color-lime-800: #3f6212;
-  --color-sky-700: #0369a1;
   --color-violet-200: #ddd6fe;
-  --color-violet-700: #7c3aed;
   --color-red-600: #dc2626;
   --color-green-600: #16a34a;
   --color-amber-700: #b45309;
@@ -52,9 +49,6 @@
   --color-danger: var(--color-red-600);
   --color-success: var(--color-green-600);
   --color-warning: var(--color-amber-700);
-  --color-code-tag: var(--color-sky-700);
-  --color-code-attr: var(--color-violet-700);
-  --color-code-string: var(--color-lime-800);
 
   --font-sans: "Geist", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "Geist Mono", ui-monospace, monospace;
