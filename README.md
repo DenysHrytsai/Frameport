@@ -19,23 +19,27 @@ This is my engineering thesis project at Opole University of Technology.
 
 Frameport generates what is in the design. Form validation, data and API calls are left to the developer. What can't be carried over is listed in the plugin and in `FRAMEPORT_WARNINGS.md` inside the zip. See also [what is not supported](docs/not-supported.md).
 
-## Requirements
-
-- Node.js 24 or newer
-- Figma desktop app
-- Docker, for the database of the site
-
 ## Installation
 
-The plugin asks you to sign in through the Frameport site before you can export. The site isn't hosted anywhere yet, so you run both on your computer.
+You need the Figma desktop app, and Node.js 24 or newer to run the exported project.
 
-### 1. Build the plugin
+1. [Download the plugin](https://frameport.belgiumcentral.cloudapp.azure.com/frameport.zip) and unzip it. Keep the folder, because Figma runs the plugin from it.
+2. Open any design file in the Figma desktop app.
+3. Choose Plugins → Development → Import plugin from manifest and pick `manifest.json` from that folder.
+4. Run Plugins → Development → Frameport and press Sign in. The [Frameport site](https://frameport.belgiumcentral.cloudapp.azure.com) opens in your browser, where you sign in with GitHub, Google or Figma.
+
+The next steps are in the [documentation](https://frameport.belgiumcentral.cloudapp.azure.com/docs).
+
+## Development
+
+To work on the code you run the site on your computer too. For its database you need Docker.
+
+### 1. Get the code
 
 ```bash
 git clone https://github.com/DenysHrytsai/Frameport.git
 cd Frameport
 npm install
-npm run build
 ```
 
 ### 2. Set up sign-in
@@ -66,11 +70,17 @@ npm run dev
 
 The site opens at http://localhost:3000. Keep this port, because the plugin looks for the site there.
 
-### 4. Add the plugin to Figma
+### 4. Build the plugin
 
-1. Open any design file in the Figma desktop app.
-2. Choose Plugins → Development → Import plugin from manifest and pick `manifest.json` from the root folder of the repository.
-3. Run Plugins → Development → Frameport and press Sign in.
+In the root folder:
+
+```bash
+npm run watch
+```
+
+This build talks to the site on your computer, while `npm run build` makes the one for the hosted site. Import `manifest.json` from the root folder of the repository into Figma, the same way as above.
+
+[site/deploy](site/deploy/README.md) describes how the site runs on a server.
 
 ## Project structure
 
@@ -103,8 +113,8 @@ Run these in the root folder.
 
 | Command | What it does |
 |---|---|
-| `npm run build` | Builds the plugin and the zip that the site offers for download |
-| `npm run watch` | Rebuilds the plugin when a file changes |
+| `npm run build` | Builds the plugin for the hosted site and the zip it offers for download |
+| `npm run watch` | Builds the plugin for the local site and rebuilds it when a file changes |
 | `npm run ui:dev` | Opens the plugin window in the browser with sample data |
 | `npm run lint` | Checks code style, `npm run format` fixes it |
 | `npm run typecheck` | Checks types |

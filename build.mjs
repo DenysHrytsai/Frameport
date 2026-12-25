@@ -23,7 +23,7 @@ await mkdir('dist', { recursive: true })
 
 if (watch) {
   await (await esbuild.context(code)).watch()
-  await vite({ configFile: 'vite.config.ts', build: { watch: {}, minify: false } })
+  await vite({ configFile: 'vite.config.ts', mode: 'development', build: { watch: {}, minify: false } })
 } else {
   await Promise.all([esbuild.build(code), vite({ configFile: 'vite.config.ts', logLevel: 'warn' })])
   const zip = new JSZip()

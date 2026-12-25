@@ -1,0 +1,42 @@
+# The site on a server: Caddy (HTTPS) in front of the built site and its database.
+# Expects next to this file: Caddyfile, .env (see .env.example) and output/, a copy of site/.output.
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:?set it in .env}
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy:/data
+
+  site:
+    image: node:24-alpine
+    restart: unless-stopped
+    command: node /app/server/index.mjs
+    env_file: .env
+    environment:
+      NUXT_APP_URL: https://${DOMAIN}
+      NUXT_DATABASE_URL: postgres://frameport:${DB_PASSWORD:?set it in .env}@db:5432/frameport
+    user: node # uid 1000, the owner of output/ on the server
+    volumes: ["./output:/app"] # writable: the docs keep their SQLite file in it
+    depends_on:
+      db: { condition: service_healthy }
+
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: frameport
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: frameport
+    ports: ["127.0.0.1:5432:5432"] # only from the server itself: migrations go through an SSH tunnel
+    volumes: ["db:/var/lib/postgresql/data"]
+    healthcheck:
+      test: pg_isready -U frameport
+      interval: 5s
+
+volumes:
+  caddy:
+  db:

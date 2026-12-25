@@ -1,0 +1,8 @@
+#cloud-config
+# First boot of an Ubuntu 24.04 server: Docker, and swap because big exports need more than 1 GB.
+package_update: true
+packages: [docker.io, docker-compose-v2]
+runcmd:
+  - fallocate -l 3G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
+  - echo '/swapfile none swap sw 0 0' >> /etc/fstab
+  - usermod -aG docker frameport

@@ -1,8 +1,9 @@
 // The Frameport site: signing the plugin in and saving exports to My projects. No Vue here.
 import type { Account, SaveMeta } from '../src/core/messages.ts'
 
-// ponytail: the dev server; the real domain goes here (and in manifest.json) when the site is deployed.
-export const SITE_URL = 'http://localhost:3000'
+// `npm run watch` and `npm run ui:dev` talk to the local site. The domain is also in manifest.json.
+export const SITE_URL =
+  import.meta.env.MODE === 'development' ? 'http://localhost:3000' : 'https://frameport.belgiumcentral.cloudapp.azure.com'
 
 // Gets a one-time pair from the site: the key goes into the address of its Connect page, the secret
 // stays here. Then asks every 2 s, with the secret, for the token the site hands out once the person
