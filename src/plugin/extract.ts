@@ -47,7 +47,7 @@ const BOX_TYPES = new Set(['FRAME', 'GROUP', 'COMPONENT', 'INSTANCE', 'RECTANGLE
 // ---------- document ----------
 
 // Per-extractDocument() state.
-// ponytail: module state instead of threading a context through every helper.
+// Module state instead of threading a context through every helper.
 let routes = new Map<string, string>() // page frame id -> route
 let overlayNames = new Map<string, string>() // overlay frame id -> component name
 // Variant switches being extracted, innermost last: variant component id -> state index.
@@ -367,7 +367,7 @@ async function extractNode(node: SceneNode, parent: SceneNode | null, warnings: 
   const b = base(node, parent, warn)
   let children = 'children' in node ? node.children.filter((c) => c.visible) : []
   // A mask group: the layers show through the bottom one's shape, and the group is that shape's box.
-  // ponytail: a rectangle or ellipse only (clip + radius); a vector-shaped mask stays a normal layer.
+  // A rectangle or ellipse only (clip + radius); a vector-shaped mask stays a normal layer.
   const mask = node.type === 'GROUP' ? children[0] : undefined
   if (mask && 'isMask' in mask && mask.isMask && (mask.type === 'RECTANGLE' || mask.type === 'ELLIPSE') && !mask.rotation) {
     children = children.slice(1)
@@ -530,7 +530,7 @@ function applyTextOverrides(root: IRNode, overrides: Map<string, string>) {
   if (!overrides.size) return
   const walk = (n: IRNode, path: string) => {
     if (n.kind === 'text' && overrides.has(path)) {
-      // ponytail: per-character styling of the override is lost; the first span's style wins.
+      // Per-character styling of the override is lost; the first span's style wins.
       n.spans = [{ text: overrides.get(path)!, style: n.spans[0].style }]
     }
     for (const c of childNodes(n)) walk(c, path ? `${path}/${c.name}` : c.name)
@@ -545,7 +545,7 @@ function base(node: SceneNode, parent: SceneNode | null, warn: Warn, baked = fal
 
   // SVG exports bake rotation in, so their size is the bounding box. Otherwise the layer keeps its own
   // size and turns around its center, which is the bounding box's center.
-  // ponytail: in auto layout CSS lays it out unturned (Figma uses the turned box); children of a turned
+  // In auto layout CSS lays it out unturned (Figma uses the turned box); children of a turned
   // frame are placed by their page positions.
   const rotation = !baked && 'rotation' in node && Math.abs(node.rotation) > 0.01 ? -node.rotation : 0
   const dx = rotation ? (box.width - node.width) / 2 : 0

@@ -1,7 +1,7 @@
 import { customType, integer, jsonb, pgTable, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core'
 
 // The zip itself sits in the row: exports are a few megabytes, and one database is all there is to run.
-// ponytail: move zips to object storage (S3, R2) if there are many users or big exports.
+// Move zips to object storage (S3, R2) if there are many users or big exports.
 const bytea = customType<{ data: Buffer }>({ dataType: () => 'bytea' })
 
 const createdAt = () => timestamp({ withTimezone: true }).defaultNow().notNull()

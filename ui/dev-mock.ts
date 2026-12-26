@@ -20,7 +20,7 @@ const issues: Issue[] = [
   },
   {
     nodeId: '3',
-    nodeName: 'GOLUBENKO / Mobile / Refined',
+    nodeName: 'Homepage / Mobile',
     message: 'Only a mobile design: no frame for other widths has the same page name, so this one is used for all.',
     severity: 'warning',
     group: 'Pages',

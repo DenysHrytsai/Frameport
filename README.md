@@ -125,7 +125,7 @@ Run these in the root folder.
 
 For `bench`, turn on "Bench report" when you export, so that the zip includes the Figma screenshots.
 
-GitHub Actions runs the lint, the type check, the tests and the build on every push to `main`. It also generates a project from the sample design and builds it.
+GitHub Actions runs the lint, the type check, the tests and the build on every push to `main`. It also generates a project from the sample design and builds it. If everything passes, the new version of the site goes live.
 
 ## Documentation
 

@@ -3,11 +3,10 @@ node_modules/
 dist/
 *.zip
 
-# Local working notes: plan, design dumps, context (not published; public docs live in docs/)
+# Local notes
 notes/
 
-# Editor / OS / tooling
-.claude/
+# Editor / OS
 .vscode/
 .idea/
 .DS_Store

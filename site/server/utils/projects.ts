@@ -5,7 +5,7 @@ import { z } from 'zod'
 // Route ids are uuids; anything else is a project that doesn't exist, not a database error.
 const idSchema = z.object({ id: z.uuid() })
 
-export async function readId(event: H3Event) {
+async function readId(event: H3Event) {
   const params = idSchema.safeParse(getRouterParams(event))
   if (!params.success) throw createError({ statusCode: 404, statusMessage: 'Not found' })
   return params.data.id

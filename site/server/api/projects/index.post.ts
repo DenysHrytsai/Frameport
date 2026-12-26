@@ -1,7 +1,7 @@
 import { eq, max, sql, sum } from 'drizzle-orm'
 import { z } from 'zod'
 
-// ponytail: one cap for every export; raise it (and the body limit of the host) for big image sets.
+// One cap for every export; raise it (and the body limit of the host) for big image sets.
 const MB = 1024 * 1024
 const MAX_ZIP = 150 * MB
 // All the exports of one account together: anyone can sign in, and the disk of the server is shared.

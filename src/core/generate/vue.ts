@@ -47,7 +47,7 @@ export interface RenderContext extends ClassContext {
 }
 
 // A layer as drawn in one design of a responsive page (design i of ctx.bps), with its place there.
-export interface Alt {
+interface Alt {
   node: IRNode
   parent: IRBox | null
   parentBleed: boolean
@@ -247,7 +247,7 @@ export function addTimer(ctx: RenderContext, timer: NonNullable<IRNode['timer']>
           : link.type === 'back'
             ? 'useRouter().back()'
             : link.type === 'scroll'
-              ? null // ponytail: scrolling by itself after a delay is rare; add when a design needs it
+              ? null // Scrolling by itself after a delay is rare; add when a design needs it
               : action(link, ctx)
   if (!run) return
   ctx.timers ??= []
@@ -320,7 +320,7 @@ function clickable(link: IRLink, ctx: RenderContext, { asHandler = false, stop =
   return { tag: 'button', attrs: { type: 'button', [click]: action(link, ctx) } }
 }
 
-export function containsLink(n: IRNode): boolean {
+function containsLink(n: IRNode): boolean {
   if (n.link) return true
   if (n.kind === 'text') return n.spans.some((s) => s.style.link)
   return childNodes(n).some(containsLink)
@@ -450,7 +450,7 @@ export function renderNode(
   if (replacement) return replacement(node, parent, depth)
 
   // An instance of a component the team has in code already: theirs, placed as drawn, its text inside.
-  // ponytail: variant properties aren't passed as props; the IR would need them.
+  // Variant properties aren't passed as props; the IR would need them.
   const own = node.kind === 'box' && node.component ? ctx.own?.[node.component] : undefined
   if (own) {
     const label = escapeText(textOf(node).replace(/\s+/g, ' ').trim())
@@ -657,7 +657,7 @@ function photoAttrs(node: IRNode, alts: Alt[], ctx: RenderContext): Attrs {
 // "While hovering / pressing → Change to": what the variant changes becomes hover:/active: classes
 // on the layer and group-hover:/group-active: on the layers inside it (pure CSS, like the prototype).
 // Layers are paired by position; other text or another icon in the variant is shown in its place.
-// ponytail: an unnamed group; hover components nested in hover components would react to the outer one.
+// An unnamed group; hover components nested in hover components would react to the outer one.
 function stateClasses(node: IRBox, parent: IRBox | null, ctx: RenderContext, parentBleed: boolean) {
   const own = (n: IRNode, p: IRBox | null, bleed: boolean) => [
     ...nodeClasses(n, p, ctx, bleed).cls,
@@ -689,7 +689,7 @@ function stateClasses(node: IRBox, parent: IRBox | null, ctx: RenderContext, par
         if (!root) inner = true
       }
       // Other words or another icon: both are in the page, the variant shows one or the other.
-      // ponytail: one swap per layer (hover wins over press); both would need three-way toggling
+      // One swap per layer (hover wins over press); both would need three-way toggling
       if (!ctx.swaps?.has(a.id) && swapsContent(a, b)) {
         ctx.swaps ??= new Map()
         ctx.swaps.set(a.id, { variant, node: b })
@@ -826,7 +826,7 @@ function lastSegment(name: string): string {
   return parts[parts.length - 1].trim()
 }
 
-// ponytail: heading levels by font size; semantic hints from layer names can refine this later.
+// Heading levels by font size; semantic hints from layer names can refine this later.
 const textSize = (n: IRText) => Math.max(...n.spans.map((s) => s.style.size))
 
 function textTag(node: IRText, ctx: RenderContext): string {

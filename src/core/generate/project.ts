@@ -59,7 +59,7 @@ export interface FontUsage {
   subsets?: Set<string> // Google's character sets its texts need besides latin (fontSubsets)
 }
 
-// ponytail: the common scripts only; a letter of another set (cyrillic-ext) shows in a fallback font.
+// The common scripts only; a letter of another set (cyrillic-ext) shows in a fallback font.
 const SUBSETS: [string, RegExp][] = [
   ['latin-ext', /[\u0100-\u024f]/],
   ['cyrillic', /[\u0400-\u045f\u0490\u0491]/],
@@ -68,7 +68,7 @@ const SUBSETS: [string, RegExp][] = [
 ]
 export const fontSubsets = (text: string) => SUBSETS.filter(([, re]) => re.test(text)).map(([s]) => s)
 
-// ponytail: symbol blocks (U+2070-U+2DFF) asked for by text=, whether or not a subset has them;
+// Symbol blocks (U+2070-U+2DFF) asked for by text=, whether or not a subset has them;
 // a character the font itself lacks still shows in a fallback font.
 export const isSymbol = (ch: string) => ch.codePointAt(0)! >= 0x2070 && ch.codePointAt(0)! < 0x2e00
 
@@ -143,7 +143,7 @@ function fontsReadme(fonts: FontUsage[]): string {
   ].join('\n')
 }
 
-// ponytail: the language guessed from the letters of the texts (uk, pl, other Cyrillic → ru, else en);
+// The language guessed from the letters of the texts (uk, pl, other Cyrillic → ru, else en);
 // a language setting in the panel when a design needs another.
 export function guessLang(text: string): string {
   if (/[іїєґ]/i.test(text)) return 'uk'

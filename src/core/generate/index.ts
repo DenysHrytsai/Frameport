@@ -71,7 +71,7 @@ function headerRow(root: IRBox, spans: (n: IRNode) => boolean): IRBox {
   const first = Math.min(...tops)
   const band = root.children.filter((n) => !spans(n) && n.y + n.height <= first + 1)
   const height = Math.max(0, ...band.map((n) => n.y + n.height))
-  // ponytail: a header is a logo and a menu (or buttons) in a thin strip at the top; a lone title
+  // A header is a logo and a menu (or buttons) in a thin strip at the top; a lone title
   // drawn freely is not. Taller strips stay a free composition.
   if (band.length < 2 || !band.some(hasText) || height > 160) return root
   const row: IRBox = {
@@ -110,7 +110,7 @@ function spacer(id: string, y: number, height: number, width: number): IRBox {
 // A page frame holding just one frame of its own size (a copy wrapped to carry prototype links, a
 // "Page" frame around everything): the inner frame is the page. Its look and layout win, the outer
 // frame keeps what the inner one doesn't set. Unwrapped, its sections are found as the page's own.
-export function unwrapFrame(root: IRBox): IRBox {
+function unwrapFrame(root: IRBox): IRBox {
   const [only] = root.children
   if (root.children.length !== 1 || only.kind !== 'box' || only.link || only.role || only.timer || only.hover || only.press) return root
   if (Math.abs(only.x) > 1 || Math.abs(only.y) > 1 || Math.abs(only.width - root.width) > 1 || only.height < root.height - 1) return root
@@ -251,7 +251,7 @@ export function pageFile(route: string): string {
   return `app/pages/${route === '/' ? 'index' : route.slice(1)}.vue`
 }
 
-export function collectFonts(roots: IRNode[]): FontUsage[] {
+function collectFonts(roots: IRNode[]): FontUsage[] {
   const fonts = new Map<string, FontUsage>()
   const walk = (n: IRNode) => {
     childNodes(n).forEach(walk)
@@ -289,9 +289,9 @@ function renderFiles(pages: ResponsivePage[], overlays: IROverlay[], shell: Shel
 }
 
 // Images whose top is on the first screen of their design load at once; the rest load lazily.
-// ponytail: a fixed 900px fold (frames are whole pages, the screen height isn't in the design).
+// A fixed 900px fold (frames are whole pages, the screen height isn't in the design).
 const FOLD = 900
-export function firstScreen(roots: IRBox[]): Set<string> {
+function firstScreen(roots: IRBox[]): Set<string> {
   const ids = new Set<string>()
   const walk = (n: IRNode, top: number) => {
     const y = top + n.y

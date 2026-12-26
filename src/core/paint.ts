@@ -14,7 +14,7 @@ export function toHex(c: { r: number; g: number; b: number }, alpha = 1): string
 // Figma's gradientTransform maps the node's unit square into gradient space, where the
 // gradient runs from (0, 0.5) to (1, 0.5). Invert it to get that line in the node, then
 // convert to a CSS angle (0deg = to top, 90deg = to right).
-// ponytail: stop positions are kept as-is, exact only when the line spans the CSS gradient line.
+// Stop positions are kept as-is, exact only when the line spans the CSS gradient line.
 export function gradientAngle(t: Transform | number[][], width: number, height: number): number {
   const inv = inverse(t)
   const p0 = inv(0, 0.5)
@@ -37,7 +37,7 @@ function inverse(t: Transform | number[][]) {
 // A radial gradient is the circle around (0.5, 0.5) of radius 0.5 in gradient space: back in the
 // node it's an ellipse. Its center and radii as fractions of the node's width and height, for CSS
 // radial-gradient(rx ry at x y).
-// ponytail: CSS can't turn the ellipse, so a rotated one takes its radii's lengths (exact for circles).
+// CSS can't turn the ellipse, so a rotated one takes its radii's lengths (exact for circles).
 export function radialGeometry(t: Transform | number[][], width: number, height: number) {
   const inv = inverse(t)
   const c = inv(0.5, 0.5)

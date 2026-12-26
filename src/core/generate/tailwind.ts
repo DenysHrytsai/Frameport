@@ -27,7 +27,7 @@ import {
 } from '../ir.ts'
 import { springName } from './spring.ts'
 
-// ponytail: a variant switch is rendered as its states (see vue.ts), never as an element itself.
+// A variant switch is rendered as its states (see vue.ts), never as an element itself.
 
 export interface ClassContext {
   assets: Record<string, string> // asset key -> public URL
@@ -383,7 +383,7 @@ function flow(node: IRNode, parent: IRBox): string[] {
 // ---------- grid auto layout ----------
 
 // Tracks as Tailwind: grid-cols-3 for equal shares, else each track spelled out ([200px_minmax(0,1fr)]).
-// ponytail: a hugging track becomes auto, close to Figma's fit-content.
+// A hugging track becomes auto, close to Figma's fit-content.
 function tracks(prefix: string, ts: IRTrack[]): string {
   if (ts.every((t) => t.type === 'flex' && t.value === 1)) return `${prefix}-${ts.length}`
   const size = (t: IRTrack) => (t.type === 'fixed' ? `${num(t.value)}px` : t.type === 'hug' ? 'auto' : `minmax(0,${num(t.value)}fr)`)
@@ -392,7 +392,7 @@ function tracks(prefix: string, ts: IRTrack[]): string {
 
 // Whether CSS places the children where Figma has them by itself: row by row, in child order,
 // each at the first free cell its span fits (so no col-start/row-start is needed).
-export function autoPlaced(box: IRBox): boolean {
+function autoPlaced(box: IRBox): boolean {
   const cols = box.layout!.grid!.cols.length
   const taken = new Set<string>()
   const free = (r: number, c: number, rs: number, cs: number) => {
@@ -459,7 +459,7 @@ function layout(box: IRBox, bleed: boolean): string[] {
   if (!row) out.push('flex-col')
   if (l.wrap && !cols) out.push('flex-wrap')
 
-  // ponytail: negative spacing (overlapping items) is dropped; needs negative margins.
+  // Negative spacing (overlapping items) is dropped; needs negative margins.
   if (l.wrap) {
     if (l.gap > 0) out.push(sp(row ? 'gap-x' : 'gap-y', l.gap))
     if (l.crossGap) out.push(sp(row ? 'gap-y' : 'gap-x', l.crossGap))
@@ -473,7 +473,7 @@ function layout(box: IRBox, bleed: boolean): string[] {
 
 // Figma draws an inside (or center) stroke over the padding; a CSS border takes room of its own.
 // The padding gives the border's width back, so the box keeps its designed size.
-// ponytail: a border wider than its padding still grows the box; absolute children in a
+// A border wider than its padding still grows the box; absolute children in a
 // bordered frame sit the border's width off (CSS measures from inside the border).
 function innerPadding(pad: [number, number, number, number], b: IRBorder | undefined): [number, number, number, number] {
   if (!b || b.align === 'outside') return pad
@@ -568,7 +568,7 @@ function style(s: IRStyle, node: IRNode, ctx: ClassContext): Classes {
     )
     out.push(arb('shadow', list.join(',')))
   }
-  // ponytail: Figma blur radius ~ 2x CSS blur(); halved as an approximation.
+  // Figma blur radius ~ 2x CSS blur(); halved as an approximation.
   if (s.blur) out.push(`blur-[${num(s.blur / 2)}px]`)
   if (s.backdropBlur) out.push(`backdrop-blur-[${num(s.backdropBlur / 2)}px]`)
   // Overflow scrolling: scrolls with the wheel, swipes on touch screens; no scrollbar, as in the prototype.
@@ -583,7 +583,7 @@ export const IMAGE_QUALITY = 85 // nuxt.config image.quality; bgPhoto spells the
 
 // A photo background as @nuxt/image's own resized WebP (its URL for <NuxtImg>), at twice the size it
 // is drawn at, for sharp screens; ipx never enlarges. These are prerendered by nuxt.config.
-// ponytail: "cover" on a box much narrower than the photo draws it wider than this; image sizes in
+// "Cover" on a box much narrower than the photo draws it wider than this; image sizes in
 // the IR would make it exact.
 function bgPhoto(url: string, node: IRNode, crop?: { w: number; h: number }): string {
   if (/\.(svg|gif)$/.test(url)) return url

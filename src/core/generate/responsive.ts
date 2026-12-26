@@ -116,7 +116,7 @@ const numberOf = (name: string) => /^\s*(\d+)\s*\//.exec(name)?.[1]
 const nameWords = (name: string) => words([name.replace(/^\s*\d+\s*\/\s*/, '')])
 
 // How likely two layers are the same thing drawn for two widths: 0..1.
-export function similarity(a: IRNode, b: IRNode, assets: Record<string, string>): number {
+function similarity(a: IRNode, b: IRNode, assets: Record<string, string>): number {
   if (a.kind !== b.kind) return 0
   if (a.kind === 'text') return norm(textOf(a)) === norm(textOf(b)) ? 1 : 0
   if (a.kind === 'image' || a.kind === 'svg') {

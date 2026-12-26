@@ -445,7 +445,7 @@ export function renderPage(rp: ResponsivePage, shell: Shell | null, base: Base, 
 // The prototype's transition into the page, as Nuxt's pageTransition (Vue <Transition> classes): as in
 // Figma, the new page fades or moves in over the old one, which stays where it is until it's covered.
 // While it comes in, the new page is pinned to the screen, at its top.
-// ponytail: Smart animate is a fade; going back plays the same entrance instead of reversing it.
+// Smart animate is a fade; going back plays the same entrance instead of reversing it.
 function pageTransition(a: IRAnimation): string {
   const shift = { left: '-translate-x-full', right: 'translate-x-full', top: '-translate-y-full', bottom: 'translate-y-full' }
   const active = [
@@ -504,7 +504,7 @@ export function renderLayout(shell: Shell, base: Base): string {
 // The shell's header and footer in the narrower designs: the layer paired with the wide one, or,
 // where the wide one has none (a burger header instead of a menu bar), the block at the same end
 // that all the layout's pages drawn at that width share.
-// ponytail: a page whose narrow header is paired with another wide block keeps a copy of it.
+// A page whose narrow header is paired with another wide block keeps a copy of it.
 export function attachNarrowShell(shell: Shell, pages: ResponsivePage[], assets: Record<string, string>) {
   const rp = pages.find((p) => widest(p).root === shell.root)
   if (!rp || rp.designs.length < 2) return

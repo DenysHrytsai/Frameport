@@ -3,7 +3,7 @@
 
 import { childNodes, type IRNode, type IROverlay } from '../ir.ts'
 
-// ponytail: Figma doesn't publish its presets' physics; these are close to how they look.
+// Figma doesn't publish its presets' physics; these are close to how they look.
 // Used only when the plugin API gives no easingFunctionSpring for a preset.
 export const SPRING_PRESETS: Record<string, [mass: number, stiffness: number, damping: number]> = {
   gentle: [1, 100, 15],

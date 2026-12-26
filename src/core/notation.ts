@@ -5,7 +5,7 @@ import { transliterate } from './slug.ts'
 
 // Only what Figma can't express: typing into a box, and a link to a section from anywhere.
 // Everything else (links, menus, variants, hover…) comes from the prototype.
-export const TAGS = ['input', 'textarea', 'scroll']
+const TAGS = ['input', 'textarea', 'scroll']
 const TYPES: InputType[] = ['email', 'tel', 'url', 'password', 'number', 'date']
 // Validation (an older notation): the site's own logic, not the design's, so it's left out quietly.
 const VALIDATION = /^(required|optional|(min|max)(length)?(=.*)?|pattern(=.*)?)$/

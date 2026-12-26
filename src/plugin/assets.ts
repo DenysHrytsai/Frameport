@@ -97,7 +97,7 @@ export async function fetchAssets(
       const { data, ext, dir } = await load(key)
       const hash = fnv1a(data)
       // Same content from different layers -> one file.
-      // ponytail: linear scan over the SVGs so far, fine for a site's few dozen icons.
+      // Linear scan over the SVGs so far, fine for a site's few dozen icons.
       const existing = byHash.get(hash) ?? (typeof data === 'string' ? svgs.find((s) => sameSvg(s.data, data))?.path : undefined)
       const path = existing ?? `/${dir}/${slugify(titleOf(ref.name)) || 'asset'}-${hash}.${ext}`
       paths[key] = path

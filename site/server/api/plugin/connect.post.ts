@@ -12,7 +12,7 @@ export default defineEventHandler(async (event) => {
   await useDb()
     .insert(tables.tokens)
     .values({ hash: hashToken(token), userId: user.id })
-  // ponytail: in-memory, one server; a shared store (Redis) if the site runs on several.
+  // In-memory, one server; a shared store (Redis) if the site runs on several.
   await useStorage().setItem(`plugin-login:${key}`, {
     token,
     name: user.name,

@@ -77,7 +77,7 @@ const count = (uses: Uses, name: string, value: string) => {
 // CSS names, unique, each with the value it stands for: the value used most. A token used with
 // different values (variable modes: light/dark, mobile/desktop) keeps its name for that value; its
 // other values stay plain values, so nothing looks different.
-// A group every name sits in ("Golubenko/H1", "Golubenko/Label") says nothing either: text-h1.
+// A group every name sits in ("Brand/H1", "Brand/Label") says nothing either: text-h1.
 function cssNames(uses: Uses, taken: Set<string>): Map<string, { name: string; value: string }> {
   const out = new Map<string, { name: string; value: string }>()
   const paths = [...uses.keys()].map((n) => n.split('/').map((s) => s.trim().toLowerCase()))
