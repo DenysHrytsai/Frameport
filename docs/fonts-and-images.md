@@ -10,9 +10,9 @@ Values stay exactly as designed.
 Without a variable or style, a color used three times or more is named for what it mostly
 colors: `text-ink` (text), `bg-surface` (backgrounds), `border-line` (borders), numbered by use
 (`ink-2`…); white and black are Tailwind's own `white` and `black`. Rarer colors are written as
-values (`bg-[#7d5ba6]`). Text sizes without a text style stay values: naming them would invent a
-type scale the design doesn't have. The font most of the text uses is the page font
-(`--font-sans`), so texts set in it need no `font-*` class.
+values (`bg-[#7d5ba6]`). Text sizes used often without a text style get names too: `text-h1`,
+`text-h2`… for the large ones, `text-body`, `text-small`, `text-caption`. The font most of the text
+uses is the page font (`--font-sans`), so texts set in it need no `font-*` class.
 
 ## Fonts and images
 
