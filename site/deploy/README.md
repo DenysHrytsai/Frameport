@@ -8,16 +8,23 @@ One Ubuntu 24.04 server runs three containers from `compose.yaml`: Caddy with an
 2. Copy `compose.yaml` and `Caddyfile` to `~/site` on the server. Copy `.env.example` there as `.env` and fill it in.
 3. Add `https://<domain>/auth/<provider>` as a callback URL in every OAuth app.
 4. Put the domain in `ui/site.ts` and `manifest.json`.
-5. Follow the steps for a new version below.
+5. Put the first version there as described below, then run `docker compose up -d` in `~/site`.
 6. Create the tables through an SSH tunnel. Open it with `ssh -L 15432:127.0.0.1:5432 frameport@<domain>`, then run `npm run db:migrate` in `site` with `NUXT_DATABASE_URL` set to `postgres://frameport:<DB_PASSWORD>@127.0.0.1:15432/frameport`.
 
 ## New version
 
-1. Run `npm run build` in the root folder, so that the site offers the new plugin.
-2. Run `npm run build` in `site` and copy `site/.output` to `~/site/output` on the server.
-3. Run `docker compose up -d --force-recreate site` in `~/site`.
+A push to `main` that passes the checks goes live by itself: the `deploy` job in `.github/workflows/ci.yml` builds the plugin and the site and sends the result to `update.sh` on the server. If the new version doesn't answer, the script brings the previous one back.
 
-If the database schema changed, run the migrations as well.
+It needs this once:
+
+1. Copy `update.sh` to `~/site` on the server and make it executable.
+2. Make a key for GitHub: `ssh-keygen -t ed25519 -N "" -f frameport-github`. Add its public half to `~/.ssh/authorized_keys` on the server with `restrict,command="/home/frameport/site/update.sh"` in front, so that it can do nothing else.
+3. Save the private half as the repository secret `DEPLOY_KEY`.
+4. Put the address of the server and its host key (`/etc/ssh/ssh_host_ed25519_key.pub`) in the `deploy` job.
+
+By hand: run `npm run build` in the root folder and in `site`, then `tar czf - -C site/.output . | ssh frameport@<domain> site/update.sh`.
+
+Changes to `compose.yaml`, `Caddyfile` and `update.sh` itself have to be copied to the server by hand. If the database schema changed, run the migrations as well.
 
 ## Backups
 

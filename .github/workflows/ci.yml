@@ -33,3 +33,40 @@ jobs:
           npm run lint -- --max-warnings 0
           npm run typecheck
           npx nuxt build
+
+  # Every push to main that passes goes live; site/deploy/update.sh does the server's part.
+  deploy:
+    needs: build
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    concurrency: deploy
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: "**/package-lock.json"
+
+      # First the plugin, because the site offers it as a download.
+      - run: npm ci
+      - run: npm run build
+
+      - name: Build the site
+        working-directory: site
+        run: |
+          npm ci
+          npm run typecheck
+          npm run build
+
+      - name: Put it on the server
+        env:
+          DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
+          HOST: frameport.belgiumcentral.cloudapp.azure.com
+          HOST_KEY: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMk5VHWojuJmIq7BzVnzqVQRsKCZwayU9ewDdsq4FDpP
+        run: |
+          umask 077
+          echo "$DEPLOY_KEY" > "$RUNNER_TEMP/key"
+          echo "$HOST $HOST_KEY" > "$RUNNER_TEMP/known_hosts"
+          tar czf - -C site/.output . | ssh -i "$RUNNER_TEMP/key" -o UserKnownHostsFile="$RUNNER_TEMP/known_hosts" "frameport@$HOST"
