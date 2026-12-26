@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { PreviewPayload } from './compile.ts'
-import { SRCDOC } from './srcdoc.ts'
+import { srcdoc } from './srcdoc.ts'
 
 // The generated site, live, in an iframe of the chosen width scaled down to the panel.
 // zoom: 1 fits the site to the panel (never above its real size); less shows more of the page.
@@ -9,6 +9,7 @@ const props = defineProps<{ payload: PreviewPayload; assets: Record<string, Uint
 const path = defineModel<string>('path', { required: true })
 const emit = defineEmits<{ scale: [scale: number] }>()
 
+const page = srcdoc()
 const box = ref<HTMLElement>()
 const frame = ref<HTMLIFrameElement>()
 const size = ref({ width: 0, height: 0 })
@@ -50,7 +51,7 @@ const left = computed(() => Math.max(0, (size.value.width - props.width * scale.
   <div ref="box" class="relative min-h-0 flex-1 overflow-hidden">
     <iframe
       ref="frame"
-      :srcdoc="SRCDOC"
+      :srcdoc="page"
       title="Site preview"
       class="absolute top-0 origin-top-left rounded-md border-0 bg-white shadow-lg"
       :style="{ left: `${left}px`, width: `${width}px`, height: `${size.height / scale}px`, transform: `scale(${scale})` }"
