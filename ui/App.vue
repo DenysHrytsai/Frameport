@@ -306,21 +306,18 @@ const TABS = computed(() => [
         v-for="t in TABS"
         :key="t.id"
         type="button"
-        class="group flex h-11 flex-1 cursor-pointer items-center justify-center border-b px-1 font-medium transition-colors focus-visible:outline-none"
-        :class="tab === t.id && view === 'tabs' ? 'border-b-2 border-brand text-fg' : 'border-line text-fg-tertiary hover:text-fg-secondary'"
+        class="group flex h-11 flex-1 cursor-pointer items-center justify-center border-b px-1 font-medium transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
+        :class="tab === t.id && view === 'tabs' ? 'border-b-2 border-brand text-fg' : 'border-line text-fg-tertiary hover:bg-hover hover:text-fg-secondary'"
         :aria-current="tab === t.id && view === 'tabs' ? 'page' : undefined"
         @click="showTab(t.id)"
       >
-        <span
-          class="flex h-8 items-center gap-1.5 rounded-full px-3 transition-colors group-focus-visible:outline-2 group-focus-visible:outline-focus [&_svg]:size-4"
-          :class="{ 'group-hover:bg-hover': !(tab === t.id && view === 'tabs') }"
-        >
+        <span class="flex items-center gap-1.5 [&_svg]:size-4">
           <component :is="t.icon" aria-hidden="true" />
           {{ t.label }}
           <span
             v-if="t.count"
             class="flex h-5 items-center rounded-full px-[7px] text-caption"
-            :class="tab === t.id && view === 'tabs' ? 'bg-brand-soft text-fg-brand' : 'bg-hover text-fg-secondary'"
+            :class="tab === t.id && view === 'tabs' ? 'bg-brand-soft text-fg-brand' : 'bg-hover text-fg-secondary group-hover:bg-line-strong'"
           >
             {{ t.count }}
           </span>
