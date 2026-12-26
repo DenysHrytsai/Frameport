@@ -6,6 +6,7 @@ export const DOCS_NAV = [
       { slug: 'install', title: 'Install' },
       { slug: 'first-export', title: 'First export' },
       { slug: 'run-the-project', title: 'Run the project' },
+      { slug: 'saved-projects', title: 'Saved projects' },
     ],
   },
   {

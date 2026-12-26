@@ -16,7 +16,8 @@ type scale the design doesn't have. The font most of the text uses is the page f
 
 ## Fonts and images
 
-- **Google Fonts** are linked, with symbols their subsets leave out (`→`, `←`) loaded on their own.
+- **Google Fonts** are downloaded when the project is built and served with your site. Only symbols
+  their subsets leave out (`→`, `←`) are loaded from Google.
   Other fonts get `@font-face` rules and a list of the files to put
   into `public/fonts/`; the panel warns about them.
 - **Images** keep their fill mode and *Crop*. Vector layers become SVG files; what lies outside

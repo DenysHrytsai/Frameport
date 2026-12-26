@@ -14,7 +14,7 @@ Frameport is a Figma plugin. It runs in the [Figma desktop app](https://www.figm
 To update, download it again and replace the files in the folder.
 
 The plugin reads the design on your computer. Your design is not uploaded unless you turn on
-**Save to My projects** when exporting.
+**Save to My projects** when exporting, see [Saved projects](saved-projects.md).
 
 ## What you need to run the export
 

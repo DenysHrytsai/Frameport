@@ -138,6 +138,7 @@ GitHub Actions runs the lint, the type check, the tests and the build on every p
 - [Layer notation](docs/notation.md)
 - [Issues](docs/issues.md)
 - [Running the exported project](docs/run-the-project.md)
+- [Saved projects](docs/saved-projects.md)
 
 ## License
 
