@@ -21,10 +21,10 @@ If the database schema changed, run the migrations as well.
 
 ## Backups
 
-This line in the `crontab -e` of the server dumps the database every night and keeps the last seven dumps, one per day of the week:
+This line in the `crontab -e` of the server dumps the database every night and keeps the last two dumps:
 
 ```
-15 3 * * * cd ~/site && mkdir -p ~/backup && docker compose exec -T db pg_dump -U frameport -Fc frameport > ~/backup/tmp && mv ~/backup/tmp ~/backup/$(date +\%u).dump
+15 3 * * * cd ~/site && mkdir -p ~/backup && docker compose exec -T db pg_dump -U frameport -Fc frameport > ~/backup/tmp && { mv -f ~/backup/last.dump ~/backup/previous.dump; mv ~/backup/tmp ~/backup/last.dump; }
 ```
 
-The dumps stay on the same server, so copy one elsewhere from time to time. To restore one: `docker compose exec -T db pg_restore -U frameport -d frameport --clean --if-exists < ~/backup/1.dump`.
+The dumps stay on the same server, so copy one elsewhere from time to time. To restore one: `docker compose exec -T db pg_restore -U frameport -d frameport --clean --if-exists < ~/backup/last.dump`.
