@@ -1,9 +1,11 @@
-import { eq, max, sql } from 'drizzle-orm'
+import { eq, max, sql, sum } from 'drizzle-orm'
 import { z } from 'zod'
 
 // ponytail: one cap for every export; raise it (and the body limit of the host) for big image sets.
 const MB = 1024 * 1024
 const MAX_ZIP = 150 * MB
+// All the exports of one account together: anyone can sign in, and the disk of the server is shared.
+const MAX_ACCOUNT = 1024 * MB
 
 const fieldsSchema = z.object({
   name: z.string().trim().min(1).max(100),
@@ -41,6 +43,15 @@ export default defineEventHandler(async (event) => {
   if (zip.length > MAX_ZIP) throw tooBig()
 
   return useDb().transaction(async (tx) => {
+    // The lock makes a second save of this account wait, so two at once can't both fit into the last free space.
+    await tx.select({ id: tables.users.id }).from(tables.users).where(eq(tables.users.id, user.id)).for('no key update')
+    const [used] = await tx
+      .select({ size: sum(tables.versions.size).mapWith(Number) })
+      .from(tables.versions)
+      .innerJoin(tables.projects, eq(tables.projects.id, tables.versions.projectId))
+      .where(eq(tables.projects.userId, user.id))
+    if ((used?.size ?? 0) + zip.length > MAX_ACCOUNT)
+      throw createError({ statusCode: 413, statusMessage: 'your 1 GB is full, delete old projects on the site to make room' })
     const [project] = await tx
       .insert(tables.projects)
       .values({ userId: user.id, name: fields.data.name })
